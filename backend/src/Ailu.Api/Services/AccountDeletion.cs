@@ -99,6 +99,7 @@ public sealed class AccountDeletion(AiluDb db, IPhotoStore store, TimeProvider c
 
             user.Phone = null;
             user.Name = null;
+            user.AvatarEmoji = null;
             user.MoodConsentAt = null;
             user.DeletedAt = now;
             await db.SaveChangesAsync(ct);

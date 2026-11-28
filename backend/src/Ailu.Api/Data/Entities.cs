@@ -10,6 +10,9 @@ public sealed class User
     // Null only on a deleted account, which keeps its row so shared history still has an author id.
     public string? Phone { get; set; }
     public string? Name { get; set; }
+
+    // One emoji the person puts on their avatar; both partners see it. Null means none.
+    public string? AvatarEmoji { get; set; }
     public string Locale { get; set; } = "ru";
     public string TimeZone { get; set; } = "Asia/Almaty";
     public DateTimeOffset CreatedAt { get; set; }

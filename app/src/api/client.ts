@@ -121,7 +121,7 @@ export const api = {
   unregisterDevice: (pushToken: string, platform: 'ios' | 'android') =>
     request<void>('POST', '/v1/me/devices/unregister', { pushToken, platform }),
   deleteAccount: () => request<void>('DELETE', '/v1/me'),
-  updateMe: (patch: Partial<Pick<User, 'name' | 'locale' | 'timeZone'>>) => request<User>('PATCH', '/v1/me', patch),
+  updateMe: (patch: Partial<Pick<User, 'name' | 'locale' | 'timeZone'>> & { avatarEmoji?: string }) => request<User>('PATCH', '/v1/me', patch),
 
   couple: async (): Promise<Couple | null> => {
     try {

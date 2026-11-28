@@ -6,6 +6,8 @@ export type User = {
   name: string | null;
   locale: 'kk' | 'ru' | 'en';
   timeZone: string;
+  // One emoji on the person's avatar, or null.
+  avatarEmoji: string | null;
 };
 
 export type TokenPair = {
@@ -15,7 +17,7 @@ export type TokenPair = {
   user: User;
 };
 
-export type Partner = { id: string; name: string | null };
+export type Partner = { id: string; name: string | null; avatarEmoji?: string | null };
 
 export type Couple = {
   id: string;

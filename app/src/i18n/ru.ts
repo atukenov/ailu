@@ -490,6 +490,14 @@ export const ru = {
 
   // Subscription. Prices and the paywall live on the paywall screen.
   planTitle: 'Подписка',
+  // The tag beside the names. The plan names stay as they are in both languages.
+  planTag: (plan: 'free' | 'plus' | 'premium') => ({ free: 'Free', plus: 'Plus', premium: 'Premium' })[plan],
+  planTagLabel: (plan: 'free' | 'plus' | 'premium') =>
+    `Подписка: ${({ free: 'бесплатная', plus: 'Plus', premium: 'Premium' })[plan]}`,
+  avatarEmojiChange: 'Выбрать эмодзи на аватар',
+  avatarEmojiTitle: 'Эмодзи на аватар',
+  avatarEmojiHint: 'Его увидите вы оба.',
+  avatarEmojiRemove: 'Убрать эмодзи',
   planName: (plan: 'free' | 'plus' | 'premium') => ({ free: 'Бесплатная версия', plus: 'Plus', premium: 'Premium' })[plan],
   planRenews: (date: string) => `Следующее списание ${date}`,
   planEnds: (date: string) => `Действует до ${date}`,
