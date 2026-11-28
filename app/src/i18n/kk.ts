@@ -482,6 +482,13 @@ export const kk: Strings = {
   cancel: 'Бас тарту',
 
   planTitle: 'Жазылым',
+  planTag: (plan: 'free' | 'plus' | 'premium') => ({ free: 'Free', plus: 'Plus', premium: 'Premium' })[plan],
+  planTagLabel: (plan: 'free' | 'plus' | 'premium') =>
+    `Жазылым: ${({ free: 'тегін', plus: 'Plus', premium: 'Premium' })[plan]}`,
+  avatarEmojiChange: 'Аватарға эмодзи таңдау',
+  avatarEmojiTitle: 'Аватардағы эмодзи',
+  avatarEmojiHint: 'Оны екеуіңіз де көресіздер.',
+  avatarEmojiRemove: 'Эмодзиді алып тастау',
   planName: (plan: 'free' | 'plus' | 'premium') => ({ free: 'Тегін нұсқа', plus: 'Plus', premium: 'Premium' })[plan],
   planRenews: (date: string) => `Келесі төлем: ${date}`,
   planEnds: (date: string) => `Әрекет ету мерзімі: ${date}`,

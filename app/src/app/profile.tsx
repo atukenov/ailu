@@ -1,15 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { Alert, Platform, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Alert, Platform, StyleSheet, View } from 'react-native';
 
 import { api } from '@/api/client';
 import type { User } from '@/api/types';
+import { Avatar, EmojiPicker, PlanTag } from '@/components/avatar';
 import { DeleteAccountButton } from '@/components/delete-account';
 import { LegalLinks } from '@/components/legal-links';
 import { PastCouples } from '@/components/past-couples';
 import { Button, Card, Chip, ErrorText, Screen, T } from '@/components/ui';
-import { Colors, Spacing, Tones, type Tone } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 import { useStrings } from '@/i18n';
 import { manageSubscription, restorePurchases, startTrial, useBilling } from '@/purchases';
 import { useSession } from '@/session';
@@ -32,6 +33,14 @@ export default function Profile() {
     onSuccess: (user) => {
       setUser(user);
       void queryClient.invalidateQueries({ queryKey: ['today'] });
+    },
+  });
+  const [picking, setPicking] = useState(false);
+  const emoji = useMutation({
+    mutationFn: (avatarEmoji: string) => api.updateMe({ avatarEmoji }),
+    onSuccess: (user) => {
+      setUser(user);
+      setPicking(false);
     },
   });
   const end = useMutation({
@@ -94,16 +103,31 @@ export default function Profile() {
     <Screen>
       <Card tone="pink" style={styles.who}>
         <View style={styles.avatars}>
-          <Initial name={user?.name ?? s.someone} tone="pink" />
-          {couple.data?.partner?.name && <Initial name={couple.data.partner.name} tone="lavender" overlap />}
+          <Avatar name={user?.name ?? s.someone} emoji={user?.avatarEmoji} tone="pink" badgeLeft={!!couple.data?.partner?.name} onPress={() => setPicking((p) => !p)} />
+          {couple.data?.partner?.name && (
+            <Avatar name={couple.data.partner.name} emoji={couple.data.partner.avatarEmoji} tone="lavender" overlap />
+          )}
         </View>
         <T variant="heading" style={styles.whoText}>
           {couple.data?.partner?.name ? s.coupleNames(user?.name ?? s.someone, couple.data.partner.name) : user?.name}
         </T>
+        {billing.data && <PlanTag plan={billing.data.plan} />}
         <T variant="secondary" style={styles.whoText}>
           {user?.phone}
         </T>
       </Card>
+
+      {picking && (
+        <Card tone="pink">
+          <T variant="label">{s.avatarEmojiTitle}</T>
+          <T variant="secondary">{s.avatarEmojiHint}</T>
+          <EmojiPicker value={user?.avatarEmoji} onPick={(e) => emoji.mutate(e)} />
+          {user?.avatarEmoji && (
+            <Button title={s.avatarEmojiRemove} variant="ghost" onPress={() => emoji.mutate('')} loading={emoji.isPending} />
+          )}
+          <ErrorText error={emoji.error} />
+        </Card>
+      )}
 
       <Card tone="sky">
         <T variant="label">{s.language}</T>
@@ -190,29 +214,9 @@ export default function Profile() {
   );
 }
 
-// A round initial for each partner, side by side.
-function Initial({ name, tone, overlap }: { name: string; tone: Tone; overlap?: boolean }) {
-  return (
-    <LinearGradient colors={Tones[tone].gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.initial, overlap && styles.overlap]}>
-      <Text style={[styles.initialText, { color: Tones[tone].onColor }]}>{name.trim().charAt(0).toUpperCase()}</Text>
-    </LinearGradient>
-  );
-}
-
 const styles = StyleSheet.create({
   who: { alignItems: 'center' },
   whoText: { textAlign: 'center' },
-  avatars: { flexDirection: 'row' },
-  initial: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 3,
-    borderColor: Colors.background,
-  },
-  overlap: { marginLeft: -16 },
-  initialText: { fontSize: 26, fontWeight: '800' },
+  avatars: { flexDirection: 'row', marginBottom: Spacing.one },
   languages: { flexDirection: 'row', gap: Spacing.two, flexWrap: 'wrap' },
 });

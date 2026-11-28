@@ -314,3 +314,43 @@ public class DailyLoopTests
         return (await res.Content.ReadFromJsonAsync<T>())!;
     }
 }
+
+public class AvatarEmojiTests
+{
+    [Fact]
+    public async Task Avatar_emoji_is_saved_shown_to_the_partner_and_can_be_taken_off()
+    {
+        await using var api = await ApiFactory.StartAsync();
+        var (a, b) = await api.PairAsync();
+
+        var me = await (await a.PatchAsJsonAsync("/v1/me", new { avatarEmoji = "🌙" })).Content.ReadFromJsonAsync<UserDto>();
+        Assert.Equal("🌙", me!.AvatarEmoji);
+        Assert.Equal("🌙", (await b.GetFromJsonAsync<CoupleDto>("/v1/couple"))!.Partner!.AvatarEmoji);
+
+        // Other fields leave it alone; "" takes it off.
+        await a.PatchAsJsonAsync("/v1/me", new { name = "Алмаз" });
+        Assert.Equal("🌙", (await a.GetFromJsonAsync<UserDto>("/v1/me"))!.AvatarEmoji);
+        await a.PatchAsJsonAsync("/v1/me", new { avatarEmoji = "" });
+        Assert.Null((await a.GetFromJsonAsync<UserDto>("/v1/me"))!.AvatarEmoji);
+    }
+
+    [Theory]
+    [InlineData("👩‍❤️‍👨", true)]
+    [InlineData("👍🏽", true)]
+    [InlineData("🇰🇿", true)]
+    [InlineData("❤️", true)]
+    [InlineData("A", false)]
+    [InlineData("🌙🌙", false)]
+    [InlineData("привет", false)]
+    [InlineData("1️⃣", false)]
+    public void Only_one_emoji_counts(string value, bool ok) => Assert.Equal(ok, AvatarEmoji.IsOne(value));
+
+    [Fact]
+    public async Task Words_are_refused_as_an_avatar_emoji()
+    {
+        await using var api = await ApiFactory.StartAsync();
+        var a = await api.SignInAsync("+77010000001");
+        var res = await a.PatchAsJsonAsync("/v1/me", new { avatarEmoji = "люблю" });
+        Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
+    }
+}

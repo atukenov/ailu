@@ -5,7 +5,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 
 import { api } from '@/api/client';
-import type { AiKind, Couple, DailyQuestion, DailyTask, Phase, StreakRestore, Today } from '@/api/types';
+import type { AiKind, Couple, DailyQuestion, DailyTask, Phase, Plan, StreakRestore, Today } from '@/api/types';
+import { PlanTag } from '@/components/avatar';
 import { MoodCard } from '@/components/mood';
 import { Moon } from '@/components/moon';
 import { Pop, Pulse, Tap, tapFeedback } from '@/components/motion';
@@ -58,7 +59,7 @@ export default function TodayScreen() {
           tintColor={Colors.accent}
         />
       }>
-      <Header me={user?.name ?? s.someone} partner={partnerName} couple={couple.data ?? null} />
+      <Header me={user?.name ?? s.someone} partner={partnerName} couple={couple.data ?? null} plan={storage.data?.plan} />
       <QuickNav />
       <PhaseCard phase={today.data.phase} streak={today.data.streak.days} />
       {free && couple.data && today.data.streak.days >= 7 && (
@@ -86,7 +87,7 @@ export default function TodayScreen() {
 
 // "Привет," sits small above the two names, so long names wrap to two lines at most instead of
 // pushing the greeting down to four; the screens the couple visits most sit as bright tiles below.
-function Header({ me, partner, couple }: { me: string; partner: string; couple: Couple | null }) {
+function Header({ me, partner, couple, plan }: { me: string; partner: string; couple: Couple | null; plan?: Plan }) {
   const s = useStrings();
   return (
     <View style={styles.header}>
@@ -97,15 +98,24 @@ function Header({ me, partner, couple }: { me: string; partner: string; couple: 
         <T variant="title" numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.names}>
           {s.greeting(me, partner)}
         </T>
-        {couple && (
-          <Link href="/timeline" asChild>
-            <Pressable accessibilityRole="link" accessibilityLabel={s.timeline} hitSlop={8} style={styles.together}>
-              <Text style={styles.togetherText}>
-                ♥ {s.daysTogether(couple.daysTogether)} ›
-              </Text>
-            </Pressable>
-          </Link>
-        )}
+        <View style={styles.meta}>
+          {couple && (
+            <Link href="/timeline" asChild>
+              <Pressable accessibilityRole="link" accessibilityLabel={s.timeline} hitSlop={8} style={styles.together}>
+                <Text style={styles.togetherText}>
+                  ♥ {s.daysTogether(couple.daysTogether)} ›
+                </Text>
+              </Pressable>
+            </Link>
+          )}
+          {plan && (
+            <Link href="/profile" asChild>
+              <Pressable accessibilityRole="link" hitSlop={8}>
+                <PlanTag plan={plan} />
+              </Pressable>
+            </Link>
+          )}
+        </View>
       </View>
       <Tap
         accessibilityRole="button"
@@ -503,9 +513,9 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.three },
   headerText: { flex: 1, gap: Spacing.one },
   names: { fontSize: 30, lineHeight: 38 },
+  meta: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: Spacing.two, marginTop: Spacing.two },
   together: {
     alignSelf: 'flex-start',
-    marginTop: Spacing.two,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: Radius.pill,

@@ -8,9 +8,10 @@ namespace Ailu.Api.Features.Auth;
 public sealed record PhoneRequest(string Phone);
 public sealed record PhoneVerify(string Phone, string Code);
 public sealed record RefreshRequest(string RefreshToken);
-public sealed record UserDto(Guid Id, string Phone, string? Name, string Locale, string TimeZone);
+public sealed record UserDto(Guid Id, string Phone, string? Name, string Locale, string TimeZone, string? AvatarEmoji);
 public sealed record TokenPair(string AccessToken, DateTimeOffset AccessTokenExpiresAt, string RefreshToken, UserDto User);
-public sealed record UpdateMe(string? Name, string? Locale, string? TimeZone);
+// AvatarEmoji: one emoji to set it, "" to take it off, null to leave it.
+public sealed record UpdateMe(string? Name, string? Locale, string? TimeZone, string? AvatarEmoji = null);
 
 public static class AuthEndpoints
 {
@@ -29,7 +30,7 @@ public static class AuthEndpoints
         me.MapDelete("/", DeleteMe);
     }
 
-    public static UserDto ToDto(User u) => new(u.Id, u.Phone ?? "", u.Name, u.Locale, u.TimeZone);
+    public static UserDto ToDto(User u) => new(u.Id, u.Phone ?? "", u.Name, u.Locale, u.TimeZone, u.AvatarEmoji);
 
     private static async Task<IResult> RequestCode(PhoneRequest body, AiluDb db, ISmsSender sms, AuthOptions opt,
         TimeProvider clock, CancellationToken ct)
@@ -155,8 +156,29 @@ public static class AuthEndpoints
                 return Errors.Validation("timeZone", "Неизвестный часовой пояс.");
             user.TimeZone = body.TimeZone;
         }
+        if (body.AvatarEmoji is not null)
+        {
+            var emoji = body.AvatarEmoji.Trim();
+            if (emoji.Length == 0) user.AvatarEmoji = null;
+            else if (AvatarEmoji.IsOne(emoji)) user.AvatarEmoji = emoji;
+            else return Errors.Validation("avatarEmoji", "Нужен один эмодзи.");
+        }
 
         await db.SaveChangesAsync(ct);
         return Results.Ok(ToDto(user));
+    }
+}
+
+// An avatar emoji is one grapheme (flags, skin tones and ZWJ sequences included) that starts with a
+// symbol, not a letter or digit, so the avatar can't be used to write words to the partner.
+public static class AvatarEmoji
+{
+    public static bool IsOne(string s)
+    {
+        if (s.Length > 32 || System.Globalization.StringInfo.ParseCombiningCharacters(s).Length != 1) return false;
+        var first = System.Text.Rune.GetRuneAt(s, 0);
+        var cat = System.Text.Rune.GetUnicodeCategory(first);
+        // Regional indicators (flags) are OtherSymbol; keycaps like 1️⃣ start with a digit and are left out.
+        return cat == System.Globalization.UnicodeCategory.OtherSymbol || first.Value is >= 0x1F000 and <= 0x1FAFF;
     }
 }
