@@ -353,6 +353,9 @@ export type Billing = {
     periodEnd: string;
     autoRenew: boolean;
     paidByMe: boolean;
+    // The date to show as the next charge: periodEnd, except that store test purchases (TestFlight) renew
+    // daily, so for them the server gives the next real monthly or yearly date.
+    nextPaymentAt: string;
   } | null;
   trialAvailable: boolean;
   trialDays: number;

@@ -115,6 +115,11 @@ public sealed class BillingOptions
     // a store. Refused at startup outside Development and Testing.
     public bool UseFakeStore { get; set; }
 
+    // How long one paid period of a product is, in months. Google reports only the subscription ("plus"), not
+    // its base plan, so a Google purchase counts as monthly.
+    public int MonthsOf(StoreProvider provider, string productId) =>
+        provider == StoreProvider.Apple && Products.FirstOrDefault(p => p.AppleProductId == productId) is { Period: "year" } ? 12 : 1;
+
     public CouplePlan? TierOf(StoreProvider provider, string productId) => Products.FirstOrDefault(p => provider switch
     {
         StoreProvider.Apple => p.AppleProductId == productId,

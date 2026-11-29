@@ -13,6 +13,8 @@ export function InsightCard({ date }: { date: string }) {
   const insight = insightFor(date);
   const copy = locale === 'kk' ? insight.kk : insight.ru;
   return (
+    // Each text may shrink to the card's width and wrap; otherwise iOS can measure it on one line, past the
+    // card's edge, where the card's overflow cuts it off.
     <Card tone="mint">
       <View style={styles.head}>
         <View style={styles.emoji}>
@@ -20,15 +22,19 @@ export function InsightCard({ date }: { date: string }) {
         </View>
         <View style={styles.headText}>
           <T variant="label">{s.insightKicker}</T>
-          <T variant="heading">{copy.title}</T>
+          <T variant="heading" style={styles.wrap}>
+            {copy.title}
+          </T>
         </View>
       </View>
-      <T variant="secondary">{copy.text}</T>
+      <T variant="secondary" style={styles.wrap}>
+        {copy.text}
+      </T>
       <View style={styles.try}>
         <T variant="small" style={styles.tryLabel}>
           {s.insightTry}
         </T>
-        <T>{copy.tryToday}</T>
+        <T style={styles.wrap}>{copy.tryToday}</T>
       </View>
     </Card>
   );
@@ -36,7 +42,8 @@ export function InsightCard({ date }: { date: string }) {
 
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
-  headText: { flex: 1, gap: Spacing.one },
+  headText: { flex: 1, minWidth: 0, gap: Spacing.one },
+  wrap: { flexShrink: 1 },
   emoji: {
     width: 48,
     height: 48,
@@ -49,6 +56,7 @@ const styles = StyleSheet.create({
   },
   emojiText: { fontSize: 26 },
   try: {
+    alignSelf: 'stretch',
     gap: Spacing.one,
     padding: Spacing.three,
     borderRadius: Radius.md,
