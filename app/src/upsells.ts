@@ -20,8 +20,8 @@ export const upsells = {
 
 // Why the paywall opened: a full photo limit, a second task in a day, day 7 of the streak, a full goal limit,
 // history older than the free plan shows, an achievement outside the free set, the love-languages quiz,
-// AI selections (Premium only). Opened without a reason (from the profile), it shows both plans.
-export type PaywallReason = 'photos' | 'task' | 'streak' | 'goals' | 'history' | 'achievements' | 'quiz' | 'ai';
+// AI selections (Premium only), a full countdown limit (Free 2, Plus 10). Opened without a reason (from the profile), it shows both plans.
+export type PaywallReason = 'photos' | 'task' | 'streak' | 'goals' | 'countdowns' | 'history' | 'achievements' | 'quiz' | 'ai';
 
 export function openPaywall(reason?: PaywallReason) {
   router.push({ pathname: '/paywall', params: reason ? { reason } : {} });

@@ -1,4 +1,4 @@
-import type { AiBudget, AiKind, BookOrderStatus, Gender, LoveLanguage, PetKind, PetMood, SpreadLayout } from '@/api/types';
+import type { AiBudget, AiKind, BookOrderStatus, CountdownKind, Gender, LoveLanguage, PetKind, PetMood, SpreadLayout } from '@/api/types';
 
 // Brand voice: warm and to the point, "вы" to the couple, never "ты" to one partner.
 export const ru = {
@@ -837,6 +837,57 @@ export const ru = {
     invalid_productId: 'Такого подарка нет.',
   } as Record<string, string>,
 
+  countdowns: 'Обратный отсчёт',
+  countdownsKicker: 'ЖДЁМ ВМЕСТЕ',
+  countdownsEmptyTitle: 'Ждёте особенный день?',
+  countdownsEmptyHint:
+    'Добавьте отсчёт до годовщины, поездки или встречи. Вы оба увидите, сколько осталось, а в тот самый день придёт напоминание.',
+  countdownsAll: 'Все отсчёты',
+  addCountdown: 'Добавить отсчёт',
+  newCountdown: 'Новый отсчёт',
+  editCountdown: 'Отсчёт',
+  countdownTitle: 'Название',
+  countdownPlaceholders: {
+    anniversary: 'Годовщина свадьбы',
+    trip: 'Отпуск на Иссык-Куле',
+    wedding: 'Наша свадьба',
+    meeting: 'Скоро увидимся',
+    other: 'Важный день',
+  } as Record<CountdownKind, string>,
+  countdownKind: 'Что за день',
+  countdownKinds: {
+    anniversary: 'Годовщина',
+    trip: 'Поездка',
+    wedding: 'Свадьба',
+    meeting: 'До встречи',
+    other: 'Другое',
+  } as Record<CountdownKind, string>,
+  countdownDate: 'Дата',
+  countdownYearly: 'Повторять каждый год',
+  countdownYearlyHint: 'Для годовщин: отсчёт начнётся заново после каждого праздника.',
+  countdownDateWrong: 'Проверьте дату: нужен сегодняшний или будущий день.',
+  countdownDateWrongYearly: 'Проверьте дату.',
+  countdownCreate: 'Начать отсчёт',
+  countdownDelete: 'Удалить отсчёт',
+  countdownDeleteConfirm: 'Отсчёт исчезнет у вас обоих. Удалить?',
+  countdownDays: (n: number) => plural(n, 'день', 'дня', 'дней'),
+  countdownToday: 'Сегодня!',
+  countdownTomorrow: 'Завтра',
+  countdownLeft: 'осталось',
+  countdownYears: (n: number) => `${n} ${plural(n, 'год', 'года', 'лет')}`,
+  countdownGone: 'Этого отсчёта уже нет: возможно, его удалил партнёр.',
+  countdownPast: 'Прошедшие',
+  countdownLimitTitle: (n: number, plan: string) =>
+    `${plan === 'plus' ? 'В Plus' : 'В бесплатной версии'} — до ${n} ${plural(n, 'отсчёта', 'отсчётов', 'отсчётов')}`,
+  countdownLimitHint: (next: string, limit: number | null) =>
+    'Прошедшие отсчёты освобождают место. ' +
+    (limit == null ? `В ${next} отсчёты без ограничений.` : `В ${next} — до ${limit} ${plural(limit, 'отсчёта', 'отсчётов', 'отсчётов')}.`),
+  paywallCountdownsTitle: 'Больше важных дней',
+  paywallCountdownsBody: (next: string, limit: number | null) =>
+    limit == null
+      ? `Ждите вместе столько дней, сколько хотите. В ${next} отсчёты без ограничений.`
+      : `Ждите вместе больше дней: в ${next} можно вести до ${limit} отсчётов сразу.`,
+
   // Home-screen widget. The widget runs outside the app, so it gets these texts ready-made.
   widget: {
     daysTogether: (n: number) => plural(n, 'день вместе', 'дня вместе', 'дней вместе'),
@@ -855,6 +906,8 @@ export const ru = {
     partnerAnswered: (name: string) => `${name} ответил(а) на вопрос дня`,
     answersOpen: 'Ответы на вопрос дня открыты',
     signedOut: 'Откройте Ailu, чтобы увидеть вашу пару здесь',
+    countdown: (title: string, days: number) =>
+      days === 0 ? `${title}: сегодня!` : days === 1 ? `${title}: завтра` : `${title}: через ${days} ${plural(days, 'день', 'дня', 'дней')}`,
   },
 };
 

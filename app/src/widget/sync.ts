@@ -4,6 +4,7 @@ import { AppState, Platform } from 'react-native';
 
 import { api } from '@/api/client';
 import type { WidgetSummary } from '@/api/types';
+import { COUNTDOWN_LOOK } from '@/components/countdowns';
 import { strings, type Strings } from '@/i18n';
 import { useSession } from '@/session';
 
@@ -11,7 +12,14 @@ import { CoupleWidget } from './couple-widget';
 import { emptyWidget, type CoupleWidgetProps } from './props';
 
 // Anything that changes what the couple sees on Today also changes the widget.
-const WATCHED = new Set(['today', 'couple', 'storage']);
+const WATCHED = new Set(['today', 'couple', 'storage', 'countdowns']);
+
+// The countdown line as it reads `after` days from the widget's date; '' once its day is behind.
+function countdownLine(w: WidgetSummary, s: Strings, after = 0) {
+  const c = w.countdown;
+  if (!c || c.daysLeft - after < 0) return '';
+  return `${COUNTDOWN_LOOK[c.kind]?.icon ?? '✨'} ${s.widget.countdown(c.title, c.daysLeft - after)}`;
+}
 
 export function toWidgetProps(w: WidgetSummary, s: Strings): CoupleWidgetProps {
   const phase = s.phases[w.phaseIndex];
@@ -35,6 +43,7 @@ export function toWidgetProps(w: WidgetSummary, s: Strings): CoupleWidgetProps {
       w.question.revealed ? s.widget.answersOpen :
       w.question.partnerAnswered && !w.question.answered && partner ? s.widget.partnerAnswered(partner) :
       '',
+    countdown: countdownLine(w, s),
     signedOut: s.widget.signedOut,
   };
 }
@@ -52,6 +61,7 @@ export function nextDayProps(w: WidgetSummary, today: CoupleWidgetProps, s: Stri
     status: s.widget.newDay,
     done: false,
     note: '',
+    countdown: countdownLine(w, s, 1),
   };
 }
 

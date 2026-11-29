@@ -113,7 +113,7 @@ public static class Occasions
             : new("defenders_day_soon", $"7 Мая через {HolidayLead} дня 🎖", $"Самое время подумать о подарке {For}.");
     }
 
-    private static string Plural(int n, string one, string few, string many)
+    public static string Plural(int n, string one, string few, string many)
     {
         var m10 = n % 10;
         var m100 = n % 100;

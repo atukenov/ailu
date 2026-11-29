@@ -32,7 +32,7 @@ const tenge = (n: number) => `${String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\
 function tiersFor(reason: PaywallReason | undefined, plan: Storage['plan'] | undefined): Tier[] {
   if (reason === 'streak') return ['premium', 'plus'];
   if (reason === 'ai') return ['premium'];
-  if (reason === 'photos' || reason === 'goals') return [biggerPlan(plan) ?? 'plus'];
+  if (reason === 'photos' || reason === 'goals' || reason === 'countdowns') return [biggerPlan(plan) ?? 'plus'];
   if (reason) return ['plus'];
   return ['plus', 'premium'];
 }
@@ -56,6 +56,12 @@ function heading(s: Strings, reason: PaywallReason | undefined, storage: Storage
       return {
         title: s.paywallGoalsTitle,
         body: storage?.plan === 'plus' ? s.paywallGoalsBody('Premium', null) : s.paywallGoalsBody('Plus', 10),
+      };
+    case 'countdowns':
+      // Countdowns the next plan allows, as the server sets them: Plus 10, Premium without a limit.
+      return {
+        title: s.paywallCountdownsTitle,
+        body: storage?.plan === 'plus' ? s.paywallCountdownsBody('Premium', null) : s.paywallCountdownsBody('Plus', 10),
       };
     case 'quiz':
       return { title: s.paywallQuizTitle, body: s.paywallQuizBody };
@@ -90,6 +96,7 @@ export default function Paywall() {
       void queryClient.invalidateQueries({ queryKey: ['couple'] });
       void queryClient.invalidateQueries({ queryKey: ['today'] });
       void queryClient.invalidateQueries({ queryKey: ['goals'] });
+      void queryClient.invalidateQueries({ queryKey: ['countdowns'] });
       void queryClient.invalidateQueries({ queryKey: ['love-quiz'] });
       void queryClient.invalidateQueries({ queryKey: ['achievements'] });
       router.back();

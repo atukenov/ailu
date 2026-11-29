@@ -243,7 +243,26 @@ public sealed class Device
     public DateTimeOffset LastSeenAt { get; set; }
 }
 
-public enum PushKind { MorningTask, EveningAnswer, GoalReminder, Occasion, Proposal, ProposalAnswer }
+public enum PushKind { MorningTask, EveningAnswer, GoalReminder, Occasion, Proposal, ProposalAnswer, Countdown, CountdownAdded }
+
+// A shared countdown to a day the couple waits for: an anniversary, a trip, the wedding, "see you soon".
+// Either partner adds, changes or removes one; both see it on Today and get a push on the day. A yearly one
+// (an anniversary) comes round again every year; a one-off one moves to the past once its day is over.
+public enum CountdownKind { Anniversary, Trip, Wedding, Meeting, Other }
+
+public sealed class Countdown
+{
+    public Guid Id { get; set; }
+    public Guid CoupleId { get; set; }
+    public Guid CreatedById { get; set; }
+    public required string Title { get; set; }
+    public CountdownKind Kind { get; set; }
+
+    // The day itself. For a yearly countdown, the first one (the wedding day for a wedding anniversary).
+    public DateOnly Date { get; set; }
+    public bool Yearly { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
+}
 
 // A marriage proposal made in the app: he writes a few words, she gets a push and answers on her Today
 // screen. At most one waits for an answer per couple. A "not yet" answer lets him try again after a week.

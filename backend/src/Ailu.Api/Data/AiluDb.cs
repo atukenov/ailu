@@ -20,6 +20,7 @@ public sealed class AiluDb(DbContextOptions<AiluDb> options) : DbContext(options
     public DbSet<Device> Devices => Set<Device>();
     public DbSet<PushLog> PushLog => Set<PushLog>();
     public DbSet<Proposal> Proposals => Set<Proposal>();
+    public DbSet<Countdown> Countdowns => Set<Countdown>();
     public DbSet<Memory> Memories => Set<Memory>();
     public DbSet<MemoryPhoto> MemoryPhotos => Set<MemoryPhoto>();
     public DbSet<MemoryReaction> MemoryReactions => Set<MemoryReaction>();
@@ -65,6 +66,15 @@ public sealed class AiluDb(DbContextOptions<AiluDb> options) : DbContext(options
             e.HasOne<User>().WithMany().HasForeignKey(x => x.FromUserId);
             // At most one proposal waits for an answer per couple.
             e.HasIndex(x => x.CoupleId).IsUnique().HasFilter("\"AnsweredAt\" IS NULL");
+        });
+
+        b.Entity<Countdown>(e =>
+        {
+            e.HasIndex(x => x.CoupleId);
+            e.Property(x => x.Title).HasMaxLength(Ailu.Api.Domain.Countdowns.TitleMaxLength);
+            e.Property(x => x.Kind).HasConversion<string>().HasMaxLength(12);
+            e.HasOne<Couple>().WithMany().HasForeignKey(x => x.CoupleId);
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.CreatedById);
         });
 
         b.Entity<PhoneCode>(e =>

@@ -73,6 +73,8 @@ function Routes() {
           <Stack.Screen name="goals/index" />
           <Stack.Screen name="goals/new" />
           <Stack.Screen name="goals/[id]" />
+          <Stack.Screen name="countdowns/index" />
+          <Stack.Screen name="countdowns/edit" />
           <Stack.Screen name="love-quiz" />
           <Stack.Screen name="pet" />
           <Stack.Screen name="ai-picks" />

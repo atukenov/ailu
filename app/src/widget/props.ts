@@ -18,6 +18,8 @@ export type CoupleWidgetProps = {
   done: boolean;
   // One extra line about the question of the day, or ''.
   note: string;
+  // The nearest countdown ("✈️ Бурабай: через 12 дней"), or ''.
+  countdown: string;
   signedOut: string;
 };
 
@@ -36,5 +38,6 @@ export const emptyWidget: CoupleWidgetProps = {
   status: '',
   done: false,
   note: '',
+  countdown: '',
   signedOut: 'Откройте Ailu, чтобы увидеть вашу пару здесь',
 };

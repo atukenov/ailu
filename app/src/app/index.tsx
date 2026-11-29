@@ -7,6 +7,7 @@ import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native'
 import { api } from '@/api/client';
 import type { AiKind, Couple, DailyQuestion, DailyTask, Pet, PetKind, Phase, Plan, Streak, StreakRestore, Today } from '@/api/types';
 import { PlanTag } from '@/components/avatar';
+import { CountdownsCard } from '@/components/countdowns';
 import { InsightCard } from '@/components/insight';
 import { MoodCard } from '@/components/mood';
 import { ProposalMoment, ProposeCard } from '@/components/proposal';
@@ -65,6 +66,7 @@ export default function TodayScreen() {
                 today.refetch(),
                 queryClient.invalidateQueries({ queryKey: ['mood'] }),
                 queryClient.invalidateQueries({ queryKey: ['proposal'] }),
+                queryClient.invalidateQueries({ queryKey: ['countdowns'] }),
               ]),
             )
           }
@@ -74,6 +76,7 @@ export default function TodayScreen() {
       <Header me={user?.name ?? s.someone} partner={partnerName} couple={couple.data ?? null} plan={storage.data?.plan} />
       <ProposalMoment partnerName={partnerName} myGender={user?.gender} pollMs={POLL_MS} />
       <QuickNav />
+      <CountdownsCard pollMs={POLL_MS} />
       <PhaseCard phase={today.data.phase} streak={today.data.streak.days} />
       {free && couple.data && today.data.streak.days >= 7 && (
         <StreakUpsell coupleId={couple.data.id} days={today.data.streak.days} />
