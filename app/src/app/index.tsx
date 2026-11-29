@@ -8,6 +8,7 @@ import { api } from '@/api/client';
 import type { AiKind, Couple, DailyQuestion, DailyTask, Phase, Plan, StreakRestore, Today } from '@/api/types';
 import { PlanTag } from '@/components/avatar';
 import { MoodCard } from '@/components/mood';
+import { ProposalMoment, ProposeCard } from '@/components/proposal';
 import { Moon } from '@/components/moon';
 import { Pop, Pulse, Tap, tapFeedback } from '@/components/motion';
 import { Button, Card, Centered, Chip, ErrorText, Field, ProgressBar, Screen, T } from '@/components/ui';
@@ -55,11 +56,20 @@ export default function TodayScreen() {
       refreshControl={
         <RefreshControl
           refreshing={refreshing}
-          onRefresh={() => refresh(Promise.all([today.refetch(), queryClient.invalidateQueries({ queryKey: ['mood'] })]))}
+          onRefresh={() =>
+            refresh(
+              Promise.all([
+                today.refetch(),
+                queryClient.invalidateQueries({ queryKey: ['mood'] }),
+                queryClient.invalidateQueries({ queryKey: ['proposal'] }),
+              ]),
+            )
+          }
           tintColor={Colors.accent}
         />
       }>
       <Header me={user?.name ?? s.someone} partner={partnerName} couple={couple.data ?? null} plan={storage.data?.plan} />
+      <ProposalMoment partnerName={partnerName} myGender={user?.gender} pollMs={POLL_MS} />
       <QuickNav />
       <PhaseCard phase={today.data.phase} streak={today.data.streak.days} />
       {free && couple.data && today.data.streak.days >= 7 && (
@@ -79,6 +89,7 @@ export default function TodayScreen() {
       <QuestionCard question={today.data.question} partnerName={partnerName} />
       {storage.data && <PicksCard premium={storage.data.plan === 'premium'} />}
       <MoodCard partnerName={partnerName} pollMs={POLL_MS} />
+      <ProposeCard pollMs={POLL_MS} />
       <LoveQuizNudge partnerName={partnerName} />
       <YearStoryNudge />
     </Screen>

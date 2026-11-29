@@ -18,6 +18,7 @@ public sealed class AiluDb(DbContextOptions<AiluDb> options) : DbContext(options
     public DbSet<NurLedgerEntry> NurLedger => Set<NurLedgerEntry>();
     public DbSet<Device> Devices => Set<Device>();
     public DbSet<PushLog> PushLog => Set<PushLog>();
+    public DbSet<Proposal> Proposals => Set<Proposal>();
     public DbSet<Memory> Memories => Set<Memory>();
     public DbSet<MemoryPhoto> MemoryPhotos => Set<MemoryPhoto>();
     public DbSet<MemoryReaction> MemoryReactions => Set<MemoryReaction>();
@@ -51,6 +52,16 @@ public sealed class AiluDb(DbContextOptions<AiluDb> options) : DbContext(options
             e.Property(x => x.Name).HasMaxLength(60);
             e.Property(x => x.Locale).HasMaxLength(5);
             e.Property(x => x.TimeZone).HasMaxLength(64);
+            e.Property(x => x.Gender).HasConversion<string>().HasMaxLength(6);
+        });
+
+        b.Entity<Proposal>(e =>
+        {
+            e.Property(x => x.Message).HasMaxLength(500);
+            e.HasOne<Couple>().WithMany().HasForeignKey(x => x.CoupleId);
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.FromUserId);
+            // At most one proposal waits for an answer per couple.
+            e.HasIndex(x => x.CoupleId).IsUnique().HasFilter("\"AnsweredAt\" IS NULL");
         });
 
         b.Entity<PhoneCode>(e =>

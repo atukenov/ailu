@@ -8,7 +8,16 @@ export type User = {
   timeZone: string;
   // One emoji on the person's avatar, or null.
   avatarEmoji: string | null;
+  // Asked once after the name. Null until answered. birthDate is yyyy-MM-dd.
+  birthDate?: string | null;
+  gender?: Gender | null;
+  married?: boolean | null;
 };
+
+export type Gender = 'male' | 'female';
+
+// The questions after the name are answered once all three are set.
+export const profileDone = (u: User | null | undefined) => !!u?.birthDate && !!u.gender && u.married != null;
 
 export type TokenPair = {
   accessToken: string;
@@ -17,7 +26,7 @@ export type TokenPair = {
   user: User;
 };
 
-export type Partner = { id: string; name: string | null; avatarEmoji?: string | null };
+export type Partner = { id: string; name: string | null; avatarEmoji?: string | null; gender?: Gender | null };
 
 export type Couple = {
   id: string;
@@ -479,3 +488,21 @@ export type AiPick = {
 export type Ai = { available: boolean; used: number; limit: number; resetsOn: string; picks: AiPick[]; saved: AiItem[] };
 
 export type Redeemed = { kind: 'gift' | 'promo'; tier: Exclude<Plan, 'free'>; periodEnd: string };
+
+export type Proposal = {
+  id: string;
+  fromMe: boolean;
+  message: string;
+  createdAt: string;
+  answeredAt: string | null;
+  accepted: boolean | null;
+};
+
+export type ProposalState = {
+  canPropose: boolean;
+  blocked: 'no_partner' | 'not_male' | 'married' | 'engaged' | 'pending' | 'later' | null;
+  retryAt: string | null;
+  engagedAt: string | null;
+  pending: Proposal | null;
+  last: Proposal | null;
+};
