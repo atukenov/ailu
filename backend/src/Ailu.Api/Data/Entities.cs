@@ -29,6 +29,10 @@ public sealed class User
     public Gender? Gender { get; set; }
     public bool? Married { get; set; }
 
+    // Whether the partner's "thinking of you" and "wake up" pings arrive as pushes. Off still shows
+    // them in the app; it only keeps the phone quiet.
+    public bool PingPush { get; set; } = true;
+
     // Set when the person deletes their account. The row is then only an anonymous id: no phone, no name.
     public DateTimeOffset? DeletedAt { get; set; }
 }
@@ -243,7 +247,23 @@ public sealed class Device
     public DateTimeOffset LastSeenAt { get; set; }
 }
 
-public enum PushKind { MorningTask, EveningAnswer, GoalReminder, Occasion, Proposal, ProposalAnswer }
+public enum PushKind { MorningTask, EveningAnswer, GoalReminder, Occasion, Proposal, ProposalAnswer, WakeUp }
+
+public enum PingKind { Thinking, WakeUp }
+
+// One tap from a partner: "thinking of you" (any time, a few a day) or "wake up" (a morning hello,
+// once a day). The partner sees a small animation in the app and, if they allow it, gets a push.
+// SeenAt is set when the partner's app has shown it. Pings older than 30 days are deleted.
+public sealed class Ping
+{
+    public Guid Id { get; set; }
+    public Guid CoupleId { get; set; }
+    public Guid FromUserId { get; set; }
+    public PingKind Kind { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
+    public DateTimeOffset? SeenAt { get; set; }
+    public bool Pushed { get; set; }
+}
 
 // A marriage proposal made in the app: he writes a few words, she gets a push and answers on her Today
 // screen. At most one waits for an answer per couple. A "not yet" answer lets him try again after a week.

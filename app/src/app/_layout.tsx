@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { api } from '@/api/client';
 import { profileDone } from '@/api/types';
 import { FloatingPet } from '@/components/floating-pet';
+import { PingOverlay } from '@/components/ping';
 import { Colors } from '@/constants/theme';
 import { usePurchaseSync } from '@/purchases';
 import { SessionProvider, useSession } from '@/session';
@@ -92,6 +93,10 @@ function Routes() {
       {signedIn && known && paired && <WidgetSync />}
       {/* The pet floats above every screen, like the streak pets in TikTok. */}
       {signedIn && known && paired && <FloatingPet />}
+      {/* The partner's "thinking of you" or "wake up" plays over whatever screen is open. */}
+      {signedIn && known && paired && (
+        <PingOverlay partnerName={couple.data?.partner?.name ?? ''} partnerGender={couple.data?.partner?.gender} />
+      )}
     </>
   );
 }

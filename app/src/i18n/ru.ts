@@ -728,6 +728,28 @@ export const ru = {
   proposalLaterMine: (name: string, date: string) =>
     `${name} хочет немного подумать. Это нормально: важные решения не торопят. Спросить снова можно с ${date}.`,
 
+  // "Thinking of you" and the morning "wake up": one tap, a push and a small animation for the partner.
+  pingThinking: 'Думаю о тебе',
+  pingWakeUp: 'Разбудить',
+  pingWakeUpDone: 'Разбудили',
+  pingIn: (minutes: number) => `Через ${minutes} мин`,
+  pingTomorrow: 'Завтра снова',
+  pingHint: (name: string) => `Одно касание, и ${name} почувствует, что вы рядом.`,
+  pingSent: (name: string) => `Отправлено. ${name} скоро увидит 💗`,
+  pingSeen: (name: string, g?: Gender | null): string => `${name} ${g === 'female' ? 'увидела' : g === 'male' ? 'увидел' : 'увидел(а)'} ✓`,
+  pingThinkingFrom: (name: string) => `${name} думает о тебе`,
+  pingWakeUpFrom: (name: string) => `${name} желает доброго утра`,
+  pingThinkingBody: (g?: Gender | null): string =>
+    g === 'female' ? 'Просто так, без повода. Она скучает.' : g === 'male' ? 'Просто так, без повода. Он скучает.' : 'Просто так, без повода. Скучает.',
+  pingWakeUpBody: (g?: Gender | null): string =>
+    g === 'female' ? 'Она уже проснулась и ждёт тебя.' : g === 'male' ? 'Он уже проснулся и ждёт тебя.' : 'Уже не спит и ждёт тебя.',
+  pingReply: 'Ответить сердечком 💗',
+  pingClose: 'Закрыть',
+  pingPushTitle: 'Касания «Думаю о тебе»',
+  pingPushHint: 'Касания партнёра всегда видны в приложении. Здесь можно решить, приходят ли они пушем. Ночью, с 23 до 7, «Думаю о тебе» приходит без пуша.',
+  pingPushOn: 'Пушем',
+  pingPushOff: 'Только в приложении',
+
   errors: {
     invalid_birthDate: 'Проверьте дату рождения.',
     invalid_gender: 'Выберите пол.',
@@ -739,6 +761,9 @@ export const ru = {
     proposal_not_allowed: 'Сейчас предложение сделать нельзя.',
     proposal_answered: 'Ответ уже дан.',
     proposal_not_found: 'Предложение не найдено.',
+    ping_too_soon: 'Чуть позже: касание недавно уже ушло.',
+    wake_up_not_morning: 'Будить можно утром, с 5 до 12.',
+    wake_up_sent_today: 'Сегодня вы уже будили партнёра.',
     offline: 'Нет связи. Проверьте интернет и попробуйте ещё раз.',
     invalid_phone: 'Нужен казахстанский номер в формате +7 7XX XXX XX XX.',
     invalid_code: 'Неверный код.',

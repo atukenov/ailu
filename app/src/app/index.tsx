@@ -13,6 +13,7 @@ import { ProposalMoment, ProposeCard } from '@/components/proposal';
 import { Moon } from '@/components/moon';
 import { Pop, Pulse, Tap, tapFeedback } from '@/components/motion';
 import { PetFigure } from '@/components/pet';
+import { PingBar } from '@/components/ping';
 import { Button, Card, Centered, Chip, ErrorText, Field, ProgressBar, Screen, T } from '@/components/ui';
 import { Colors, Radius, Spacing, Tones, type Tone } from '@/constants/theme';
 import { useStrings } from '@/i18n';
@@ -65,6 +66,7 @@ export default function TodayScreen() {
                 today.refetch(),
                 queryClient.invalidateQueries({ queryKey: ['mood'] }),
                 queryClient.invalidateQueries({ queryKey: ['proposal'] }),
+                queryClient.invalidateQueries({ queryKey: ['pings'] }),
               ]),
             )
           }
@@ -72,6 +74,7 @@ export default function TodayScreen() {
         />
       }>
       <Header me={user?.name ?? s.someone} partner={partnerName} couple={couple.data ?? null} plan={storage.data?.plan} />
+      <PingBar partnerName={partnerName} partnerGender={couple.data?.partner?.gender} />
       <ProposalMoment partnerName={partnerName} myGender={user?.gender} pollMs={POLL_MS} />
       <QuickNav />
       <PhaseCard phase={today.data.phase} streak={today.data.streak.days} />

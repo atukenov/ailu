@@ -86,6 +86,7 @@ public sealed class AccountDeletion(AiluDb db, IPhotoStore store, TimeProvider c
 
             // Proposals carry the words he wrote; they go with his account (an accepted one stays as the couple's EngagedAt).
             await db.Proposals.Where(p => p.FromUserId == userId).ExecuteDeleteAsync(ct);
+            await db.Pings.Where(p => p.FromUserId == userId).ExecuteDeleteAsync(ct);
 
             await db.PhotoBookOrders.Where(o => o.OrderedById == userId && o.Status == PhotoBookOrderStatus.AwaitingPayment)
                 .ExecuteUpdateAsync(s => s

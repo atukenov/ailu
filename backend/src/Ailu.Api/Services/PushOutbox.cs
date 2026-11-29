@@ -26,16 +26,22 @@ public sealed class PushOutbox(AiluDb db, IPushSender push, TimeProvider clock, 
             return false;
         }
 
+        await SendNowAsync(userId, kind.ToString(), title, body, ct);
+        return true;
+    }
+
+    // Sends right away, with no once-a-day record: for pushes the caller limits itself (pings).
+    public async Task SendNowAsync(Guid userId, string what, string title, string body, CancellationToken ct = default)
+    {
         var tokens = await db.Devices.Where(d => d.UserId == userId).Select(d => d.PushToken).ToListAsync(ct);
-        if (tokens.Count == 0) return true;
+        if (tokens.Count == 0) return;
         try
         {
             await push.SendAsync(tokens.Select(t => new PushMessage(t, title, body)).ToList(), ct);
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
-            log.LogError(e, "Push {Kind} to {User} failed", kind, userId);
+            log.LogError(e, "Push {Kind} to {User} failed", what, userId);
         }
-        return true;
     }
 }
