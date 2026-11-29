@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using Ailu.Api.Data;
+using Ailu.Api.Domain;
 using Ailu.Api.Features.Goals;
 using Ailu.Api.Features.Pairing;
 using Ailu.Api.Services;
@@ -100,29 +101,37 @@ public class GoalTests
         Assert.Equal(StepState.Open, (await Ok(await a.DeleteAsync(url))).Steps[0].State);
     }
 
+    private static async Task SetPlan(ApiFactory api, CouplePlan plan)
+    {
+        using var scope = api.Services.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<AiluDb>().Couples
+            .ExecuteUpdateAsync(s => s.SetProperty(c => c.Plan, plan));
+    }
+
     [Fact]
-    public async Task Goal_is_done_when_every_step_closes_and_frees_its_free_plan_slot()
+    public async Task Free_couples_keep_three_goals_and_finished_ones_count()
     {
         await using var api = await ApiFactory.StartAsync();
         var (a, b) = await api.PairAsync();
         var first = await Shared(a, b, "Купить машину", "Права");
         await Shared(a, b, "Поход в горы", "Палатка");
 
-        var list = (await a.GetFromJsonAsync<GoalList>("/v1/couple/goals"))!;
-        Assert.Equal((2, 2, false), (list.Limit!.Value, list.Unfinished, list.CanCreate));
-        var refused = await a.PostAsJsonAsync("/v1/couple/goals", new { title = "Третья" });
-        Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
-        Assert.Contains("goal_limit", await refused.Content.ReadAsStringAsync());
-
         await Ok(await Mark(a, first, 0));
         var done = await Ok(await Mark(b, first, 0));
         Assert.Equal((GoalState.Done, 100), (done.State, done.Progress));
         Assert.NotNull(done.CompletedAt);
 
-        list = (await a.GetFromJsonAsync<GoalList>("/v1/couple/goals"))!;
-        Assert.True(list.CanCreate);
+        // The finished goal still takes a slot: the third goal is the last one.
+        var list = (await a.GetFromJsonAsync<GoalList>("/v1/couple/goals"))!;
+        Assert.Equal((Plans.FreeGoals, 1, 2, true), (list.Limit!.Value, list.Unfinished, list.Total, list.CanCreate));
         Assert.Equal("Купить машину", list.Items[^1].Title); // finished goals go last
         await Create(a, "Третья");
+
+        list = (await a.GetFromJsonAsync<GoalList>("/v1/couple/goals"))!;
+        Assert.Equal((3, false), (list.Total, list.CanCreate));
+        var refused = await a.PostAsJsonAsync("/v1/couple/goals", new { title = "Четвёртая" });
+        Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
+        Assert.Contains("goal_limit", await refused.Content.ReadAsStringAsync());
 
         // A new step reopens a finished goal.
         var reopened = await Ok(await a.PostAsJsonAsync($"/v1/couple/goals/{first.Id}/steps", new { title = "Страховка" }));
@@ -130,18 +139,65 @@ public class GoalTests
     }
 
     [Fact]
-    public async Task Plus_couples_have_no_goal_limit()
+    public async Task Plus_couples_keep_ten_goals_and_premium_has_no_limit()
     {
         await using var api = await ApiFactory.StartAsync();
         var (a, _) = await api.PairAsync();
-        using (var scope = api.Services.CreateScope())
-            await scope.ServiceProvider.GetRequiredService<AiluDb>().Couples
-                .ExecuteUpdateAsync(s => s.SetProperty(c => c.Plan, CouplePlan.Plus));
+        await SetPlan(api, CouplePlan.Plus);
 
-        for (var i = 0; i < 4; i++) await Create(a, $"Цель {i}");
+        for (var i = 0; i < Plans.PlusGoals; i++) await Create(a, $"Цель {i}");
         var list = (await a.GetFromJsonAsync<GoalList>("/v1/couple/goals"))!;
+        Assert.Equal((Plans.PlusGoals, Plans.PlusGoals, false), (list.Limit!.Value, list.Total, list.CanCreate));
+        Assert.Equal(HttpStatusCode.Conflict, (await a.PostAsJsonAsync("/v1/couple/goals", new { title = "Ещё" })).StatusCode);
+
+        await SetPlan(api, CouplePlan.Premium);
+        await Create(a, "Ещё");
+        list = (await a.GetFromJsonAsync<GoalList>("/v1/couple/goals"))!;
         Assert.Null(list.Limit);
         Assert.True(list.CanCreate);
+    }
+
+    [Fact]
+    public async Task A_couple_over_the_limit_after_a_downgrade_sees_every_goal_but_adds_none()
+    {
+        await using var api = await ApiFactory.StartAsync();
+        var (a, b) = await api.PairAsync();
+        await SetPlan(api, CouplePlan.Plus);
+        for (var i = 0; i < 5; i++) await Shared(a, b, $"Цель {i}", "Шаг");
+
+        await SetPlan(api, CouplePlan.Free);
+        var list = (await a.GetFromJsonAsync<GoalList>("/v1/couple/goals"))!;
+        Assert.Equal((5, 5, false), (list.Items.Count, list.Total, list.CanCreate));
+        Assert.Equal(HttpStatusCode.Conflict, (await a.PostAsJsonAsync("/v1/couple/goals", new { title = "Ещё" })).StatusCode);
+
+        // The goals themselves keep working.
+        var goal = list.Items[0];
+        await Ok(await Mark(a, goal, 0));
+        Assert.Equal(GoalState.Done, (await Ok(await Mark(b, goal, 0))).State);
+    }
+
+    [Fact]
+    public async Task A_finished_goal_cannot_be_removed()
+    {
+        await using var api = await ApiFactory.StartAsync();
+        var (a, b) = await api.PairAsync();
+        var goal = await Shared(a, b, "Свадьба", "Кольца");
+        var url = $"/v1/couple/goals/{goal.Id}";
+
+        // A removal asked for before the goal finished is dropped when it finishes.
+        Assert.True((await Ok(await a.DeleteAsync(url))).RemovalRequestedByMe);
+        await Ok(await Mark(a, goal, 0));
+        var done = await Ok(await Mark(b, goal, 0));
+        Assert.Equal(GoalState.Done, done.State);
+        Assert.False(done.RemovalRequestedByPartner);
+
+        foreach (var client in new[] { a, b })
+        {
+            var refused = await client.DeleteAsync(url);
+            Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
+            Assert.Contains("goal_done", await refused.Content.ReadAsStringAsync());
+        }
+        Assert.Equal(GoalState.Done, (await a.GetFromJsonAsync<GoalDto>(url))!.State);
     }
 
     [Fact]
@@ -149,11 +205,11 @@ public class GoalTests
     {
         await using var api = await ApiFactory.StartAsync();
         var (a, b) = await api.PairAsync();
-        await Create(a, "Первая");
+        for (var i = 1; i < Plans.FreeGoals; i++) await Create(a, $"Цель {i}");
 
         var results = await Task.WhenAll(
-            a.PostAsJsonAsync("/v1/couple/goals", new { title = "Вторая" }),
-            b.PostAsJsonAsync("/v1/couple/goals", new { title = "Тоже вторая" }));
+            a.PostAsJsonAsync("/v1/couple/goals", new { title = "Последняя" }),
+            b.PostAsJsonAsync("/v1/couple/goals", new { title = "Тоже последняя" }));
         Assert.Equal([HttpStatusCode.Created, HttpStatusCode.Conflict], results.Select(r => r.StatusCode).Order());
     }
 

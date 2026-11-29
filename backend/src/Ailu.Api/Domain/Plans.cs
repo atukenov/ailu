@@ -2,20 +2,28 @@ using Ailu.Api.Data;
 
 namespace Ailu.Api.Domain;
 
-// Photos a couple keeps: Free 200, Plus 500, Premium 1 200 (Lev, 2026-10-17; no memory packs on top).
+// Photos a couple keeps: Free 50, Plus 150, Premium 500 (Lev, 2026-11-29; was 200/500/1 200, no memory packs).
 // The byte quotas only back the count up: a processed photo is about 1.25 MB, so each quota leaves
 // room for photos four times that size.
 public static class Plans
 {
-    public const int FreePhotos = 200;
-    public const int PlusPhotos = 500;
-    public const int PremiumPhotos = 1200;
+    public const int FreePhotos = 50;
+    public const int PlusPhotos = 150;
+    public const int PremiumPhotos = 500;
 
-    // Free couples work on two goals at a time; finished and removed goals don't count (gamification
-    // and monetization docs: "Free 2 цели, Plus и выше без лимита").
-    public const int FreeGoals = 2;
+    // Goals a couple keeps: Free 3, Plus 10, Premium without a limit (Lev, 2026-11-29). The limit counts
+    // every goal the couple has, finished ones too, since a finished goal can't be removed. Only goals
+    // removed by both partners (or withdrawn proposals) free a slot. A couple over the limit after a
+    // downgrade keeps every goal and just can't add new ones.
+    public const int FreeGoals = 3;
+    public const int PlusGoals = 10;
 
-    public static int? GoalLimit(CouplePlan plan) => plan == CouplePlan.Free ? FreeGoals : null;
+    public static int? GoalLimit(CouplePlan plan) => plan switch
+    {
+        CouplePlan.Free => FreeGoals,
+        CouplePlan.Plus => PlusGoals,
+        _ => null
+    };
 
     // The task of the day, plus two more on request for paid couples (monetization doc: Free 1, Plus 3
     // a day; Premium has "всё из Plus", and its two extra tasks are personal ones written by AI).
@@ -51,8 +59,8 @@ public static class Plans
 
     public static long QuotaBytes(CouplePlan plan) => plan switch
     {
-        CouplePlan.Plus => 2_500_000_000,
-        CouplePlan.Premium => 6_000_000_000,
-        _ => 1_000_000_000
+        CouplePlan.Plus => 750_000_000,
+        CouplePlan.Premium => 2_500_000_000,
+        _ => 250_000_000
     };
 }

@@ -289,7 +289,7 @@ EAS при первой сборке сам создаёт идентифика�
 3. У каждой подписки заполните:
    - **Availability:** все страны из 4.5.
    - **Subscription Prices → Add Subscription Price** → Country `Kazakhstan`, выберите цену из таблицы (или ближайшую из сетки Apple) → Next → Apple сам предложит цены для других стран → Confirm.
-   - **App Store Localization → +** → Russian: Display Name (`Ailu Plus`, `Ailu Plus · год`, `Ailu Premium`, `Ailu Premium · год`), Description до 45 символов (например «Три задания в день и 500 фото для двоих», «Всё из Plus, AI-идеи и 1 200 фото»).
+   - **App Store Localization → +** → Russian: Display Name (`Ailu Plus`, `Ailu Plus · год`, `Ailu Premium`, `Ailu Premium · год`), Description до 45 символов (например «Три задания в день и 150 фото для двоих», «Всё из Plus, AI-идеи и 500 фото»).
    - **Review Information:** скриншот экрана оплаты (возьмите `app-screens/ui-refresh/08-paywall.png` из папки проекта, или снимите в TestFlight) и заметка: `Unlocks paid features for both partners of the couple. Test with the review account from App Review Information.`
    - **Introductory Offers / Promotional Offers:** **не создавайте**. 7 дней Premium даёт сам сервер, один раз на пару, без карты.
    - **Family Sharing:** выключено (подписка уже общая на пару).
@@ -433,7 +433,7 @@ ID должны совпасть с `backend/src/Ailu.Api/Infrastructure/Billing
 
 1. **Monetize with Play → Products → Subscriptions → Create subscription**:
    - Product ID `plus`, Name `Ailu Plus` → Create.
-   - Вверху **Edit subscription details**: Benefits (до 4 строк): «Три задания в день», «До 500 фото», «Цели без ограничений», «Вся история пары». Description: «Plus для вас обоих». Save.
+   - Вверху **Edit subscription details**: Benefits (до 4 строк): «Три задания в день», «До 150 фото», «До 10 общих целей», «Вся история пары». Description: «Plus для вас обоих». Save.
    - **Add base plan** → Base plan ID `monthly`, Type **Auto-renewing**, Billing period **1 Month**, Grace period по умолчанию, Resubscribe **Allow** → **Set prices** → Kazakhstan `1 490 KZT` (остальные страны пересчитает Google) → Save → **Activate**.
    - Ещё **Add base plan** → `yearly`, 1 Year, Kazakhstan `14 304 KZT` → Save → **Activate**.
    - Offers (пробные периоды, скидки) **не создавайте**: 7 дней Premium даёт сервер.

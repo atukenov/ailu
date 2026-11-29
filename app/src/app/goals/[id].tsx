@@ -187,8 +187,14 @@ export default function GoalScreen() {
       {g.state === 'proposed' && (
         <Button title={s.withdrawGoal} variant="ghost" onPress={() => remove.mutate()} loading={remove.isPending} />
       )}
-      {shared && !g.removalRequestedByMe && !g.removalRequestedByPartner && (
+      {/* A finished goal stays for good: it has no remove button. */}
+      {g.state === 'active' && !g.removalRequestedByMe && !g.removalRequestedByPartner && (
         <Button title={s.removeGoal} variant="ghost" onPress={askRemoval} loading={remove.isPending} />
+      )}
+      {g.state === 'done' && (
+        <T variant="secondary" style={{ textAlign: 'center' }}>
+          {s.goalDoneKept}
+        </T>
       )}
     </Screen>
   );

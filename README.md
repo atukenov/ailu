@@ -52,8 +52,11 @@ dotnet ef migrations add <Name> -p src/Ailu.Api -o Data/Migrations
   `PushLog` has one row per sent push, which keeps it to once even across restarts or several instances.
 - **Photos are counted when they are stored, never recounted.** `Couple.PhotoCount` and `StorageBytes` change in
   the same transaction as the photo row, through one conditional `UPDATE`, so two uploads at once can't pass the
-  limit. A free couple keeps up to 200 photos; the paid plans' limits are not decided yet (only the roadmap's
-  byte quotas apply: Plus 10 GB, Premium 30 GB; Free also has 1 GB as a backstop).
+  limit. A couple keeps up to 50 photos on Free, 150 on Plus and 500 on Premium (`Domain/Plans.cs`); byte quotas
+  of 250 MB, 750 MB and 2.5 GB back the count up.
+- **Goals: Free 3, Plus 10, Premium without a limit.** The limit counts every goal the couple keeps, finished ones
+  too, because a finished goal can't be removed (`409 goal_done`). A couple over the limit after a downgrade keeps
+  and works on every goal but can't add one (`409 goal_limit`).
 - **Only the author changes or deletes a memory**; both partners see it. Deleting frees the quota at once and the
   files go 30 days later.
 - **A partner sees a mood, never its note, until the author shares it.** Mood needs the person's explicit consent
@@ -202,7 +205,7 @@ curl -X POST $API/v1/admin/photo-book-orders/$ORDER/paid -H "X-Admin-Key: $KEY" 
 | POST | `/v1/couple/memories/{id}/photos` | add a photo (multipart `file`, author only, up to 10 per memory) |
 | PUT/DELETE | `/v1/couple/memories/{id}/reaction` | heart; the partner's first one earns +20 нұр (3 a day) |
 | PUT/DELETE | `/v1/couple/memories/{id}/favorite` | shared star |
-| GET | `/v1/couple/storage` | plan, photos stored and the limit (200 on Free), bytes used and quota |
+| GET | `/v1/couple/storage` | plan, photos stored and the limit (50 on Free), bytes used and quota |
 | GET | `/v1/photos/{id}/{320\|1080\|2560}` | the photo, by the signed URL the API hands out |
 | GET | `/v1/archive` | couples the caller was in that ended, with their memory counts |
 | GET | `/v1/archive/{coupleId}/memories` | an ended couple's memories, read-only; the partner's photos for 30 days after the end |

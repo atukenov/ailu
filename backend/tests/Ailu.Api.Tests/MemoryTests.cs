@@ -94,7 +94,7 @@ public class MemoryTests
 
         var storage = await Storage(b);
         Assert.Equal(full.Length, storage.UsedBytes);
-        Assert.Equal((1, 200), (storage.Photos, storage.PhotoLimit));
+        Assert.Equal((1, Plans.FreePhotos), (storage.Photos, storage.PhotoLimit));
         Assert.Equal("free", storage.Plan);
     }
 
@@ -133,10 +133,10 @@ public class MemoryTests
     }
 
     [Theory]
-    [InlineData(CouplePlan.Free, Plans.FreePhotos, 0L)] // the 201st photo on the free plan
-    [InlineData(CouplePlan.Plus, Plans.PlusPhotos, 0L)] // the 501st on Plus
-    [InlineData(CouplePlan.Premium, Plans.PremiumPhotos, 0L)] // the 1 201st on Premium
-    [InlineData(CouplePlan.Free, 0, 1_000_000_000L - 1000)] // or one that doesn't fit in the bytes left
+    [InlineData(CouplePlan.Free, Plans.FreePhotos, 0L)] // the 51st photo on the free plan
+    [InlineData(CouplePlan.Plus, Plans.PlusPhotos, 0L)] // the 151st on Plus
+    [InlineData(CouplePlan.Premium, Plans.PremiumPhotos, 0L)] // the 501st on Premium
+    [InlineData(CouplePlan.Free, 0, 250_000_000L - 1000)] // or one that doesn't fit in the bytes left
     public async Task Full_quota_refuses_the_upload_and_keeps_no_file(CouplePlan plan, int photos, long bytes)
     {
         await using var api = await ApiFactory.StartAsync();

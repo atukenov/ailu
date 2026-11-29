@@ -92,7 +92,7 @@ export default function Memories() {
   );
 }
 
-// Free couples keep up to 200 photos, Plus 500, Premium 1 200.
+// Free couples keep up to 50 photos, Plus 150, Premium 500.
 function StorageLine({ storage }: { storage: Storage }) {
   const s = useStrings();
   const { photos, photoLimit: limit } = storage;
