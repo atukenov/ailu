@@ -1,3 +1,4 @@
+using Ailu.Api.Domain;
 using Microsoft.EntityFrameworkCore;
 
 namespace Ailu.Api.Data;
@@ -36,6 +37,8 @@ public sealed class AiluDb(DbContextOptions<AiluDb> options) : DbContext(options
     public DbSet<PhotoBookSpread> PhotoBookSpreads => Set<PhotoBookSpread>();
     public DbSet<PhotoBookOrder> PhotoBookOrders => Set<PhotoBookOrder>();
     public DbSet<YearStory> YearStories => Set<YearStory>();
+    public DbSet<StreakRestoreDay> StreakRestoreDays => Set<StreakRestoreDay>();
+    public DbSet<StreakRestorePurchase> StreakRestorePurchases => Set<StreakRestorePurchase>();
     public DbSet<AiPick> AiPicks => Set<AiPick>();
     public DbSet<AiPickItem> AiPickItems => Set<AiPickItem>();
 
@@ -66,6 +69,8 @@ public sealed class AiluDb(DbContextOptions<AiluDb> options) : DbContext(options
             e.Property(x => x.Status).HasConversion<string>().HasMaxLength(10);
             e.Property(x => x.Plan).HasConversion<string>().HasMaxLength(10);
             e.Property(x => x.TimeZone).HasMaxLength(64);
+            e.Property(x => x.PetKind).HasConversion<string>().HasMaxLength(10);
+            e.Property(x => x.PetName).HasMaxLength(Pet.NameMaxLength);
             e.HasMany(x => x.Members).WithOne(m => m.Couple).HasForeignKey(m => m.CoupleId);
         });
 
@@ -363,6 +368,25 @@ public sealed class AiluDb(DbContextOptions<AiluDb> options) : DbContext(options
             e.Property(x => x.Locale).HasMaxLength(5);
             e.Property(x => x.Storyboard).HasColumnType("jsonb");
             e.Property(x => x.Error).HasMaxLength(500);
+            e.HasOne<Couple>().WithMany().HasForeignKey(x => x.CoupleId);
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.PayerUserId);
+        });
+
+        b.Entity<StreakRestoreDay>(e =>
+        {
+            e.HasKey(x => new { x.CoupleId, x.Day });
+            e.HasOne<Couple>().WithMany().HasForeignKey(x => x.CoupleId);
+            e.HasOne<StreakRestorePurchase>().WithMany().HasForeignKey(x => x.PurchaseId);
+        });
+
+        b.Entity<StreakRestorePurchase>(e =>
+        {
+            // One purchase pays for one restore, however often the app hands it over.
+            e.HasIndex(x => new { x.Provider, x.StoreId }).IsUnique();
+            e.HasIndex(x => new { x.CoupleId, x.UsedAt });
+            e.Property(x => x.Provider).HasConversion<string>().HasMaxLength(10);
+            e.Property(x => x.StoreId).HasMaxLength(500);
+            e.Property(x => x.ProductId).HasMaxLength(100);
             e.HasOne<Couple>().WithMany().HasForeignKey(x => x.CoupleId);
             e.HasOne<User>().WithMany().HasForeignKey(x => x.PayerUserId);
         });

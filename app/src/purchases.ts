@@ -15,7 +15,7 @@ import { useEffect } from 'react';
 import { Platform } from 'react-native';
 
 import { api, ApiError } from '@/api/client';
-import type { Billing, BillingProduct, YearStory } from '@/api/types';
+import type { Billing, BillingProduct, Streak, StreakRestore, YearStory } from '@/api/types';
 
 // Subscriptions go through Apple and Google in-app purchase. The app never decides what the couple
 // has: it hands the store's transaction to the server, which checks it with the store and sets the
@@ -45,6 +45,7 @@ export function usePurchaseSync() {
     if (native) {
       restorePurchases().catch(() => {});
       restoreStoryPurchases().catch(() => {});
+      claimPendingRestores().catch(() => {});
     }
     return () => {
       planChanged = () => {};
@@ -252,6 +253,75 @@ export async function storyPrice(story: YearStory): Promise<string | null> {
     await connect();
     const found = await fetchProducts({ skus: [storySku(story)], type: 'in-app' });
     return (found ?? []).find((f) => f.id === storySku(story))?.displayPrice ?? null;
+  } catch {
+    return null;
+  }
+}
+
+// Streak restores past the three free ones a month are bought one at a time, as a consumable. The server
+// checks each purchase with the store and keeps it for the couple; once there are enough, it restores the
+// streak itself.
+
+function restoreSku(restore: Pick<StreakRestore, 'appleProductId' | 'googleProductId'>) {
+  return Platform.OS === 'ios' ? restore.appleProductId : restore.googleProductId;
+}
+
+// Hand a restore purchase to the server, then consume it so it can be bought again.
+async function claimRestore(purchase: Purchase): Promise<Streak> {
+  const streak =
+    Platform.OS === 'ios'
+      ? await api.claimRestoreApple(purchase.id)
+      : await api.claimRestoreGoogle(purchase.purchaseToken ?? '');
+  await finishTransaction({ purchase, isConsumable: true });
+  return streak;
+}
+
+// Buy one restore. Resolves with the streak after it, or null when the person backed out.
+export async function buyStreakRestore(restore: StreakRestore): Promise<Streak | null> {
+  const [me] = await Promise.all([api.me(), connect()]);
+  const sku = restoreSku(restore);
+  return new Promise<Streak | null>((resolve, reject) => {
+    const done = (fn: () => void) => {
+      updated.remove();
+      failed.remove();
+      fn();
+    };
+    const updated = purchaseUpdatedListener((p) => {
+      if (p.productId !== sku) return;
+      claimRestore(p).then(
+        (after) => done(() => resolve(after)),
+        (e) => done(() => reject(e)),
+      );
+    });
+    const failed = purchaseErrorListener((e) => {
+      done(() => (isUserCancelledError(e) ? resolve(null) : reject(new Error(e.message))));
+    });
+    requestPurchase({
+      type: 'in-app',
+      request: {
+        apple: { sku, appAccountToken: me.id },
+        google: { skus: [sku], obfuscatedAccountId: me.id },
+      },
+    }).catch((e) => done(() => (isUserCancelledError(e) ? resolve(null) : reject(e))));
+  });
+}
+
+// A restore paid for while the app closed mid-purchase is handed over on the next launch.
+async function claimPendingRestores() {
+  await connect();
+  const [today, purchases] = await Promise.all([api.today(), getAvailablePurchases()]);
+  const ids = today.streak.restore ?? { appleProductId: 'kz.ailu.streak.restore', googleProductId: 'streak_restore' };
+  const pending = purchases.filter((p) => p.productId === restoreSku(ids));
+  for (const p of pending) await claimRestore(p).catch(() => {});
+  if (pending.length > 0) planChanged();
+}
+
+// The store's own price for one restore, or null where the store can't be asked.
+export async function restorePrice(restore: StreakRestore): Promise<string | null> {
+  try {
+    await connect();
+    const found = await fetchProducts({ skus: [restoreSku(restore)], type: 'in-app' });
+    return (found ?? []).find((f) => f.id === restoreSku(restore))?.displayPrice ?? null;
   } catch {
     return null;
   }

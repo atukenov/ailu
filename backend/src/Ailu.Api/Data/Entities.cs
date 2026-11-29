@@ -1,3 +1,5 @@
+using Ailu.Api.Domain;
+
 namespace Ailu.Api.Data;
 
 // The couple is the primary entity: every shared record is keyed by CoupleId, never by UserId.
@@ -71,6 +73,13 @@ public sealed class Couple
     public int StreakLostDays { get; set; }
     public DateOnly? StreakLostLastDay { get; set; }
     public DateOnly? StreakRestartedOn { get; set; }
+
+    // The couple's pet, chosen by either partner; null until one is picked. It grows with the streak.
+    public PetKind? PetKind { get; set; }
+    public string? PetName { get; set; }
+
+    // The day the streak was last restored: the pet shows it is back until today counts.
+    public DateOnly? StreakRestoredOn { get; set; }
 
     // One subscription covers both partners. A cache of the best live row in Subscriptions, set by
     // BillingService whenever a subscription changes and by the expiry job when one runs out.
@@ -195,6 +204,7 @@ public sealed class CoupleActivity
     public DateTimeOffset CreatedAt { get; set; }
 }
 
+// StreakRestore is kept for ledger rows written before restores became free (2026-11-29).
 public enum NurSource { Task, Question, Memory, Date, GoalStep, Achievement, Mood, LoveQuiz, StreakRestore }
 
 // Append-only. The source of truth for every нұр the couple has; nothing updates or deletes rows.
@@ -644,3 +654,31 @@ public sealed class CodeRedemption
     public DateTimeOffset RedeemedAt { get; set; }
 }
 
+
+// A missed day the couple brought back with a restore. Three a month are free for every plan; past those,
+// each day uses a restore bought in the store (PurchaseId). One row per couple and day, so a second tap, or
+// both partners tapping at once, cannot restore the same day twice.
+public sealed class StreakRestoreDay
+{
+    public Guid CoupleId { get; set; }
+    public DateOnly Day { get; set; }
+    public Guid? PurchaseId { get; set; }
+    public DateTimeOffset UsedAt { get; set; }
+}
+
+// One streak restore bought in the store (a consumable). Like a subscription, a row is only written from what
+// the store says about the purchase. It belongs to the couple and waits until a restore needs it.
+public sealed class StreakRestorePurchase
+{
+    public Guid Id { get; set; }
+    public Guid CoupleId { get; set; }
+    public Guid PayerUserId { get; set; }
+    public StoreProvider Provider { get; set; }
+
+    // Apple's transaction id or Google's purchase token.
+    public required string StoreId { get; set; }
+    public required string ProductId { get; set; }
+    public bool Sandbox { get; set; }
+    public DateTimeOffset PurchasedAt { get; set; }
+    public DateTimeOffset? UsedAt { get; set; }
+}

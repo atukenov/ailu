@@ -41,13 +41,9 @@ public static class Plans
         _ => FreePhotos
     };
 
-    // Streak restores a month, from the gamification design (document 3).
-    public static int StreakRestoresPerMonth(CouplePlan plan) => plan switch
-    {
-        CouplePlan.Plus => 3,
-        CouplePlan.Premium => 5,
-        _ => 1
-    };
+    // Streak restores: three a month for every plan, free of charge; each one past those is bought in the store
+    // (Lev, 2026-11-29, replacing Free 1 / Plus 3 / Premium 5 for нұр). One restore brings back one missed day.
+    public const int FreeStreakRestoresPerMonth = 3;
 
     public static long QuotaBytes(CouplePlan plan) => plan switch
     {
