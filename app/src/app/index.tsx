@@ -7,6 +7,7 @@ import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native'
 import { api } from '@/api/client';
 import type { AiKind, Couple, DailyQuestion, DailyTask, Phase, Plan, StreakRestore, Today } from '@/api/types';
 import { PlanTag } from '@/components/avatar';
+import { InsightCard } from '@/components/insight';
 import { MoodCard } from '@/components/mood';
 import { ProposalMoment, ProposeCard } from '@/components/proposal';
 import { Moon } from '@/components/moon';
@@ -87,6 +88,7 @@ export default function TodayScreen() {
         />
       ))}
       <QuestionCard question={today.data.question} partnerName={partnerName} />
+      <InsightCard date={today.data.date} />
       {storage.data && <PicksCard premium={storage.data.plan === 'premium'} />}
       <MoodCard partnerName={partnerName} pollMs={POLL_MS} />
       <ProposeCard pollMs={POLL_MS} />
