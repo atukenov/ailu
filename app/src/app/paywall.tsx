@@ -32,27 +32,31 @@ const tenge = (n: number) => `${String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\
 function tiersFor(reason: PaywallReason | undefined, plan: Storage['plan'] | undefined): Tier[] {
   if (reason === 'streak') return ['premium', 'plus'];
   if (reason === 'ai') return ['premium'];
-  if (reason === 'photos') return [biggerPlan(plan) ?? 'plus'];
+  if (reason === 'photos' || reason === 'goals') return [biggerPlan(plan) ?? 'plus'];
   if (reason) return ['plus'];
   return ['plus', 'premium'];
 }
 
 function heading(s: Strings, reason: PaywallReason | undefined, storage: Storage | undefined) {
   switch (reason) {
-    // At the 201st photo this is the limit screen: it says plainly that nothing saved goes anywhere.
+    // At a full photo limit this is the limit screen: it says plainly that nothing saved goes anywhere.
     case 'photos':
       if (storage?.photoLimit == null) break;
       return {
         title: s.photoLimitTitle(storage.photoLimit),
-        // The next plan's limits, as the server sets them: Plus 500, Premium 1 200.
-        body: storage.plan === 'plus' ? s.photoLimitBody('Premium', 1200) : s.photoLimitBody('Plus', 500),
+        // The next plan's limits, as the server sets them: Plus 150, Premium 500.
+        body: storage.plan === 'plus' ? s.photoLimitBody('Premium', 500) : s.photoLimitBody('Plus', 150),
       };
     case 'task':
       return { title: s.paywallTaskTitle, body: s.paywallTaskBody };
     case 'streak':
       return { title: s.paywallStreakTitle, body: s.streakUpsellBody };
     case 'goals':
-      return { title: s.paywallGoalsTitle, body: s.paywallGoalsBody };
+      // Goals the next plan allows, as the server sets them: Plus 10, Premium without a limit.
+      return {
+        title: s.paywallGoalsTitle,
+        body: storage?.plan === 'plus' ? s.paywallGoalsBody('Premium', null) : s.paywallGoalsBody('Plus', 10),
+      };
     case 'quiz':
       return { title: s.paywallQuizTitle, body: s.paywallQuizBody };
     case 'history':

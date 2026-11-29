@@ -18,7 +18,7 @@ export const upsells = {
   markStreakShown: (coupleId: string) => write(`streak7.${coupleId}`, '1'),
 };
 
-// Why the paywall opened: the 201st photo, a second task in a day, day 7 of the streak, a third goal,
+// Why the paywall opened: a full photo limit, a second task in a day, day 7 of the streak, a full goal limit,
 // history older than the free plan shows, an achievement outside the free set, the love-languages quiz,
 // AI selections (Premium only). Opened without a reason (from the profile), it shows both plans.
 export type PaywallReason = 'photos' | 'task' | 'streak' | 'goals' | 'history' | 'achievements' | 'quiz' | 'ai';
@@ -27,8 +27,9 @@ export function openPaywall(reason?: PaywallReason) {
   router.push({ pathname: '/paywall', params: reason ? { reason } : {} });
 }
 
-// A full photo limit leads to the paywall while a bigger plan exists: Free (200) to Plus (500), Plus to
-// Premium (1 200). A full Premium couple only sees the error.
+// A full photo limit leads to the paywall while a bigger plan exists: Free (50) to Plus (150), Plus to
+// Premium (500). A full Premium couple only sees the error. Goals work the same way: Free 3, Plus 10,
+// Premium without a limit.
 export function photoLimitReached(storage: Storage | undefined) {
   return storage?.plan !== 'premium' && storage?.photoLimit != null && storage.photos >= storage.photoLimit;
 }
@@ -37,7 +38,7 @@ export function isPhotoLimit(error: unknown, storage: Storage | undefined) {
   return error instanceof ApiError && error.code === 'storage_full' && storage !== undefined && storage.plan !== 'premium';
 }
 
-// The plan with more room for photos, if there is one.
+// The plan with more room for photos and goals, if there is one.
 export function biggerPlan(plan: Storage['plan'] | undefined): 'plus' | 'premium' | null {
   return plan === 'plus' ? 'premium' : plan === 'premium' ? null : 'plus';
 }

@@ -220,7 +220,15 @@ export type Goal = {
   steps: GoalStep[];
 };
 
-export type GoalList = { items: Goal[]; limit: number | null; unfinished: number; canCreate: boolean };
+// `total` counts every goal the couple keeps, finished ones too: the plan's limit counts the same.
+export type GoalList = {
+  items: Goal[];
+  plan: Plan;
+  limit: number | null;
+  unfinished: number;
+  total: number;
+  canCreate: boolean;
+};
 
 // On update a missing field stays as is; targetMonth '' removes the deadline.
 export type GoalInput = {

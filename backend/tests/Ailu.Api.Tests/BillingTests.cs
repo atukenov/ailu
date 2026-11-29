@@ -49,7 +49,7 @@ public class BillingTests
         Assert.Equal("plus", partner.Plan);
         Assert.False(partner.Subscription!.PaidByMe);
         Assert.Equal("plus", (await b.GetFromJsonAsync<StorageDto>("/v1/couple/storage"))!.Plan);
-        Assert.Null((await b.GetFromJsonAsync<GoalList>("/v1/couple/goals"))!.Limit);
+        Assert.Equal(Plans.PlusGoals, (await b.GetFromJsonAsync<GoalList>("/v1/couple/goals"))!.Limit);
 
         // Restoring the same purchase again changes nothing and still works.
         api.Apple.Purchases["orig-1"] = api.Apple.Purchases["txn-2"];

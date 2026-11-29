@@ -86,7 +86,7 @@ export default function AchievementScreen() {
       {a.state === 'locked' && (
         <Card tone="lavender">
           <T variant="secondary">{s.achievementLocked}</T>
-          <Button title={s.goalLimitCta} onPress={() => openPaywall('achievements')} />
+          <Button title={s.goalLimitCta('Plus')} onPress={() => openPaywall('achievements')} />
         </Card>
       )}
 

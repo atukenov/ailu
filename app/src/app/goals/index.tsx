@@ -24,8 +24,10 @@ export default function Goals() {
   if (list.isPending) return <Centered />;
   const data = list.data;
   const goals = data?.items ?? [];
-  // Free couples hit the limit on the third goal; the existing two stay as they are (monetization doc).
+  // Free couples keep 3 goals and Plus 10, finished ones included. Over the limit (after a downgrade)
+  // every goal stays and only the + button goes.
   const atLimit = data ? !data.canCreate : false;
+  const next = data?.plan === 'plus' ? 'Premium' : 'Plus';
 
   return (
     <Screen
@@ -51,9 +53,9 @@ export default function Goals() {
 
       {atLimit && data?.limit != null && (
         <Card tone="gold">
-          <T variant="heading">{s.goalLimitTitle(data.limit)}</T>
-          <T variant="secondary">{s.goalLimitHint}</T>
-          <Button title={s.goalLimitCta} variant="ghost" onPress={() => openPaywall('goals')} />
+          <T variant="heading">{s.goalLimitTitle(data.limit, data.plan)}</T>
+          <T variant="secondary">{s.goalLimitHint(next, next === 'Premium' ? null : 10)}</T>
+          <Button title={s.goalLimitCta(next)} variant="ghost" onPress={() => openPaywall('goals')} />
         </Card>
       )}
     </Screen>

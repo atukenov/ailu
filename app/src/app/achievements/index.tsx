@@ -87,7 +87,7 @@ export default function Achievements() {
         <Card tone="lavender">
           <T variant="heading">{s.achievementsLockedTitle(lockedCount)}</T>
           <T variant="secondary">{s.achievementsLockedHint}</T>
-          <Button title={s.goalLimitCta} onPress={() => openPaywall('achievements')} />
+          <Button title={s.goalLimitCta('Plus')} onPress={() => openPaywall('achievements')} />
         </Card>
       )}
     </Screen>
@@ -131,7 +131,7 @@ function LockedTile({ achievement: a }: { achievement: Achievement }) {
   return (
     <Tap
       accessibilityRole="button"
-      accessibilityLabel={`${s.achievementLockedShort}. ${s.goalLimitCta}`}
+      accessibilityLabel={`${s.achievementLockedShort}. ${s.goalLimitCta('Plus')}`}
       style={styles.tileWrap}
       onPress={() => openPaywall('achievements')}>
       <Card style={{ ...styles.tile, ...styles.lockedTile }}>
