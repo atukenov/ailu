@@ -526,6 +526,17 @@ namespace Ailu.Api.Data.Migrations
                     b.Property<int>("NurEarned")
                         .HasColumnType("integer");
 
+                    b.Property<int>("PetBestDays")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("PetFace")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("PetHead")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
                     b.Property<string>("PetKind")
                         .HasMaxLength(10)
                         .HasColumnType("character varying(10)");
@@ -533,6 +544,10 @@ namespace Ailu.Api.Data.Migrations
                     b.Property<string>("PetName")
                         .HasMaxLength(24)
                         .HasColumnType("character varying(24)");
+
+                    b.Property<string>("PetNeck")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
 
                     b.Property<int>("PhotoCount")
                         .HasColumnType("integer");

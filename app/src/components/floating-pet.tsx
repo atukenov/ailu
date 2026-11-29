@@ -9,6 +9,7 @@ import { api } from '@/api/client';
 import { deviceStore } from '@/device-store';
 import { tapFeedback } from '@/components/motion';
 import { isHappy, PetFigure, type PetTrick } from '@/components/pet';
+import { useSeenExtras } from '@/components/pet-wardrobe';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useStrings } from '@/i18n';
 
@@ -29,6 +30,9 @@ export function FloatingPet() {
   const { width, height } = useWindowDimensions();
   const today = useQuery({ queryKey: ['today'], queryFn: api.today, refetchInterval: 60_000 });
   const pet = today.data?.streak.pet ?? null;
+  // A newly won extra: a sparkle on the pet until the wardrobe has been opened.
+  const seen = useSeenExtras();
+  const fresh = !!pet && seen.data !== undefined && pet.extras > seen.data;
 
   const x = useSharedValue(-1);
   const y = useSharedValue(-1);
@@ -103,7 +107,8 @@ export function FloatingPet() {
     tapFeedback();
     play(happy ? 'spin' : 'wave');
     void deviceStore.read('pet.hinted').then((hinted) => {
-      setBubble(hinted ? s.petMood[pet.mood](name) : `${s.petMood[pet.mood](name)}\n\n${s.petDragHint}`);
+      const mood = fresh ? s.petExtraNewBody(name) : s.petMood[pet.mood](name);
+      setBubble(hinted ? mood : `${mood}\n\n${s.petDragHint}`);
       if (!hinted) void deviceStore.write('pet.hinted', '1');
     });
   };
@@ -174,7 +179,16 @@ export function FloatingPet() {
         accessibilityRole="button"
         accessibilityLabel={`${name}. ${s.petMood[pet.mood](name)}`}
         style={[styles.pet, Platform.OS === 'web' && ({ cursor: 'grab', touchAction: 'none' } as object)]}>
-        <PetFigure kind={pet.kind} stage={pet.stage} mood={pet.mood} size={SIZE} trick={trick} />
+        <PetFigure kind={pet.kind} stage={pet.stage} mood={pet.mood} size={SIZE} trick={trick} wears={pet.wears} />
+        {fresh && (
+          <View style={styles.freshWrap} pointerEvents="none">
+            <View style={styles.fresh}>
+              <Text numberOfLines={1} style={styles.freshText}>
+                {s.petExtraNew}
+              </Text>
+            </View>
+          </View>
+        )}
       </View>
     </Animated.View>
   );
@@ -196,6 +210,14 @@ const styles = StyleSheet.create({
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 6 },
   },
+  freshWrap: { position: 'absolute', top: -20, left: -30, right: -30, alignItems: 'center' },
+  fresh: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 999,
+    backgroundColor: Colors.gold,
+  },
+  freshText: { color: '#2E1A04', fontSize: 11, fontWeight: '800' },
   bubbleText: { color: Colors.text, fontSize: 14, lineHeight: 19 },
   bubbleLink: { color: Colors.accent, fontSize: 13, fontWeight: '700', marginTop: Spacing.two },
 });

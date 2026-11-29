@@ -108,7 +108,34 @@ export type PetKind = 'foal' | 'camel' | 'leopard';
 export type PetMood = 'happy' | 'waiting' | 'sad' | 'revived' | 'asleep';
 
 // The couple's pet, grown by the streak. Stage 0..4: newborn, baby, young, grown, legend.
-export type Pet = { kind: PetKind; name: string | null; stage: number; mood: PetMood; days: number; nextStageAt: number | null };
+// `wears` is what the couple dressed it in; `extras` counts the extras won so far.
+export type Pet = {
+  kind: PetKind;
+  name: string | null;
+  stage: number;
+  mood: PetMood;
+  days: number;
+  nextStageAt: number | null;
+  wears: PetOutfit;
+  extras: number;
+};
+
+// Things the pet can wear: won at streak milestones (and kept after a break), or with Premium.
+export type PetSlot = 'head' | 'neck' | 'face';
+export type PetExtraId =
+  | 'tubeteika'
+  | 'flowers'
+  | 'bell'
+  | 'glasses'
+  | 'kalpak'
+  | 'tumar'
+  | 'crown'
+  | 'saukele'
+  | 'bow'
+  | 'sunglasses';
+export type PetOutfit = { head: PetExtraId | null; neck: PetExtraId | null; face: PetExtraId | null };
+export type PetExtra = { id: PetExtraId; slot: PetSlot; unlockAt: number | null; premium: boolean; unlocked: boolean };
+export type PetWardrobe = { bestDays: number; plan: 'free' | 'plus' | 'premium'; wears: PetOutfit; items: PetExtra[] };
 
 export type Streak = { days: number; lastDay: string | null; restore: StreakRestore | null; pet: Pet | null };
 
