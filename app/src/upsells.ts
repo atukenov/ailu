@@ -21,7 +21,7 @@ export const upsells = {
 // Why the paywall opened: a full photo limit, a second task in a day, day 7 of the streak, a full goal limit,
 // history older than the free plan shows, an achievement outside the free set, the love-languages quiz,
 // AI selections (Premium only). Opened without a reason (from the profile), it shows both plans.
-export type PaywallReason = 'photos' | 'task' | 'streak' | 'goals' | 'history' | 'achievements' | 'quiz' | 'ai';
+export type PaywallReason = 'photos' | 'task' | 'streak' | 'goals' | 'lists' | 'history' | 'achievements' | 'quiz' | 'ai';
 
 export function openPaywall(reason?: PaywallReason) {
   router.push({ pathname: '/paywall', params: reason ? { reason } : {} });
@@ -32,6 +32,10 @@ export function openPaywall(reason?: PaywallReason) {
 // Premium without a limit.
 export function photoLimitReached(storage: Storage | undefined) {
   return storage?.plan !== 'premium' && storage?.photoLimit != null && storage.photos >= storage.photoLimit;
+}
+
+export function isListLimit(error: unknown) {
+  return error instanceof ApiError && error.code === 'list_limit';
 }
 
 export function isPhotoLimit(error: unknown, storage: Storage | undefined) {

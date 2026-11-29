@@ -16,6 +16,9 @@ import type {
   DailyQuestion,
   DailyTask,
   Goal,
+  ListKind,
+  SharedList,
+  SharedLists,
   GoalInput,
   GoalList,
   Invitation,
@@ -195,6 +198,21 @@ export const api = {
   reorderSteps: (id: string, stepIds: string[]) => request<Goal>('PUT', `/v1/couple/goals/${id}/steps/order`, { stepIds }),
   markStep: (id: string, stepId: string, on: boolean) =>
     request<Goal>(on ? 'POST' : 'DELETE', `/v1/couple/goals/${id}/steps/${stepId}/done`),
+
+  lists: () => request<SharedLists>('GET', '/v1/couple/lists'),
+  // Opening a list marks what the partner added as seen.
+  list: (id: string) => request<SharedList>('GET', `/v1/couple/lists/${id}`),
+  createList: (input: { kind: ListKind; title?: string; emoji?: string }) => request<SharedList>('POST', '/v1/couple/lists', input),
+  // An empty title brings back a ready-made list's own name.
+  updateList: (id: string, input: { title?: string; emoji?: string }) => request<SharedList>('PATCH', `/v1/couple/lists/${id}`, input),
+  removeList: (id: string) => request<void>('DELETE', `/v1/couple/lists/${id}`),
+  addListItem: (id: string, title: string, note?: string) =>
+    request<SharedList>('POST', `/v1/couple/lists/${id}/items`, { title, note }),
+  editListItem: (id: string, itemId: string, input: { title?: string; note?: string }) =>
+    request<SharedList>('PATCH', `/v1/couple/lists/${id}/items/${itemId}`, input),
+  deleteListItem: (id: string, itemId: string) => request<SharedList>('DELETE', `/v1/couple/lists/${id}/items/${itemId}`),
+  tickListItem: (id: string, itemId: string, on: boolean) =>
+    request<SharedList>(on ? 'POST' : 'DELETE', `/v1/couple/lists/${id}/items/${itemId}/done`),
 
   loveQuiz: () => request<LoveQuiz>('GET', '/v1/couple/love-quiz'),
   // One language per question, in question order.

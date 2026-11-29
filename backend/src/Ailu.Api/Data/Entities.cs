@@ -243,7 +243,7 @@ public sealed class Device
     public DateTimeOffset LastSeenAt { get; set; }
 }
 
-public enum PushKind { MorningTask, EveningAnswer, GoalReminder, Occasion, Proposal, ProposalAnswer }
+public enum PushKind { MorningTask, EveningAnswer, GoalReminder, Occasion, Proposal, ProposalAnswer, SharedList }
 
 // A marriage proposal made in the app: he writes a few words, she gets a push and answers on her Today
 // screen. At most one waits for an answer per couple. A "not yet" answer lets him try again after a week.
@@ -385,6 +385,49 @@ public sealed class GoalStep
     public Guid? MarkedById { get; set; }
     public DateTimeOffset? MarkedAt { get; set; }
     public DateTimeOffset? ClosedAt { get; set; }
+}
+
+public enum SharedListKind { Movies, Places, Gifts, Custom }
+
+// A list the couple keeps together: films to watch, places to go, gift wishes, or one of their own.
+// Either partner adds and ticks items. Deleting a list hides it (RemovedAt) and frees its slot.
+public sealed class SharedList
+{
+    public Guid Id { get; set; }
+    public Guid CoupleId { get; set; }
+    public Guid CreatedById { get; set; }
+    public SharedListKind Kind { get; set; }
+
+    // Null on a ready-made list: the app shows its name in the reader's language.
+    public string? Title { get; set; }
+    public required string Emoji { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
+    public DateTimeOffset? RemovedAt { get; set; }
+
+    public List<SharedListItem> Items { get; set; } = [];
+}
+
+// On a gift list an item is its author's wish. The partner who ticks it reserves it for a surprise:
+// the author keeps seeing it open. The author's own tick means the gift arrived, which both see.
+public sealed class SharedListItem
+{
+    public Guid Id { get; set; }
+    public Guid ListId { get; set; }
+    public Guid CoupleId { get; set; }
+    public Guid AddedById { get; set; }
+    public required string Title { get; set; }
+    public string? Note { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
+    public Guid? DoneById { get; set; }
+    public DateTimeOffset? DoneAt { get; set; }
+}
+
+// When each partner last opened a list, so the app can show what the other added since.
+public sealed class SharedListRead
+{
+    public Guid ListId { get; set; }
+    public Guid UserId { get; set; }
+    public DateTimeOffset SeenAt { get; set; }
 }
 
 // One taking of the love-languages quiz by the couple. It completes when both partners have answered;

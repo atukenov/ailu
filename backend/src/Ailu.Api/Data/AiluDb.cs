@@ -27,6 +27,9 @@ public sealed class AiluDb(DbContextOptions<AiluDb> options) : DbContext(options
     public DbSet<MoodMonth> MoodMonths => Set<MoodMonth>();
     public DbSet<Goal> Goals => Set<Goal>();
     public DbSet<GoalStep> GoalSteps => Set<GoalStep>();
+    public DbSet<SharedList> SharedLists => Set<SharedList>();
+    public DbSet<SharedListItem> SharedListItems => Set<SharedListItem>();
+    public DbSet<SharedListRead> SharedListReads => Set<SharedListRead>();
     public DbSet<Subscription> Subscriptions => Set<Subscription>();
     public DbSet<PlanCode> PlanCodes => Set<PlanCode>();
     public DbSet<CodeRedemption> CodeRedemptions => Set<CodeRedemption>();
@@ -224,6 +227,33 @@ public sealed class AiluDb(DbContextOptions<AiluDb> options) : DbContext(options
             e.HasIndex(x => new { x.GoalId, x.Position });
             e.Property(x => x.Title).HasMaxLength(120);
             e.HasOne<Couple>().WithMany().HasForeignKey(x => x.CoupleId);
+        });
+
+        b.Entity<SharedList>(e =>
+        {
+            e.HasIndex(x => x.CoupleId);
+            e.Property(x => x.Title).HasMaxLength(40);
+            e.Property(x => x.Emoji).HasMaxLength(16);
+            e.Property(x => x.Kind).HasConversion<string>().HasMaxLength(10);
+            e.HasOne<Couple>().WithMany().HasForeignKey(x => x.CoupleId);
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.CreatedById);
+            e.HasMany(x => x.Items).WithOne().HasForeignKey(i => i.ListId);
+        });
+
+        b.Entity<SharedListItem>(e =>
+        {
+            e.HasIndex(x => x.ListId);
+            e.Property(x => x.Title).HasMaxLength(120);
+            e.Property(x => x.Note).HasMaxLength(300);
+            e.HasOne<Couple>().WithMany().HasForeignKey(x => x.CoupleId);
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.AddedById);
+        });
+
+        b.Entity<SharedListRead>(e =>
+        {
+            e.HasKey(x => new { x.ListId, x.UserId });
+            e.HasOne<SharedList>().WithMany().HasForeignKey(x => x.ListId);
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.UserId);
         });
 
         b.Entity<LoveQuizRound>(e =>

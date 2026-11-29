@@ -1,4 +1,4 @@
-import type { AiBudget, AiKind, BookOrderStatus, Gender, LoveLanguage, PetKind, PetMood, SpreadLayout } from '@/api/types';
+import type { ListKind, AiBudget, AiKind, BookOrderStatus, Gender, LoveLanguage, PetKind, PetMood, SpreadLayout } from '@/api/types';
 
 // Brand voice: warm and to the point, "вы" to the couple, never "ты" to one partner.
 export const ru = {
@@ -426,6 +426,59 @@ export const ru = {
   storageFullCta: (plan: string) => `Больше места в ${plan}`,
   goalLimitCta: (plan: string) => `Открыть ${plan}`,
 
+  navLists: 'Списки',
+  lists: 'Наши списки',
+  listsHint: 'Фильмы на вечер, места, куда сходить, и подарки, о которых вы мечтаете. Пишите оба, отмечайте вместе.',
+  newList: 'Новый список',
+  listKinds: { movies: 'Посмотреть вместе', places: 'Куда сходить', gifts: 'Хочу в подарок', custom: 'Свой список' } as Record<ListKind, string>,
+  listKindHints: {
+    movies: 'Фильмы и сериалы на ваши вечера',
+    places: 'Кафе, горы, города и всё, где хочется побывать вдвоём',
+    gifts: 'Желания каждого. Что партнёр решит подарить, останется сюрпризом',
+    custom: 'Рецепты, книги, покупки — что угодно',
+  } as Record<ListKind, string>,
+  listTitle: 'Название',
+  listTitleOptional: 'Название (можно оставить как есть)',
+  listTitlePlaceholder: 'Например, рецепты на выходные',
+  listEmoji: 'Картинка',
+  createList: 'Создать список',
+  listCounts: (open: number, done: number) =>
+    done > 0 ? `${open} ${plural(open, 'пункт', 'пункта', 'пунктов')} · ${done} отмечено` : `${open} ${plural(open, 'пункт', 'пункта', 'пунктов')}`,
+  listNew: (n: number) => `${n} ${plural(n, 'новый', 'новых', 'новых')}`,
+  listEmpty: 'Пока пусто. Добавьте первый пункт, партнёр увидит его сразу.',
+  listGiftsEmpty: 'Напишите, о чём мечтаете. Если партнёр решит это подарить, вы не узнаете до самого дня.',
+  listAddPlaceholder: (kind: ListKind): string =>
+    kind === 'movies' ? 'Фильм или сериал' : kind === 'places' ? 'Место' : kind === 'gifts' ? 'Чего бы вам хотелось?' : 'Новый пункт',
+  listNotePlaceholder: 'Заметка, ссылка или адрес (необязательно)',
+  listAdd: 'Добавить',
+  listDoneSection: 'Отмечено',
+  listItemNew: 'Новое',
+  listItemByPartner: (name: string, gender?: Gender | null) =>
+    `${gender === 'female' ? 'Добавила' : gender === 'male' ? 'Добавил' : 'Добавил(а)'} ${name}`,
+  listGiftMine: 'Ваше желание',
+  listGiftTheirs: (name: string) => `Желание: ${name}`,
+  listGiftReserve: 'Я подарю',
+  listGiftReserved: 'Вы подарите это. Это секрет: партнёр видит желание как обычно.',
+  listGiftUnreserve: 'Передумал(а)',
+  listGiftReceived: 'Сбылось',
+  listTick: 'Отметить',
+  listUntick: 'Вернуть',
+  listItemDelete: 'Удалить пункт',
+  listItemEdit: 'Изменить',
+  listRename: 'Переименовать',
+  listRemove: 'Удалить список',
+  listRemoveConfirm: 'Список удалится вместе со всеми пунктами у вас обоих. Удалить?',
+  listLimitTitle: (n: number, plan: string) =>
+    `${plan === 'plus' ? 'В Plus' : 'В бесплатной версии'} — до ${n} ${plural(n, 'списка', 'списков', 'списков')}`,
+  listLimitHint: (next: string, limit: number | null) =>
+    'Ваши списки остаются с вами. Освободить место можно, удалив ненужный. ' +
+    (limit == null ? `В ${next} списки без ограничений.` : `В ${next} можно вести до ${limit} ${plural(limit, 'списка', 'списков', 'списков')}.`),
+  paywallListsTitle: 'Больше общих списков',
+  paywallListsBody: (next: string, limit: number | null) =>
+    limit == null
+      ? `Все ваши списки остаются с вами. В ${next} списки без ограничений.`
+      : `Все ваши списки остаются с вами. В ${next} можно вести до ${limit} ${plural(limit, 'списка', 'списков', 'списков')}.`,
+
   goals: 'Наши цели',
   goalsEmpty: 'Пока ни одной цели',
   goalsEmptyHint: 'Поставьте цель на двоих и разбейте её на этапы. Каждый этап, который вы закроете вместе, даёт +100 нұр.',
@@ -729,6 +782,11 @@ export const ru = {
     `${name} хочет немного подумать. Это нормально: важные решения не торопят. Спросить снова можно с ${date}.`,
 
   errors: {
+    list_limit: 'На вашем тарифе больше списков не создать. Удалите ненужный или откройте тариф выше.',
+    list_full: 'В одном списке до 200 пунктов. Удалите лишнее или начните новый список.',
+    list_not_found: 'Этого списка больше нет.',
+    list_item_not_found: 'Этого пункта больше нет.',
+    not_your_wish: 'Это желание партнёра: изменить или удалить его может только автор.',
     invalid_birthDate: 'Проверьте дату рождения.',
     invalid_gender: 'Выберите пол.',
     too_young: 'Ailu можно пользоваться с 16 лет.',
