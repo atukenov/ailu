@@ -8,10 +8,14 @@ namespace Ailu.Api.Features.Auth;
 public sealed record PhoneRequest(string Phone);
 public sealed record PhoneVerify(string Phone, string Code);
 public sealed record RefreshRequest(string RefreshToken);
-public sealed record UserDto(Guid Id, string Phone, string? Name, string Locale, string TimeZone, string? AvatarEmoji);
+// Gender is "male" or "female"; BirthDate is yyyy-MM-dd. Both null, and Married null, until the person answers.
+public sealed record UserDto(Guid Id, string Phone, string? Name, string Locale, string TimeZone, string? AvatarEmoji,
+    string? BirthDate = null, string? Gender = null, bool? Married = null);
 public sealed record TokenPair(string AccessToken, DateTimeOffset AccessTokenExpiresAt, string RefreshToken, UserDto User);
 // AvatarEmoji: one emoji to set it, "" to take it off, null to leave it.
-public sealed record UpdateMe(string? Name, string? Locale, string? TimeZone, string? AvatarEmoji = null);
+// BirthDate (yyyy-MM-dd), Gender ("male" or "female") and Married are the first-sign-in questions; null leaves them.
+public sealed record UpdateMe(string? Name, string? Locale, string? TimeZone, string? AvatarEmoji = null,
+    string? BirthDate = null, string? Gender = null, bool? Married = null);
 
 public static class AuthEndpoints
 {
@@ -30,7 +34,12 @@ public static class AuthEndpoints
         me.MapDelete("/", DeleteMe);
     }
 
-    public static UserDto ToDto(User u) => new(u.Id, u.Phone ?? "", u.Name, u.Locale, u.TimeZone, u.AvatarEmoji);
+    public const int MinAge = 16;
+
+    public static UserDto ToDto(User u) => new(u.Id, u.Phone ?? "", u.Name, u.Locale, u.TimeZone, u.AvatarEmoji,
+        u.BirthDate?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), GenderName(u.Gender), u.Married);
+
+    public static string? GenderName(Gender? g) => g switch { Gender.Male => "male", Gender.Female => "female", _ => null };
 
     private static async Task<IResult> RequestCode(PhoneRequest body, AiluDb db, ISmsSender sms, AuthOptions opt,
         TimeProvider clock, CancellationToken ct)
@@ -133,7 +142,7 @@ public static class AuthEndpoints
         return Results.NoContent();
     }
 
-    private static async Task<IResult> PatchMe(UpdateMe body, HttpContext http, AiluDb db, CancellationToken ct)
+    private static async Task<IResult> PatchMe(UpdateMe body, HttpContext http, AiluDb db, TimeProvider clock, CancellationToken ct)
     {
         var id = CurrentUser.Id(http.User);
         var user = await db.Users.SingleOrDefaultAsync(u => u.Id == id, ct);
@@ -163,6 +172,26 @@ public static class AuthEndpoints
             else if (AvatarEmoji.IsOne(emoji)) user.AvatarEmoji = emoji;
             else return Errors.Validation("avatarEmoji", "Нужен один эмодзи.");
         }
+
+        if (body.BirthDate is not null)
+        {
+            if (!DateOnly.TryParseExact(body.BirthDate, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture,
+                    System.Globalization.DateTimeStyles.None, out var born) || born.Year < 1900)
+                return Errors.Validation("birthDate", "Нужна дата рождения в формате ГГГГ-ММ-ДД.");
+            // The person's own calendar day; a day early or late at midnight doesn't matter for an age check.
+            var today = DateOnly.FromDateTime(clock.GetUtcNow().AddHours(5).UtcDateTime);
+            if (born > today) return Errors.Validation("birthDate", "Дата рождения не может быть в будущем.");
+            if (born.AddYears(MinAge) > today)
+                return Errors.Forbidden("too_young", $"Ailu можно пользоваться с {MinAge} лет.");
+            user.BirthDate = born;
+        }
+        if (body.Gender is not null)
+        {
+            Gender? gender = body.Gender switch { "male" => Gender.Male, "female" => Gender.Female, _ => null };
+            if (gender is null) return Errors.Validation("gender", "Пол: male или female.");
+            user.Gender = gender;
+        }
+        if (body.Married is not null) user.Married = body.Married;
 
         await db.SaveChangesAsync(ct);
         return Results.Ok(ToDto(user));

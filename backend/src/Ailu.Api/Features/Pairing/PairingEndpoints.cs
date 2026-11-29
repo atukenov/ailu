@@ -1,5 +1,6 @@
 using Ailu.Api.Data;
 using Ailu.Api.Domain;
+using Ailu.Api.Features.Auth;
 using Ailu.Api.Infrastructure;
 using Ailu.Api.Services;
 using Microsoft.EntityFrameworkCore;
@@ -9,7 +10,8 @@ namespace Ailu.Api.Features.Pairing;
 
 public sealed record InviteRequest(string Phone);
 public sealed record InvitationDto(Guid Id, string Phone, DateTimeOffset ExpiresAt);
-public sealed record PartnerDto(Guid Id, string? Name, string? AvatarEmoji = null);
+// Gender lets the app word things about the partner (он/она); the partner's birth date is never sent.
+public sealed record PartnerDto(Guid Id, string? Name, string? AvatarEmoji = null, string? Gender = null);
 public sealed record CoupleDto(Guid Id, DateTimeOffset StartedAt, string Status, int DaysTogether, PartnerDto? Partner);
 public sealed record PhaseDto(int Cycle, int Index, string Slug, string Name, string Moon, int Earned, int Balance,
     int PhaseStart, int? NextAt, string? NextName, double Fill);
@@ -111,7 +113,7 @@ public static class PairingEndpoints
         }
         await billing.AttachPayersAsync(couple, ct);
 
-        return Results.Ok(new CoupleDto(couple.Id, couple.StartedAt, couple.Status.ToString(), 1, new PartnerDto(inviter.Id, inviter.Name, inviter.AvatarEmoji)));
+        return Results.Ok(new CoupleDto(couple.Id, couple.StartedAt, couple.Status.ToString(), 1, new PartnerDto(inviter.Id, inviter.Name, inviter.AvatarEmoji, AuthEndpoints.GenderName(inviter.Gender))));
     }
 
     private static async Task<IResult> Get(HttpContext http, AiluDb db, TimeProvider clock, CancellationToken ct)
@@ -123,7 +125,7 @@ public static class PairingEndpoints
         var days = CoupleCalendar.Today(c, clock).DayNumber - CoupleCalendar.DayOf(c, c.StartedAt).DayNumber + 1;
         var partner = scope.Partner?.User;
         return Results.Ok(new CoupleDto(c.Id, c.StartedAt, c.Status.ToString(), Math.Max(days, 1),
-            partner is null ? null : new PartnerDto(partner.Id, partner.Name, partner.AvatarEmoji)));
+            partner is null ? null : new PartnerDto(partner.Id, partner.Name, partner.AvatarEmoji, AuthEndpoints.GenderName(partner.Gender))));
     }
 
     private static async Task<IResult> GetPhase(HttpContext http, AiluDb db, CancellationToken ct)

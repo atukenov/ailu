@@ -7,7 +7,7 @@ namespace Ailu.Api.Services;
 // Deleting an account (privacy doc, "one of the two asks for full deletion"): the person's own data and
 // their own records go; what the couple built together stays with the partner, without pointing to them.
 //
-// Gone: phone, name, sign-in sessions, devices, push history, moods, invitations, their memories with
+// Gone: phone, name, birth date, gender, marital status, proposals they made, sign-in sessions, devices, push history, moods, invitations, their memories with
 // the photo files, their reactions, their answers to daily questions and to the love-languages quiz, goals they proposed that the
 // partner never joined, the wishes they typed for AI selections.
 // Kept, anonymous: the couple's нұр ledger, phase and streak, the days of tasks done together, goals
@@ -84,6 +84,9 @@ public sealed class AccountDeletion(AiluDb db, IPhotoStore store, TimeProvider c
             await db.AiPicks.Where(p => p.RequestedById == userId && p.Note != null)
                 .ExecuteUpdateAsync(s => s.SetProperty(p => p.Note, (string?)null), ct);
 
+            // Proposals carry the words he wrote; they go with his account (an accepted one stays as the couple's EngagedAt).
+            await db.Proposals.Where(p => p.FromUserId == userId).ExecuteDeleteAsync(ct);
+
             await db.PhotoBookOrders.Where(o => o.OrderedById == userId && o.Status == PhotoBookOrderStatus.AwaitingPayment)
                 .ExecuteUpdateAsync(s => s
                     .SetProperty(o => o.Status, PhotoBookOrderStatus.Cancelled)
@@ -101,6 +104,9 @@ public sealed class AccountDeletion(AiluDb db, IPhotoStore store, TimeProvider c
             user.Name = null;
             user.AvatarEmoji = null;
             user.MoodConsentAt = null;
+            user.BirthDate = null;
+            user.Gender = null;
+            user.Married = null;
             user.DeletedAt = now;
             await db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);

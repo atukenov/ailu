@@ -1,4 +1,5 @@
 using Ailu.Api.Data;
+using Ailu.Api.Domain;
 using Ailu.Api.Features.Goals;
 using Ailu.Api.Infrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -6,17 +7,19 @@ using Npgsql;
 
 namespace Ailu.Api.Services;
 
-// At most two pushes a day per person, both in the couple's own time zone:
+// At most three pushes a day per person, all in the couple's own time zone:
 // - 09:00, the task of the day, to both partners (the day's items are created here if needed);
+// - 12:00, only on a date that matters (a birthday, the anniversary, a holiday; see Occasions), worded
+//   by the person's and the partner's gender;
 // - 20:00, only to someone whose partner has already answered the question and who hasn't;
 //   on Sundays, anyone who isn't owed that nudge hears about their goals instead (weekly reminder).
 // Each push is in the language the person chose in the app (Kazakh or Russian).
 // Each push has a window so a late start (a restart, a couple paired at night) never sends a
 // morning push in the evening.
-public sealed class DailyPushJob(AiluDb db, DailyContentService content, IPushSender push, TimeProvider clock,
-    ILogger<DailyPushJob> log)
+public sealed class DailyPushJob(AiluDb db, DailyContentService content, PushOutbox outbox, TimeProvider clock)
 {
     public static readonly TimeOnly MorningFrom = new(9, 0), MorningUntil = new(12, 0);
+    public static readonly TimeOnly MiddayFrom = new(12, 0), MiddayUntil = new(15, 0);
     public static readonly TimeOnly EveningFrom = new(20, 0), EveningUntil = new(23, 0);
 
     public async Task RunOnceAsync(CancellationToken ct = default)
@@ -35,6 +38,7 @@ public sealed class DailyPushJob(AiluDb db, DailyContentService content, IPushSe
             var time = CoupleCalendar.TimeOf(couple, now);
 
             if (time >= MorningFrom && time < MorningUntil) await MorningAsync(couple, day, ct);
+            else if (time >= MiddayFrom && time < MiddayUntil) await MiddayAsync(couple, day, ct);
             else if (time >= EveningFrom && time < EveningUntil) await EveningAsync(couple, day, ct);
         }
     }
@@ -49,6 +53,21 @@ public sealed class DailyPushJob(AiluDb db, DailyContentService content, IPushSe
                 task.DailyTask!.TitleIn(member.User?.Locale), ct);
         }
     }
+
+    private async Task MiddayAsync(Couple couple, DateOnly day, CancellationToken ct)
+    {
+        var start = CoupleCalendar.DayOf(couple, couple.StartedAt);
+        foreach (var member in couple.Members)
+        {
+            var me = member.User;
+            var partner = couple.Members.First(m => m.UserId != member.UserId).User;
+            if (me is null || partner is null) continue;
+            var push = Occasions.For(Person(me), Person(partner), start, day, me.Locale == Locales.Kazakh);
+            if (push is not null) await SendOnceAsync(member, day, PushKind.Occasion, push.Title, push.Body, ct);
+        }
+    }
+
+    private static Occasions.Person Person(User u) => new(u.Name, u.Gender, u.BirthDate);
 
     private async Task EveningAsync(Couple couple, DateOnly day, CancellationToken ct)
     {
@@ -68,9 +87,13 @@ public sealed class DailyPushJob(AiluDb db, DailyContentService content, IPushSe
             if (q is not null && q.RevealedAt is null && mine is null && theirs is not null)
             {
                 var partner = couple.Members.First(m => m.UserId != member.UserId).User?.Name ?? (kk ? "Серіктесіңіз" : "Партнёр");
+                var answered = couple.Members.First(m => m.UserId != member.UserId).User?.Gender switch
+                {
+                    Gender.Male => "ответил", Gender.Female => "ответила", _ => "ответил(а)"
+                };
                 await SendOnceAsync(member, day, PushKind.EveningAnswer, kk ? "Күн сұрағы" : "Вопрос дня",
                     kk ? $"{partner} жауап берді. Сіз жауап бергенде, жауаптар ашылады."
-                       : $"{partner} уже ответил(а). Ответы откроются, когда ответите вы.", ct);
+                       : $"{partner} уже {answered}. Ответы откроются, когда ответите вы.", ct);
             }
             else if (goal is not null)
             {
@@ -88,35 +111,8 @@ public sealed class DailyPushJob(AiluDb db, DailyContentService content, IPushSe
             .OrderBy(g => g.CreatedAt)
             .FirstOrDefaultAsync(ct);
 
-    // Records the push before sending it: a failed send loses one push, but a retry can never send two.
-    private async Task SendOnceAsync(CoupleMember member, DateOnly day, PushKind kind, string title, string body,
-        CancellationToken ct)
-    {
-        if (await db.PushLog.AnyAsync(p => p.UserId == member.UserId && p.Date == day && p.Kind == kind, ct)) return;
-
-        var entry = new PushLog { UserId = member.UserId, Date = day, Kind = kind, CoupleId = member.CoupleId, SentAt = clock.GetUtcNow() };
-        db.PushLog.Add(entry);
-        try
-        {
-            await db.SaveChangesAsync(ct);
-        }
-        catch (DbUpdateException e) when (e.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
-        {
-            db.Entry(entry).State = EntityState.Detached; // another instance sent it
-            return;
-        }
-
-        var tokens = await db.Devices.Where(d => d.UserId == member.UserId).Select(d => d.PushToken).ToListAsync(ct);
-        if (tokens.Count == 0) return;
-        try
-        {
-            await push.SendAsync(tokens.Select(t => new PushMessage(t, title, body)).ToList(), ct);
-        }
-        catch (Exception e) when (e is not OperationCanceledException)
-        {
-            log.LogError(e, "Push {Kind} to {User} failed", kind, member.UserId);
-        }
-    }
+    private Task SendOnceAsync(CoupleMember member, DateOnly day, PushKind kind, string title, string body, CancellationToken ct) =>
+        outbox.SendOnceAsync(member.UserId, member.CoupleId, day, kind, title, body, ct);
 }
 
 // Runs the push job once a minute inside the API process. It can move to its own worker service

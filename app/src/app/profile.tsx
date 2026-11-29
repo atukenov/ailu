@@ -5,6 +5,7 @@ import { Alert, Platform, StyleSheet, View } from 'react-native';
 
 import { api } from '@/api/client';
 import type { User } from '@/api/types';
+import { AboutForm } from '@/components/about-form';
 import { Avatar, EmojiPicker, PlanTag } from '@/components/avatar';
 import { DeleteAccountButton } from '@/components/delete-account';
 import { LegalLinks } from '@/components/legal-links';
@@ -36,6 +37,7 @@ export default function Profile() {
     },
   });
   const [picking, setPicking] = useState(false);
+  const [editingAbout, setEditingAbout] = useState(false);
   const emoji = useMutation({
     mutationFn: (avatarEmoji: string) => api.updateMe({ avatarEmoji }),
     onSuccess: (user) => {
@@ -128,6 +130,35 @@ export default function Profile() {
           <ErrorText error={emoji.error} />
         </Card>
       )}
+
+      <Card tone="mint">
+        <T variant="label">{s.aboutMe}</T>
+        {editingAbout ? (
+          <AboutForm
+            user={user}
+            saveTitle={s.save}
+            onSaved={(u) => {
+              setUser(u);
+              setEditingAbout(false);
+              // The proposal button depends on gender and marriage.
+              void queryClient.invalidateQueries({ queryKey: ['proposal'] });
+            }}
+          />
+        ) : (
+          <>
+            <T variant="secondary">
+              {[
+                user?.birthDate && s.date(user.birthDate),
+                user?.gender && s.genders[user.gender],
+                user?.married != null && (user.married ? s.marriedYes(user.gender) : s.marriedNo(user.gender)),
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </T>
+            <Button title={s.aboutEdit} variant="ghost" onPress={() => setEditingAbout(true)} />
+          </>
+        )}
+      </Card>
 
       <Card tone="sky">
         <T variant="label">{s.language}</T>

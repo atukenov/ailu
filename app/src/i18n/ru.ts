@@ -1,4 +1,4 @@
-import type { AiBudget, AiKind, BookOrderStatus, LoveLanguage, SpreadLayout } from '@/api/types';
+import type { AiBudget, AiKind, BookOrderStatus, Gender, LoveLanguage, SpreadLayout } from '@/api/types';
 
 // Brand voice: warm and to the point, "вы" to the couple, never "ты" to one partner.
 export const ru = {
@@ -646,7 +646,55 @@ export const ru = {
       `${nurText} нұр`,
     ].filter((_, i) => [days, memories, tasks, nur][i] > 0),
 
+  aboutTitle: 'Расскажите о себе',
+  aboutHint: 'Так мы вовремя поздравим вас и напомним партнёру о важных датах. Год рождения не увидит никто.',
+  birthDate: 'Дата рождения',
+  birthDay: 'День',
+  birthMonth: 'Месяц',
+  birthYear: 'Год',
+  birthDateWrong: 'Проверьте дату: день, месяц и год цифрами.',
+  ageLimit: 'Ailu для тех, кому уже исполнилось 16.',
+  gender: 'Пол',
+  genders: { male: 'Мужчина', female: 'Женщина' } as Record<Gender, string>,
+  marriedQuestion: 'Вы в браке?',
+  marriedYes: (g?: Gender | null): string => (g === 'female' ? 'Замужем' : g === 'male' ? 'Женат' : 'В браке'),
+  marriedNo: (g?: Gender | null): string => (g === 'female' ? 'Не замужем' : g === 'male' ? 'Не женат' : 'Не в браке'),
+  aboutContinue: 'Продолжить',
+  aboutMe: 'О себе',
+  aboutEdit: 'Изменить',
+
+  proposeTitle: 'Сделать предложение 💍',
+  proposeHint: 'Особенный момент для двоих. Напишите несколько слов от сердца, а мы покажем их вашей половинке вместе с главным вопросом.',
+  proposeCta: 'Сделать предложение',
+  proposeScreen: 'Предложение',
+  proposeMessageLabel: 'Ваши слова',
+  proposePlaceholder: (g?: Gender | null): string =>
+    g === 'female' ? 'Почему именно она, о чём вы мечтаете вместе…' : g === 'male' ? 'Почему именно он, о чём вы мечтаете вместе…' : 'Почему именно вы двое, о чём мечтаете вместе…',
+  proposeQuestion: (g?: Gender | null): string => (g === 'female' ? 'Ты выйдешь за меня?' : 'Ты станешь моей семьёй?'),
+  proposePreview: 'Так это увидит ваша половинка',
+  proposeSend: 'Отправить предложение',
+  proposeSentTitle: 'Предложение отправлено 💍',
+  proposeSentBody: (name: string) => `${name} увидит его, как только откроет Ailu. Волнуемся вместе с вами!`,
+  proposeWithdraw: 'Отозвать предложение',
+  proposalForYou: (name: string) => `${name} делает вам предложение`,
+  proposalYes: 'Да! 💍',
+  proposalLater: 'Мне нужно подумать',
+  proposalEngaged: 'Вы помолвлены!',
+  proposalEngagedBody: (date: string) => `${date} прозвучало «Да!». Поздравляем вас обоих, этот день навсегда в вашей истории.`,
+  proposalLaterMine: (name: string, date: string) =>
+    `${name} хочет немного подумать. Это нормально: важные решения не торопят. Спросить снова можно с ${date}.`,
+
   errors: {
+    invalid_birthDate: 'Проверьте дату рождения.',
+    invalid_gender: 'Выберите пол.',
+    too_young: 'Ailu можно пользоваться с 16 лет.',
+    proposal_pending: 'Предложение уже ждёт ответа.',
+    proposal_engaged: 'Вы уже помолвлены!',
+    proposal_married: 'Вы уже в браке.',
+    proposal_later: 'Спросить снова можно через неделю после ответа.',
+    proposal_not_allowed: 'Сейчас предложение сделать нельзя.',
+    proposal_answered: 'Ответ уже дан.',
+    proposal_not_found: 'Предложение не найдено.',
     offline: 'Нет связи. Проверьте интернет и попробуйте ещё раз.',
     invalid_phone: 'Нужен казахстанский номер в формате +7 7XX XXX XX XX.',
     invalid_code: 'Неверный код.',
