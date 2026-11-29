@@ -2,8 +2,10 @@ import { useEffect, type ReactNode } from 'react';
 import { StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import Animated, {
   Easing,
+  type SharedValue,
   useAnimatedStyle,
   useSharedValue,
+  withDelay,
   withRepeat,
   withSequence,
   withSpring,
@@ -17,7 +19,13 @@ import { Colors } from '@/constants/theme';
 // The couple's pet, drawn from plain rounded views like the moon, so it looks the same everywhere and
 // needs no image files. Everything is laid out on a 120 × 120 grid and scaled. It grows with the
 // streak's stage and wears more as it grows: a scarf from "young", an үкі feather from "grown", a
-// golden glow as a legend. Its face and motion follow its mood.
+// golden glow as a legend.
+//
+// Its face follows the day (Lev, 2026-11-29): happy once both partners have done something today,
+// crying until then, and crying harder when the streak has broken. It also does tricks: a jump, a wave
+// of its paw, a spin.
+
+export type PetTrick = 'jump' | 'wave' | 'spin';
 
 type Palette = { body: string; belly: string; dark: string; inner: string };
 
@@ -30,11 +38,31 @@ const PALETTES: Record<PetKind, Palette> = {
 // A newborn is a little over half the size of a legend.
 const STAGE_SCALE = [0.6, 0.7, 0.8, 0.9, 1];
 
-export function PetFigure({ kind, stage, mood, size = 120 }: { kind: PetKind; stage: number; mood: PetMood; size?: number }) {
+// Happy once today counts (or the streak was just brought back); otherwise it cries.
+export function isHappy(mood: PetMood) {
+  return mood === 'happy' || mood === 'revived';
+}
+
+export function PetFigure({
+  kind,
+  stage,
+  mood,
+  size = 120,
+  trick,
+}: {
+  kind: PetKind;
+  stage: number;
+  mood: PetMood;
+  size?: number;
+  // A trick to play; a new `n` plays it again.
+  trick?: { name: PetTrick; n: number } | null;
+}) {
   const st = Math.max(0, Math.min(4, stage));
   const inner = size * STAGE_SCALE[st];
   const u = inner / 120;
   const p = PALETTES[kind];
+  const happy = isHappy(mood);
+  const wave = useSharedValue(0);
   const box = (x: number, y: number, w: number, h: number, style: ViewStyle = {}): ViewStyle => ({
     position: 'absolute',
     left: x * u,
@@ -49,9 +77,14 @@ export function PetFigure({ kind, stage, mood, size = 120 }: { kind: PetKind; st
   );
 
   return (
-    <View style={{ width: size, height: size }}>
+    <View style={{ width: size, height: size }} pointerEvents="none">
       {st === 4 && <Halo size={size * 0.8} color={Colors.gold} strength={1.4} />}
-      <Moving mood={mood} u={u} style={{ position: 'absolute', left: (size - inner) / 2, top: size - inner, width: inner, height: inner }}>
+      <Moving
+        mood={mood}
+        u={u}
+        trick={trick}
+        wave={wave}
+        style={{ position: 'absolute', left: (size - inner) / 2, top: size - inner, width: inner, height: inner }}>
         {shape('shadow', 30, 108, 60, 8, { backgroundColor: 'rgba(0, 0, 0, 0.28)' })}
 
         {/* Behind the body: tails and the camel's hump. */}
@@ -74,13 +107,16 @@ export function PetFigure({ kind, stage, mood, size = 120 }: { kind: PetKind; st
         {shape('body', 30, 66, 60, 40, { backgroundColor: p.body })}
         {shape('belly', 44, 78, 32, 24, { backgroundColor: p.belly })}
         {shape('leg1', 39, 92, 13, 18, { backgroundColor: p.body, borderRadius: 6 * u })}
-        {shape('leg2', 68, 92, 13, 18, { backgroundColor: p.body, borderRadius: 6 * u })}
         {kind === 'leopard'
-          ? [shape('paw1', 38, 104, 15, 7, { backgroundColor: p.belly }), shape('paw2', 67, 104, 15, 7, { backgroundColor: p.belly })]
-          : [
-              shape('hoof1', 39, 105, 13, 5, { backgroundColor: p.dark, borderRadius: 2 * u }),
-              shape('hoof2', 68, 105, 13, 5, { backgroundColor: p.dark, borderRadius: 2 * u }),
-            ]}
+          ? shape('paw1', 38, 104, 15, 7, { backgroundColor: p.belly })
+          : shape('hoof1', 39, 105, 13, 5, { backgroundColor: p.dark, borderRadius: 2 * u })}
+        {/* The paw it waves with: it swings up from the shoulder. */}
+        <Paw wave={wave} style={box(68, 80, 13, 30, { borderRadius: 6 * u })}>
+          <View style={box(0, 12, 13, 18, { backgroundColor: p.body, borderRadius: 6 * u })} />
+          {kind === 'leopard'
+            ? <View style={box(-1, 24, 15, 7, { backgroundColor: p.belly })} />
+            : <View style={box(0, 25, 13, 5, { backgroundColor: p.dark, borderRadius: 2 * u })} />}
+        </Paw>
         {kind === 'leopard' &&
           [
             [36, 72, 8, 7],
@@ -132,7 +168,7 @@ export function PetFigure({ kind, stage, mood, size = 120 }: { kind: PetKind; st
               shape('nos2', 65, 48, 3, 3, { backgroundColor: p.dark }),
             ]}
 
-        <Face mood={mood} u={u} box={box} dark={p.dark} />
+        <Face happy={happy} heavy={mood === 'sad'} u={u} box={box} dark={p.dark} />
 
         {/* What the pet wears as it grows. */}
         {st >= 2 && [
@@ -149,9 +185,8 @@ export function PetFigure({ kind, stage, mood, size = 120 }: { kind: PetKind; st
         ]}
       </Moving>
 
-      {mood === 'asleep' && <Float style={{ position: 'absolute', right: size * 0.08, top: size * 0.1 }} text="z z" size={size} />}
       {mood === 'revived' && <Float style={{ position: 'absolute', left: size * 0.06, top: size * 0.2 }} text="♥" size={size} color={Colors.accent} />}
-      {(mood === 'revived' || mood === 'happy') && st >= 1 && (
+      {happy && st >= 1 && (
         <Float style={{ position: 'absolute', right: size * 0.06, top: size * 0.12 }} text="✦" size={size} color={Colors.gold} />
       )}
       {st === 4 && <Text style={[styles.legend, { fontSize: size * 0.12, left: size * 0.08, top: size * 0.04 }]}>✦</Text>}
@@ -159,48 +194,38 @@ export function PetFigure({ kind, stage, mood, size = 120 }: { kind: PetKind; st
   );
 }
 
-function Face({ mood, u, box, dark }: {
-  mood: PetMood;
+function Face({ happy, heavy, u, box, dark }: {
+  happy: boolean;
+  // The streak broke: brows up and tears on both sides.
+  heavy: boolean;
   u: number;
   box: (x: number, y: number, w: number, h: number, s?: ViewStyle) => ViewStyle;
   dark: string;
 }) {
   const line = 2.6 * u;
-  const eyes: ReactNode[] = [];
-  for (const [i, x] of [45.5, 65.5].entries()) {
-    if (mood === 'happy') {
-      // ^ ^
-      eyes.push(<View key={i} style={box(x, 32, 10, 10, arc(line, dark, 'top'))} />);
-    } else if (mood === 'asleep') {
-      // ‿ ‿
-      eyes.push(<View key={i} style={box(x, 30, 10, 10, arc(line, dark, 'bottom'))} />);
-    } else {
-      eyes.push(
-        <View key={i} style={box(x + 0.5, 33, 9, 10, { backgroundColor: dark })}>
-          <View style={box(1.5, 1.5, 3.5, 3.5, { backgroundColor: '#FFFFFF' })} />
-        </View>,
-      );
-    }
-  }
+  if (happy)
+    return (
+      <>
+        {/* ^ ^ and a wide smile */}
+        <View style={box(45.5, 32, 10, 10, arc(line, dark, 'top'))} />
+        <View style={box(65.5, 32, 10, 10, arc(line, dark, 'top'))} />
+        <View style={box(38, 44, 9, 6, { backgroundColor: 'rgba(255, 143, 184, 0.55)' })} />
+        <View style={box(73, 44, 9, 6, { backgroundColor: 'rgba(255, 143, 184, 0.55)' })} />
+        <View style={box(53, 50, 14, 10, arc(line * 0.9, dark, 'bottom'))} />
+      </>
+    );
   return (
     <>
-      {eyes}
-      {mood === 'sad' && [
-        <View key="b1" style={box(44, 28, 11, 2.5, { backgroundColor: dark, transform: [{ rotate: '-16deg' }] })} />,
-        <View key="b2" style={box(65, 28, 11, 2.5, { backgroundColor: dark, transform: [{ rotate: '16deg' }] })} />,
-        <Tear key="tear" style={box(46, 44, 4.5, 7, { backgroundColor: Colors.sky, borderRadius: 2.5 * u })} />,
-      ]}
-      {mood !== 'sad' && mood !== 'asleep' && [
-        <View key="c1" style={box(38, 44, 9, 6, { backgroundColor: 'rgba(255, 143, 184, 0.55)' })} />,
-        <View key="c2" style={box(73, 44, 9, 6, { backgroundColor: 'rgba(255, 143, 184, 0.55)' })} />,
-      ]}
-      {mood === 'sad' ? (
-        <View style={box(54, 55, 12, 8, arc(line * 0.9, dark, 'top'))} />
-      ) : mood === 'asleep' ? (
-        <View style={box(57, 56, 6, 2, { backgroundColor: dark })} />
-      ) : (
-        <View style={box(mood === 'waiting' ? 56 : 53, 50, mood === 'waiting' ? 8 : 14, mood === 'waiting' ? 7 : 10, arc(line * 0.9, dark, 'bottom'))} />
-      )}
+      {/* Shut eyes squeezed down, brows up in the middle, a wobbly frown and running tears. */}
+      <View style={box(45.5, 30, 10, 10, arc(line, dark, 'bottom'))} />
+      <View style={box(65.5, 30, 10, 10, arc(line, dark, 'bottom'))} />
+      <View style={box(44, 27, 11, 2.5, { backgroundColor: dark, transform: [{ rotate: '-16deg' }] })} />
+      <View style={box(65, 27, 11, 2.5, { backgroundColor: dark, transform: [{ rotate: '16deg' }] })} />
+      <View style={box(54, 55, 12, 8, arc(line * 0.9, dark, 'top'))} />
+      <Tear style={box(46, 40, 4.5, 7, { backgroundColor: Colors.sky, borderRadius: 2.5 * u })} delay={0} />
+      <Tear style={box(70, 40, 4.5, 7, { backgroundColor: Colors.sky, borderRadius: 2.5 * u })} delay={900} />
+      {heavy && <Tear style={box(43, 42, 4, 6, { backgroundColor: Colors.sky, borderRadius: 2 * u })} delay={450} />}
+      {heavy && <Tear style={box(73, 42, 4, 6, { backgroundColor: Colors.sky, borderRadius: 2 * u })} delay={1350} />}
     </>
   );
 }
@@ -214,41 +239,97 @@ function arc(width: number, color: string, side: 'top' | 'bottom'): ViewStyle {
   };
 }
 
-// How the whole pet moves: hops when happy, breathes while waiting or asleep, sways slowly when sad,
-// and springs up when it has just been brought back.
-function Moving({ mood, u, style, children }: { mood: PetMood; u: number; style: ViewStyle; children: ReactNode }) {
+function Paw({ wave, style, children }: { wave: SharedValue<number>; style: ViewStyle; children: ReactNode }) {
+  const animated = useAnimatedStyle(() => ({ transform: [{ rotate: `${-150 * wave.get()}deg` }] }));
+  return <Animated.View style={[style, { transformOrigin: 'top' }, animated]}>{children}</Animated.View>;
+}
+
+// How the whole pet moves. Happy: little hops. Crying: shaking sobs and a slow sway. On top of that, a
+// trick when one is asked for: a big jump, a wave of the paw, a full spin.
+function Moving({ mood, u, trick, wave, style, children }: {
+  mood: PetMood;
+  u: number;
+  trick?: { name: PetTrick; n: number } | null;
+  wave: SharedValue<number>;
+  style: ViewStyle;
+  children: ReactNode;
+}) {
+  const happy = isHappy(mood);
   const t = useSharedValue(0);
   const enter = useSharedValue(mood === 'revived' ? 0.6 : 1);
+  const jump = useSharedValue(0);
+  const spin = useSharedValue(0);
+
   useEffect(() => {
-    const ease = Easing.inOut(Easing.sin);
-    if (mood === 'happy' || mood === 'revived')
-      t.set(withRepeat(withSequence(withTiming(1, { duration: 320, easing: Easing.out(Easing.quad) }), withTiming(0, { duration: 380, easing: Easing.in(Easing.quad) }), withTiming(0, { duration: 900 })), -1));
-    else t.set(withRepeat(withTiming(1, { duration: mood === 'sad' ? 2600 : 2000, easing: ease }), -1, true));
+    if (happy)
+      t.set(
+        withRepeat(
+          withSequence(
+            withTiming(1, { duration: 320, easing: Easing.out(Easing.quad) }),
+            withTiming(0, { duration: 380, easing: Easing.in(Easing.quad) }),
+            withTiming(0, { duration: 1400 }),
+          ),
+          -1,
+        ),
+      );
+    else t.set(withRepeat(withTiming(1, { duration: 1300, easing: Easing.inOut(Easing.sin) }), -1, true));
     if (mood === 'revived') enter.set(withSpring(1, { damping: 7, stiffness: 160 }));
-  }, [mood, t, enter]);
+  }, [mood, happy, t, enter]);
+
+  useEffect(() => {
+    if (!trick) return;
+    if (trick.name === 'jump')
+      jump.set(
+        withSequence(
+          withTiming(1, { duration: 280, easing: Easing.out(Easing.quad) }),
+          withTiming(0, { duration: 320, easing: Easing.bounce }),
+        ),
+      );
+    if (trick.name === 'spin') {
+      spin.set(0);
+      spin.set(withTiming(1, { duration: 900, easing: Easing.inOut(Easing.cubic) }));
+    }
+    if (trick.name === 'wave')
+      wave.set(
+        withSequence(
+          withTiming(1, { duration: 250 }),
+          withRepeat(withSequence(withTiming(0.78, { duration: 160 }), withTiming(1, { duration: 160 })), 3),
+          withDelay(100, withTiming(0, { duration: 300 })),
+        ),
+      );
+    // A new `n` plays the trick again.
+  }, [trick?.n, trick?.name, jump, spin, wave, trick]);
 
   const animated = useAnimatedStyle(() => {
     const v = t.get();
-    if (mood === 'happy' || mood === 'revived')
-      return { transform: [{ translateY: -10 * u * v }, { scale: enter.get() * (1 + 0.03 * v) }] };
-    if (mood === 'sad') return { opacity: 0.86, transform: [{ translateY: 2 * u }, { rotate: `${-3 + 6 * v}deg` }] };
-    return { transform: [{ scale: 0.98 + 0.035 * v }] };
+    const j = jump.get();
+    const base = happy
+      ? { y: -8 * u * v, rot: 0, s: 1 + 0.03 * v }
+      : // Sobs: a quick little shake while swaying from side to side.
+        { y: 1.5 * u * Math.sin(v * Math.PI * 6), rot: -4 + 8 * v, s: 1 };
+    return {
+      transform: [
+        { translateY: base.y - 34 * u * j },
+        { rotate: `${base.rot + 360 * spin.get()}deg` },
+        { scale: enter.get() * base.s * (1 + 0.06 * j) },
+      ],
+    };
   });
   return <Animated.View style={[style, animated]}>{children}</Animated.View>;
 }
 
-// A tear that slowly runs down and starts again.
-function Tear({ style }: { style: ViewStyle }) {
+// A tear that runs down and starts again.
+function Tear({ style, delay }: { style: ViewStyle; delay: number }) {
   const t = useSharedValue(0);
   useEffect(() => {
-    t.set(withRepeat(withTiming(1, { duration: 1800, easing: Easing.in(Easing.quad) }), -1));
-  }, [t]);
-  const animated = useAnimatedStyle(() => ({ opacity: 1 - t.get(), transform: [{ translateY: 8 * t.get() }] }));
+    t.set(withDelay(delay, withRepeat(withTiming(1, { duration: 1600, easing: Easing.in(Easing.quad) }), -1)));
+  }, [t, delay]);
+  const animated = useAnimatedStyle(() => ({ opacity: 1 - t.get(), transform: [{ translateY: 14 * t.get() }] }));
   return <Animated.View style={[style, animated]} />;
 }
 
-// A little sign floating up beside the pet: "z z" when asleep, a heart when it is back, a sparkle.
-function Float({ text, size, color = Colors.textMuted, style }: { text: string; size: number; color?: string; style: ViewStyle }) {
+// A little sign floating up beside the pet: a heart when it is back, a sparkle when it is happy.
+function Float({ text, size, color, style }: { text: string; size: number; color: string; style: ViewStyle }) {
   const t = useSharedValue(0);
   useEffect(() => {
     t.set(withRepeat(withTiming(1, { duration: 2400, easing: Easing.out(Easing.quad) }), -1));

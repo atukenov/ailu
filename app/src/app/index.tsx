@@ -221,56 +221,28 @@ function PhaseCard({ phase, streak }: { phase: Phase; streak: number }) {
   );
 }
 
-const PET_STAGE_STARTS = [0, 3, 7, 30, 100];
 const PET_KINDS: PetKind[] = ['foal', 'camel', 'leopard'];
 
-// The couple's pet grows with the streak and shows how it is going today. Until one is chosen, the card
-// invites the couple to pick one of three.
+// Until the couple has a pet, Today invites them to pick one. After that the pet lives on top of every
+// screen (components/floating-pet.tsx), not in a card.
 function PetCard({ pet }: { pet: Pet | null }) {
   const s = useStrings();
-  if (!pet)
-    return (
-      <Card tone="mint">
-        <T variant="label">{s.pet}</T>
-        <T variant="heading">{s.petChoose}</T>
-        <T variant="secondary">{s.petChooseBody}</T>
-        <View style={styles.petChoices}>
-          {PET_KINDS.map((k) => (
-            <View key={k} style={styles.petChoice}>
-              <PetFigure kind={k} stage={1} mood="waiting" size={76} />
-              <T variant="small">{s.petKinds[k]}</T>
-            </View>
-          ))}
-        </View>
-        <Button title={s.petChoose} onPress={() => router.push('/pet')} />
-      </Card>
-    );
-
-  const name = pet.name ?? s.petKinds[pet.kind];
-  const start = PET_STAGE_STARTS[pet.stage] ?? 0;
-  const percent = pet.nextStageAt === null ? 100 : ((pet.days - start) / (pet.nextStageAt - start)) * 100;
-  const tone = pet.mood === 'sad' ? 'coral' : pet.mood === 'asleep' ? 'lavender' : 'mint';
+  if (pet) return null;
   return (
-    <Tap accessibilityRole="button" accessibilityLabel={s.petEdit} onPress={() => router.push('/pet')} scaleTo={0.98}>
-      <Card tone={tone}>
-        <View style={styles.petRow}>
-          <PetFigure kind={pet.kind} stage={pet.stage} mood={pet.mood} size={118} />
-          <View style={styles.petText}>
-            <T variant="label">{s.petStages[pet.stage]}</T>
-            <T variant="heading" numberOfLines={1}>
-              {name}
-            </T>
-            <T variant="small">{s.petMood[pet.mood](name)}</T>
+    <Card tone="mint">
+      <T variant="label">{s.pet}</T>
+      <T variant="heading">{s.petChoose}</T>
+      <T variant="secondary">{s.petChooseBody}</T>
+      <View style={styles.petChoices}>
+        {PET_KINDS.map((k) => (
+          <View key={k} style={styles.petChoice}>
+            <PetFigure kind={k} stage={1} mood="happy" size={76} />
+            <T variant="small">{s.petKinds[k]}</T>
           </View>
-        </View>
-        <ProgressBar percent={percent} />
-        <T variant="small">
-          {pet.nextStageAt === null
-            ? s.petTop
-            : s.petToNext(pet.nextStageAt - pet.days, s.petStages[pet.stage + 1] ?? '')}
-        </T>
-      </Card>
-    </Tap>
+        ))}
+      </View>
+      <Button title={s.petChoose} onPress={() => router.push('/pet')} />
+    </Card>
   );
 }
 
@@ -643,8 +615,6 @@ const styles = StyleSheet.create({
   streakOn: { backgroundColor: Tones.coral.wash[0], borderWidth: 1, borderColor: Tones.coral.border },
   streakOff: { backgroundColor: Colors.surface },
   streakText: { flex: 1, fontWeight: '600' },
-  petRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
-  petText: { flex: 1, gap: Spacing.one },
   petChoices: { flexDirection: 'row', justifyContent: 'space-around' },
   petChoice: { alignItems: 'center', gap: Spacing.one },
   flame: { fontSize: 16, lineHeight: 20 },

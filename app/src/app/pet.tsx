@@ -6,8 +6,8 @@ import { StyleSheet, View } from 'react-native';
 import { api } from '@/api/client';
 import type { PetKind, Today } from '@/api/types';
 import { Tap, tapFeedback } from '@/components/motion';
-import { PetFigure } from '@/components/pet';
-import { Button, Card, Centered, ErrorText, Field, Screen, T, TopBar } from '@/components/ui';
+import { isHappy, PetFigure } from '@/components/pet';
+import { Button, Card, Centered, ErrorText, Field, ProgressBar, Screen, T, TopBar } from '@/components/ui';
 import { Colors, Radius, Spacing, Tones } from '@/constants/theme';
 import { useStrings } from '@/i18n';
 
@@ -41,6 +41,32 @@ export default function PetScreen() {
   return (
     <Screen>
       <TopBar title={s.petScreen} onBack={() => router.back()} />
+      {current && (
+        <Card tone={isHappy(current.mood) ? 'mint' : 'coral'}>
+          <View style={styles.now}>
+            <PetFigure kind={current.kind} stage={current.stage} mood={current.mood} size={110} />
+            <View style={styles.nowText}>
+              <T variant="label">{s.petStages[current.stage]}</T>
+              <T variant="heading" numberOfLines={1}>
+                {current.name ?? s.petKinds[current.kind]}
+              </T>
+              <T variant="small">{s.petMood[current.mood](current.name ?? s.petKinds[current.kind])}</T>
+            </View>
+          </View>
+          <ProgressBar
+            percent={
+              current.nextStageAt === null
+                ? 100
+                : ((current.days - STAGE_STARTS[current.stage]) / (current.nextStageAt - STAGE_STARTS[current.stage])) * 100
+            }
+          />
+          <T variant="small">
+            {current.nextStageAt === null
+              ? s.petTop
+              : s.petToNext(current.nextStageAt - current.days, s.petStages[current.stage + 1] ?? '')}
+          </T>
+        </Card>
+      )}
       <T variant="secondary">{s.petScreenBody}</T>
       <View style={styles.choices}>
         {KINDS.map((k) => {
@@ -56,7 +82,7 @@ export default function PetScreen() {
                 setKind(k);
               }}
               style={[styles.choice, on && styles.choiceOn]}>
-              <PetFigure kind={k} stage={Math.max(stage, 2)} mood={on ? 'happy' : 'waiting'} size={92} />
+              <PetFigure kind={k} stage={Math.max(stage, 2)} mood="happy" size={92} />
               <T variant="heading" style={styles.center}>
                 {s.petKinds[k]}
               </T>
@@ -83,7 +109,7 @@ export default function PetScreen() {
         {s.petStages.map((label, i) => (
           <View key={label} style={styles.stage}>
             <View style={styles.stageFigure}>
-              <PetFigure kind={chosen} stage={i} mood={i <= stage ? 'happy' : 'asleep'} size={64} />
+              <PetFigure kind={chosen} stage={i} mood="happy" size={64} />
             </View>
             <View style={styles.stageText}>
               <T variant="heading" style={i === stage ? undefined : { color: Colors.textSecondary }}>
@@ -112,6 +138,8 @@ const styles = StyleSheet.create({
   },
   choiceOn: { borderColor: Tones.pink.border, backgroundColor: Tones.pink.wash[0], borderWidth: 2 },
   center: { textAlign: 'center' },
+  now: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
+  nowText: { flex: 1, gap: Spacing.one },
   stage: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
   stageFigure: { width: 64, height: 64 },
   stageText: { flex: 1, gap: 2 },

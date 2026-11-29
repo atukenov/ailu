@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 
 import { api } from '@/api/client';
+import { FloatingPet } from '@/components/floating-pet';
 import { Colors } from '@/constants/theme';
 import { usePurchaseSync } from '@/purchases';
 import { SessionProvider, useSession } from '@/session';
@@ -82,6 +83,8 @@ function Routes() {
       </Stack>
       {signedIn && named && paired && <PurchaseSync />}
       {signedIn && named && paired && <WidgetSync />}
+      {/* The pet floats above every screen, like the streak pets in TikTok. */}
+      {signedIn && named && paired && <FloatingPet />}
     </>
   );
 }
