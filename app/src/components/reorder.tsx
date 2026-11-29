@@ -2,7 +2,7 @@ import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { type LayoutChangeEvent, PanResponder, Platform, StyleSheet, View } from 'react-native';
 import Animated, { LinearTransition, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 
-import { T } from '@/components/ui';
+import { T, useScrollLock } from '@/components/ui';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 
 import { tapFeedback } from './motion';
@@ -33,6 +33,8 @@ export function ReorderList<Item extends { id: string }>({
   const dragY = useSharedValue(0);
   const heights = useRef(new Map<string, number>());
   const drag = useRef<{ id: string; start: string[]; order: string[]; shift: number } | null>(null);
+  // The screen holds still while a row is dragged, or iOS scrolls it along with the finger.
+  const lockScroll = useScrollLock();
 
   const ids = items.map((x) => x.id);
   const byId = new Map(items.map((x) => [x.id, x]));
@@ -46,6 +48,7 @@ export function ReorderList<Item extends { id: string }>({
   });
 
   const begin = (id: string) => {
+    if (!drag.current) lockScroll(true);
     const order = [...latest.current.ids];
     drag.current = { id, start: order, order, shift: 0 };
     dragY.value = 0;
@@ -87,6 +90,7 @@ export function ReorderList<Item extends { id: string }>({
 
   const end = () => {
     const d = drag.current;
+    if (d) lockScroll(false);
     drag.current = null;
     dragY.value = withSpring(0, SETTLE);
     setDraggingId(null);

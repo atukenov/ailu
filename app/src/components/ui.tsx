@@ -1,5 +1,5 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { Children, createContext, useContext, useEffect, type ReactNode } from 'react';
+import { Children, createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -23,6 +23,12 @@ import { useStrings } from '@/i18n';
 
 // The tone of the card a piece sits in, so a kicker, a progress bar or a button picks up its colour.
 const ToneContext = createContext<Tone | undefined>(undefined);
+
+// Lets something inside a Screen stop it scrolling for a while, such as a row being dragged: on iOS the
+// native scroll view would otherwise move the whole screen along with the finger. The screen scrolls
+// again once every holder has let go.
+const ScrollLockContext = createContext<(locked: boolean) => void>(() => {});
+export const useScrollLock = () => useContext(ScrollLockContext);
 export const useTone = () => useContext(ToneContext);
 
 // The night-sky ground behind every screen.
@@ -51,11 +57,19 @@ export function Backdrop() {
 }
 
 export function Screen({ children, refreshControl }: { children: ReactNode; refreshControl?: React.ReactElement }) {
+  const holders = useRef(0);
+  const [locked, setLocked] = useState(false);
+  const lock = useCallback((on: boolean) => {
+    holders.current = Math.max(0, holders.current + (on ? 1 : -1));
+    setLocked(holders.current > 0);
+  }, []);
   return (
+    <ScrollLockContext.Provider value={lock}>
     <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
       <Backdrop />
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView
+          scrollEnabled={!locked}
           contentContainerStyle={styles.scroll}
           keyboardShouldPersistTaps="handled"
           refreshControl={refreshControl as never}>
@@ -70,6 +84,7 @@ export function Screen({ children, refreshControl }: { children: ReactNode; refr
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
+    </ScrollLockContext.Provider>
   );
 }
 

@@ -77,7 +77,8 @@ export default function Profile() {
   const native = Platform.OS === 'ios' || Platform.OS === 'android';
   const sub = billing.data?.subscription;
   const store = sub?.provider === 'apple' || sub?.provider === 'google';
-  const subEnd = sub && s.date(sub.periodEnd.slice(0, 10));
+  // A renewing store subscription shows its next charge; TestFlight renews daily, so periodEnd would say tomorrow.
+  const subEnd = sub && s.date((sub.autoRenew ? sub.nextPaymentAt : sub.periodEnd).slice(0, 10));
   const subLine = !sub
     ? null
     : sub.provider === 'trial'

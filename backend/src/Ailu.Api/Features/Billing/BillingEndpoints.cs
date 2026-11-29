@@ -13,7 +13,11 @@ public sealed record GoogleClaim(string? PurchaseToken);
 public sealed record AppleNotification(string? SignedPayload);
 public sealed record ProductDto(string Id, string Tier, string Period, int PriceKzt, string AppleProductId, string GoogleProductId,
     string GoogleBasePlanId);
-public sealed record SubscriptionDto(string Tier, string Provider, string Status, DateTimeOffset PeriodEnd, bool AutoRenew, bool PaidByMe);
+// NextPaymentAt is the date to show as the next charge. It is PeriodEnd, except for store sandbox purchases
+// (TestFlight, App Review, Play test tracks), which the stores renew every day or every few minutes: there it is
+// the next monthly (or yearly) anniversary of the purchase, the date a real subscriber would be charged.
+public sealed record SubscriptionDto(string Tier, string Provider, string Status, DateTimeOffset PeriodEnd, bool AutoRenew, bool PaidByMe,
+    DateTimeOffset NextPaymentAt);
 public sealed record BillingDto(string Plan, SubscriptionDto? Subscription, bool TrialAvailable, int TrialDays, IReadOnlyList<ProductDto> Products);
 
 public static class BillingEndpoints
@@ -138,10 +142,20 @@ public static class BillingEndpoints
             current is null
                 ? null
                 : new SubscriptionDto(current.Tier.ToString().ToLowerInvariant(), current.Provider.ToString().ToLowerInvariant(),
-                    current.Status.ToString().ToLowerInvariant(), current.PeriodEnd, current.AutoRenew, current.PayerUserId == scope.UserId),
+                    current.Status.ToString().ToLowerInvariant(), current.PeriodEnd, current.AutoRenew, current.PayerUserId == scope.UserId,
+                    NextPaymentAt(current, options, now)),
             await billing.TrialAvailableAsync(scope, ct),
             BillingOptions.TrialDays,
             options.Products.Select(p => new ProductDto(p.Id, p.Tier.ToString().ToLowerInvariant(), p.Period, p.PriceKzt,
                 p.AppleProductId, p.GoogleProductId, p.GoogleBasePlanId)).ToList());
+    }
+
+    public static DateTimeOffset NextPaymentAt(Subscription s, BillingOptions options, DateTimeOffset now)
+    {
+        if (!s.Sandbox || s.Provider is not (StoreProvider.Apple or StoreProvider.Google)) return s.PeriodEnd;
+        var months = options.MonthsOf(s.Provider, s.ProductId);
+        var next = s.CreatedAt.AddMonths(months);
+        for (var k = 2; next <= now; k++) next = s.CreatedAt.AddMonths(months * k);
+        return next;
     }
 }

@@ -72,6 +72,42 @@ public class BillingTests
     }
 
     [Fact]
+    public async Task Next_payment_is_a_month_or_a_year_ahead_even_when_the_sandbox_renews_daily()
+    {
+        await using var api = await ApiFactory.StartAsync();
+        var (a, _) = await api.PairAsync();
+        var now = api.Clock.GetUtcNow();
+
+        // TestFlight renews every subscription once a day, so the store's own period ends tomorrow.
+        api.Apple.Purchases["s1"] = new(StoreProvider.Apple, "s1", "kz.ailu.plus.monthly", SubscriptionStatus.Active,
+            now.AddDays(1), true, Sandbox: true);
+        var monthly = (await (await a.PostAsJsonAsync("/v1/billing/apple", new { transactionId = "s1" })).Content.ReadFromJsonAsync<BillingDto>())!;
+        Assert.Equal(now.AddDays(1), monthly.Subscription!.PeriodEnd);
+        Assert.Equal(now.AddMonths(1), monthly.Subscription.NextPaymentAt);
+
+        // Still the same date after a few daily renewals, then the next month once that date has passed.
+        var row = new Subscription { StoreId = "s1", ProductId = "kz.ailu.plus.monthly", Provider = StoreProvider.Apple, Sandbox = true,
+            CreatedAt = now, PeriodEnd = now.AddDays(4) };
+        var options = new BillingOptions();
+        Assert.Equal(now.AddMonths(1), BillingEndpoints.NextPaymentAt(row, options, now.AddDays(3)));
+        Assert.Equal(now.AddMonths(2), BillingEndpoints.NextPaymentAt(row, options, now.AddMonths(1).AddHours(1)));
+
+        // A yearly one in the sandbox shows a year ahead.
+        var (c, _) = await api.PairAsync("+77010000003", "+77010000004");
+        var start = api.Clock.GetUtcNow();
+        api.Apple.Purchases["s2"] = new(StoreProvider.Apple, "s2", "kz.ailu.premium.yearly", SubscriptionStatus.Active,
+            start.AddDays(1), true, Sandbox: true);
+        var yearly = (await (await c.PostAsJsonAsync("/v1/billing/apple", new { transactionId = "s2" })).Content.ReadFromJsonAsync<BillingDto>())!;
+        Assert.Equal(start.AddYears(1), yearly.Subscription!.NextPaymentAt);
+
+        // A real purchase shows the date the store gives.
+        api.Apple.Purchases["p1"] = Apple("p1", days: 30, from: start);
+        var (d, _) = await api.PairAsync("+77010000005", "+77010000006");
+        var real = (await (await d.PostAsJsonAsync("/v1/billing/apple", new { transactionId = "p1" })).Content.ReadFromJsonAsync<BillingDto>())!;
+        Assert.Equal(start.AddDays(30), real.Subscription!.NextPaymentAt);
+    }
+
+    [Fact]
     public async Task A_purchase_stays_with_the_account_that_made_it()
     {
         await using var api = await ApiFactory.StartAsync();
