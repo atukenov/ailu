@@ -1,3 +1,4 @@
+import type { Gender } from '@/api/types';
 import { toRoman, type Strings } from './ru';
 
 // Machine-drafted from the Russian; a native speaker should read it before the public launch.
@@ -184,6 +185,9 @@ export const kk: Strings = {
   },
   back: 'Артқа',
 
+  insightKicker: 'КҮН ИНСАЙТЫ',
+  insightTry: 'Бүгін байқап көріңіз',
+
   loveQuiz: 'Махаббат тілдері',
   loveQuizKicker: 'МАХАББАТ ТІЛІ',
   loveQuizIntro: 'Қамқорлық сіз үшін нені білдіретіні туралы он екі қысқа сұрақ. Әрқайсыңыз өзіңіз жауап бересіз, ал жауаптар екеуіңізге бір мезетте ашылады.',
@@ -332,7 +336,10 @@ export const kk: Strings = {
   paywallTaskBody: 'Тегін нұсқада күніне бір тапсырма. Plus-та — үшеу.',
   paywallStreakTitle: 'Қатарынан жеті күн',
   paywallGoalsTitle: 'Көбірек ортақ мақсат',
-  paywallGoalsBody: 'Қазіргі мақсаттарыңыз сол күйінде қалады. Plus-та мақсатты шексіз қоюға болады.',
+  paywallGoalsBody: (next: string, limit: number | null) =>
+    limit == null
+      ? `Барлық мақсаттарыңыз өзіңізде қалады. ${next} нұсқасында мақсат шексіз.`
+      : `Барлық мақсаттарыңыз өзіңізде қалады. ${next} нұсқасында ${limit} мақсатқа дейін қоюға болады.`,
   paywallQuizTitle: 'Қамқорлық сіз үшін нені білдіреді',
   paywallQuizBody: 'Махаббат тілдері квизі мен ортақ нәтижеңіз Plus-та ашық. Тапсырмалар сіздерге қарай таңдала бастайды.',
   paywallHistoryTitle: 'Бүкіл тарихыңыз',
@@ -346,15 +353,16 @@ export const kk: Strings = {
   yearlySave: (percent: number) => `−${percent}%`,
   yearlyPerMonth: (price: string) => `Жылдық төлемде айына ${price}`,
   plusFeatures: [
-    '200 орнына 500 фотоға дейін',
+    '50 орнына 150 фотоға дейін',
     'Күніне үш тапсырма',
-    'Шексіз мақсаттар',
+    '3 орнына 10 ортақ мақсатқа дейін',
     'Қарым-қатынастың толық тарихы',
     'Махаббат тілдері квизі',
   ],
   premiumIncludes: 'Plus-тың бәрі, сонымен қатар:',
   premiumFeatures: [
-    '1 200 фотоға дейін',
+    '500 фотоға дейін',
+    'Шексіз мақсаттар',
     'AI-дан кездесу идеялары мен топтамалар',
     'Жұбыңызға арналған жеке тапсырмалар',
     'Қарым-қатынастың кеңейтілген статистикасы',
@@ -410,7 +418,7 @@ export const kk: Strings = {
   streakUpsellCta: 'Premium-ды көру',
   notNow: 'Кейінірек',
   storageFullCta: (plan: string) => `${plan} нұсқасында көбірек орын`,
-  goalLimitCta: 'Plus-ты ашу',
+  goalLimitCta: (plan: string) => (plan === 'Premium' ? 'Premium-ды ашу' : 'Plus-ты ашу'),
 
   goals: 'Біздің мақсаттар',
   goalsEmpty: 'Әзірге бірде-бір мақсат жоқ',
@@ -430,8 +438,11 @@ export const kk: Strings = {
   stepPlaceholder: (n: number) => `${n}-кезең`,
   addStep: 'Кезең қосу',
   createGoal: 'Мақсат құру',
-  goalLimitTitle: (n: number) => `Тегін нұсқада бір уақытта ${n} мақсат`,
-  goalLimitHint: 'Қазіргілердің бірін аяқтаңыз немесе шексіз мақсат үшін Plus-ты қосыңыз.',
+  goalLimitTitle: (n: number, plan: string) => `${plan === 'plus' ? 'Plus-та' : 'Тегін нұсқада'} ${n} мақсатқа дейін`,
+  goalLimitHint: (next: string, limit: number | null) =>
+    'Барлық мақсаттар өзіңізде қалады, орындалғандары тарихта сақталады. ' +
+    (limit == null ? `${next} нұсқасында мақсат шексіз.` : `${next} нұсқасында ${limit} мақсатқа дейін.`),
+  goalDoneKept: 'Орындалған мақсат тарихыңызда сол күйінде мәңгі қалады.',
   goalProposed: (name: string) => `${name} қосылғанын күтеміз. Сонда кезеңдерді белгілеуге болады.`,
   goalJoinNeeded: (name: string) => `${name} осы мақсатты ұсынады`,
   joinGoal: 'Қосылу',
@@ -662,7 +673,54 @@ export const kk: Strings = {
       `${nurText} нұр`,
     ].filter((_, i) => [days, memories, tasks, nur][i] > 0),
 
+  aboutTitle: 'Өзіңіз туралы айтыңыз',
+  aboutHint: 'Осылайша біз сізді уақытында құттықтаймыз және серіктесіңізге маңызды күндерді еске саламыз. Туған жылыңызды ешкім көрмейді.',
+  birthDate: 'Туған күні',
+  birthDay: 'Күні',
+  birthMonth: 'Айы',
+  birthYear: 'Жылы',
+  birthDateWrong: 'Күнді тексеріңіз: күні, айы және жылы сандармен.',
+  ageLimit: 'Ailu 16 жасқа толғандарға арналған.',
+  gender: 'Жынысы',
+  genders: { male: 'Ер адам', female: 'Әйел адам' },
+  marriedQuestion: 'Некедесіз бе?',
+  marriedYes: (g?: Gender | null) => (g === 'female' ? 'Тұрмыстамын' : g === 'male' ? 'Үйленгенмін' : 'Некедемін'),
+  marriedNo: (g?: Gender | null) => (g === 'female' ? 'Тұрмыста емеспін' : g === 'male' ? 'Үйленбегенмін' : 'Некеде емеспін'),
+  aboutContinue: 'Жалғастыру',
+  aboutMe: 'Өзім туралы',
+  aboutEdit: 'Өзгерту',
+
+  proposeTitle: 'Ұсыныс жасау 💍',
+  proposeHint: 'Екеуіңізге арналған ерекше сәт. Жүректен шыққан бірнеше сөз жазыңыз, біз оларды басты сұрақпен бірге жарыңызға көрсетеміз.',
+  proposeCta: 'Ұсыныс жасау',
+  proposeScreen: 'Ұсыныс',
+  proposeMessageLabel: 'Сіздің сөздеріңіз',
+  proposePlaceholder: () => 'Неге дәл осы адам, бірге не армандайсыздар…',
+  proposeQuestion: (g?: Gender | null) => (g === 'female' ? 'Маған тұрмысқа шығасың ба?' : 'Менің отбасым боласың ба?'),
+  proposePreview: 'Жарыңыз мұны осылай көреді',
+  proposeSend: 'Ұсынысты жіберу',
+  proposeSentTitle: 'Ұсыныс жіберілді 💍',
+  proposeSentBody: (name: string) => `${name} Ailu-ды ашқанда бірден көреді. Сізбен бірге толқып отырмыз!`,
+  proposeWithdraw: 'Ұсынысты қайтарып алу',
+  proposalForYou: (name: string) => `${name} сізге ұсыныс жасап жатыр`,
+  proposalYes: 'Иә! 💍',
+  proposalLater: 'Маған ойлануға уақыт керек',
+  proposalEngaged: 'Сіздер айттырылдыңыздар!',
+  proposalEngagedBody: (date: string) => `${date} «Иә!» деген сөз естілді. Екеуіңізді де құттықтаймыз, бұл күн тарихыңызда мәңгі қалады.`,
+  proposalLaterMine: (name: string, date: string) =>
+    `${name} аздап ойланғысы келеді. Бұл қалыпты жағдай: маңызды шешімдер асықтырмайды. Қайта сұрауға ${date} бастап болады.`,
+
   errors: {
+    invalid_birthDate: 'Туған күніңізді тексеріңіз.',
+    invalid_gender: 'Жынысыңызды таңдаңыз.',
+    too_young: 'Ailu-ды 16 жастан бастап пайдалануға болады.',
+    proposal_pending: 'Ұсыныс жауап күтіп тұр.',
+    proposal_engaged: 'Сіздер айттырылып қойғансыздар!',
+    proposal_married: 'Сіздер некедесіздер.',
+    proposal_later: 'Жауаптан кейін бір аптадан соң қайта сұрауға болады.',
+    proposal_not_allowed: 'Қазір ұсыныс жасау мүмкін емес.',
+    proposal_answered: 'Жауап берілген.',
+    proposal_not_found: 'Ұсыныс табылмады.',
     offline: 'Байланыс жоқ. Интернетті тексеріп, қайталап көріңіз.',
     invalid_phone: 'Қазақстандық нөмір қажет: +7 7XX XXX XX XX.',
     invalid_code: 'Код қате.',
@@ -702,7 +760,8 @@ export const kk: Strings = {
     invalid_mood: 'Көңіл-күйді таңдаңыз.',
     invalid_note: '280 таңбадан аспасын.',
     note_not_found: 'Алдымен бүгінгі көңіл-күйге бірер сөз қосыңыз.',
-    goal_limit: 'Тегін нұсқада бір уақытта екі мақсат жүргізуге болады. Бірін аяқтаңыз немесе Plus-ты қосыңыз.',
+    goal_limit: 'Тарифіңіз бойынша мақсат саны толды. Бар мақсаттар өзіңізде қалады, жаңасын қою үшін жоғарырақ тариф керек.',
+    goal_done: 'Орындалған мақсат тарихыңызда сол күйінде қалады: оның кезеңдерін де, өзін де өзгерту мүмкін емес.',
     goal_not_found: 'Бұл мақсат енді жоқ.',
     demo_account: 'Демо-аккаунттан шақыруға болмайды.',
     join_by_partner: 'Серіктес қосылғанда мақсат ортақ болады.',

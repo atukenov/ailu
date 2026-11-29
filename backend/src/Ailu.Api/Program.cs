@@ -48,6 +48,7 @@ builder.Services.AddScoped<ActivityService>();
 builder.Services.AddScoped<StreakService>();
 builder.Services.AddScoped<DailyContentService>();
 builder.Services.AddScoped<DailyPushJob>();
+builder.Services.AddScoped<PushOutbox>();
 builder.Services.AddScoped<AccountDeletion>();
 builder.Services.AddScoped<DemoCouple>();
 if (builder.Configuration.GetValue("Push:SchedulerEnabled", true)) builder.Services.AddHostedService<DailyPushScheduler>();
@@ -182,6 +183,7 @@ YearStoryEndpoints.Map(app);
 AiEndpoints.Map(app);
 BillingEndpoints.Map(app);
 GiftEndpoints.Map(app);
+Ailu.Api.Features.Proposals.ProposalEndpoints.Map(app);
 WidgetEndpoints.Map(app);
 
 app.Run();

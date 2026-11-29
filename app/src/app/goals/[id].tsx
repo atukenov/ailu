@@ -135,16 +135,23 @@ export default function GoalScreen() {
 
       <Card tone={GOAL_LOOK[g.category].tone}>
         <T variant="label">{s.goalSteps}</T>
-        <ReorderList
-          items={g.steps}
-          onReorder={(ids) => reorder.mutate(ids)}
-          labels={{ drag: s.stepDrag, up: s.stepMoveUp, down: s.stepMoveDown }}
-          renderItem={(step, handle) => (
-            <StepRow goalId={g.id} step={step} canMark={shared} onChange={update} handle={handle} />
-          )}
-        />
+        {/* A finished goal is kept as it is: its steps can't be moved or added to. */}
+        {g.state === 'done' ? (
+          g.steps.map((step) => (
+            <StepRow key={step.id} goalId={g.id} step={step} canMark={shared} onChange={update} handle={null} />
+          ))
+        ) : (
+          <ReorderList
+            items={g.steps}
+            onReorder={(ids) => reorder.mutate(ids)}
+            labels={{ drag: s.stepDrag, up: s.stepMoveUp, down: s.stepMoveDown }}
+            renderItem={(step, handle) => (
+              <StepRow goalId={g.id} step={step} canMark={shared} onChange={update} handle={handle} />
+            )}
+          />
+        )}
         <ErrorText error={reorder.error} />
-        {g.steps.length < MAX_STEPS && (
+        {g.state !== 'done' && g.steps.length < MAX_STEPS && (
           <View style={styles.addRow}>
             <TextInput
               value={newStep}
@@ -187,8 +194,14 @@ export default function GoalScreen() {
       {g.state === 'proposed' && (
         <Button title={s.withdrawGoal} variant="ghost" onPress={() => remove.mutate()} loading={remove.isPending} />
       )}
-      {shared && !g.removalRequestedByMe && !g.removalRequestedByPartner && (
+      {/* A finished goal stays for good: it has no remove button. */}
+      {g.state === 'active' && !g.removalRequestedByMe && !g.removalRequestedByPartner && (
         <Button title={s.removeGoal} variant="ghost" onPress={askRemoval} loading={remove.isPending} />
+      )}
+      {g.state === 'done' && (
+        <T variant="secondary" style={{ textAlign: 'center' }}>
+          {s.goalDoneKept}
+        </T>
       )}
     </Screen>
   );

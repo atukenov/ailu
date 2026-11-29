@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 
 import { api } from '@/api/client';
+import { profileDone } from '@/api/types';
 import { FloatingPet } from '@/components/floating-pet';
 import { Colors } from '@/constants/theme';
 import { usePurchaseSync } from '@/purchases';
@@ -38,6 +39,8 @@ function Routes() {
   if (!ready) return null;
 
   const named = !!user?.name;
+  // Birthday, gender and married are asked once after the name; everything else waits for them.
+  const known = named && profileDone(user);
   const paired = !!couple.data;
 
   return (
@@ -49,7 +52,10 @@ function Routes() {
         <Stack.Protected guard={signedIn && !named}>
           <Stack.Screen name="name" />
         </Stack.Protected>
-        <Stack.Protected guard={signedIn && named && !paired}>
+        <Stack.Protected guard={signedIn && named && !known}>
+          <Stack.Screen name="about" />
+        </Stack.Protected>
+        <Stack.Protected guard={signedIn && known && !paired}>
           <Stack.Screen name="pair" />
         </Stack.Protected>
         {/* An ended couple's archive stays open whether or not the person has paired again. */}
@@ -57,8 +63,9 @@ function Routes() {
           <Stack.Screen name="archive/[coupleId]/index" />
           <Stack.Screen name="archive/[coupleId]/[id]" />
         </Stack.Protected>
-        <Stack.Protected guard={signedIn && named && paired}>
+        <Stack.Protected guard={signedIn && known && paired}>
           <Stack.Screen name="index" />
+          <Stack.Screen name="proposal" options={{ presentation: 'modal' }} />
           <Stack.Screen name="profile" options={{ presentation: 'modal' }} />
           <Stack.Screen name="memories/index" />
           <Stack.Screen name="memories/new" />
@@ -81,10 +88,10 @@ function Routes() {
           <Stack.Screen name="redeem" options={{ presentation: 'modal' }} />
         </Stack.Protected>
       </Stack>
-      {signedIn && named && paired && <PurchaseSync />}
-      {signedIn && named && paired && <WidgetSync />}
+      {signedIn && known && paired && <PurchaseSync />}
+      {signedIn && known && paired && <WidgetSync />}
       {/* The pet floats above every screen, like the streak pets in TikTok. */}
-      {signedIn && named && paired && <FloatingPet />}
+      {signedIn && known && paired && <FloatingPet />}
     </>
   );
 }

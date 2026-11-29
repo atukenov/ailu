@@ -12,6 +12,7 @@ import type {
   BookOrderInput,
   BookYears,
   Couple,
+  Gender,
   DailyQuestion,
   DailyTask,
   Goal,
@@ -28,6 +29,7 @@ import type {
   MoodLevel,
   Phase,
   PhotoBook,
+  ProposalState,
   Problem,
   Redeemed,
   Storage,
@@ -122,7 +124,13 @@ export const api = {
   unregisterDevice: (pushToken: string, platform: 'ios' | 'android') =>
     request<void>('POST', '/v1/me/devices/unregister', { pushToken, platform }),
   deleteAccount: () => request<void>('DELETE', '/v1/me'),
-  updateMe: (patch: Partial<Pick<User, 'name' | 'locale' | 'timeZone'>> & { avatarEmoji?: string }) => request<User>('PATCH', '/v1/me', patch),
+  updateMe: (
+    patch: Partial<Pick<User, 'name' | 'locale' | 'timeZone'>> & { avatarEmoji?: string; birthDate?: string; gender?: Gender; married?: boolean },
+  ) => request<User>('PATCH', '/v1/me', patch),
+  proposal: () => request<ProposalState>('GET', '/v1/couple/proposal'),
+  propose: (message: string) => request<ProposalState>('POST', '/v1/couple/proposal', { message }),
+  answerProposal: (id: string, yes: boolean) => request<ProposalState>('POST', `/v1/couple/proposal/${id}/answer`, { yes }),
+  withdrawProposal: (id: string) => request<ProposalState>('DELETE', `/v1/couple/proposal/${id}`),
 
   couple: async (): Promise<Couple | null> => {
     try {

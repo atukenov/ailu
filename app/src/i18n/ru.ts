@@ -1,4 +1,4 @@
-import type { AiBudget, AiKind, BookOrderStatus, LoveLanguage, PetKind, PetMood, SpreadLayout } from '@/api/types';
+import type { AiBudget, AiKind, BookOrderStatus, Gender, LoveLanguage, PetKind, PetMood, SpreadLayout } from '@/api/types';
 
 // Brand voice: warm and to the point, "вы" to the couple, never "ты" to one partner.
 export const ru = {
@@ -186,6 +186,9 @@ export const ru = {
   },
   back: 'Назад',
 
+  insightKicker: 'ИНСАЙТ ДНЯ',
+  insightTry: 'Попробуйте сегодня',
+
   loveQuiz: 'Языки любви',
   loveQuizKicker: 'ЯЗЫК ЛЮБВИ',
   loveQuizIntro: 'Двенадцать коротких вопросов о том, что для вас значит забота. Каждый отвечает сам, а ответы откроются вам обоим одновременно.',
@@ -335,7 +338,10 @@ export const ru = {
   paywallTaskBody: 'В бесплатной версии одно задание в день. В Plus их три.',
   paywallStreakTitle: 'Семь дней подряд',
   paywallGoalsTitle: 'Больше общих целей',
-  paywallGoalsBody: 'Ваши текущие цели остаются как есть. В Plus их можно ставить без ограничений.',
+  paywallGoalsBody: (next: string, limit: number | null) =>
+    limit == null
+      ? `Все ваши цели остаются с вами. В ${next} цели без ограничений.`
+      : `Все ваши цели остаются с вами. В ${next} можно поставить до ${limit} ${plural(limit, 'цели', 'целей', 'целей')}.`,
   paywallQuizTitle: 'Что для вас значит забота',
   paywallQuizBody: 'Квиз о языках любви и ваш общий результат открыты в Plus. Задания начнут подбираться под вас.',
   paywallHistoryTitle: 'Вся ваша история',
@@ -349,15 +355,16 @@ export const ru = {
   yearlySave: (percent: number) => `−${percent}%`,
   yearlyPerMonth: (price: string) => `${price} в месяц при оплате за год`,
   plusFeatures: [
-    'До 500 фотографий вместо 200',
+    'До 150 фотографий вместо 50',
     'Три задания в день',
-    'Цели без ограничений',
+    'До 10 общих целей вместо 3',
     'Полная история отношений',
     'Квиз о языках любви',
   ],
   premiumIncludes: 'Всё из Plus, а также:',
   premiumFeatures: [
-    'До 1 200 фотографий',
+    'До 500 фотографий',
+    'Цели без ограничений',
     'Идеи для свиданий и подборки от AI',
     'Персональные задания для вашей пары',
     'Расширенная статистика отношений',
@@ -417,7 +424,7 @@ export const ru = {
   streakUpsellCta: 'Посмотреть Premium',
   notNow: 'Не сейчас',
   storageFullCta: (plan: string) => `Больше места в ${plan}`,
-  goalLimitCta: 'Открыть Plus',
+  goalLimitCta: (plan: string) => `Открыть ${plan}`,
 
   goals: 'Наши цели',
   goalsEmpty: 'Пока ни одной цели',
@@ -437,8 +444,12 @@ export const ru = {
   stepPlaceholder: (n: number) => `Этап ${n}`,
   addStep: 'Добавить этап',
   createGoal: 'Создать цель',
-  goalLimitTitle: (n: number) => `В бесплатной версии — ${n} ${plural(n, 'цель', 'цели', 'целей')} одновременно`,
-  goalLimitHint: 'Закройте одну из текущих или откройте Plus, чтобы ставить цели без ограничений.',
+  goalLimitTitle: (n: number, plan: string) =>
+    `${plan === 'plus' ? 'В Plus' : 'В бесплатной версии'} — до ${n} ${plural(n, 'цели', 'целей', 'целей')}`,
+  goalLimitHint: (next: string, limit: number | null) =>
+    'Все цели остаются с вами, а достигнутые хранятся в истории. ' +
+    (limit == null ? `В ${next} цели без ограничений.` : `В ${next} можно поставить до ${limit} ${plural(limit, 'цели', 'целей', 'целей')}.`),
+  goalDoneKept: 'Достигнутая цель остаётся в вашей истории навсегда, как есть.',
   goalProposed: (name: string) => `Ждём, когда ${name} присоединится. Тогда этапы можно будет отмечать.`,
   goalJoinNeeded: (name: string) => `${name} предлагает эту цель`,
   joinGoal: 'Присоединиться',
@@ -679,7 +690,55 @@ export const ru = {
       `${nurText} нұр`,
     ].filter((_, i) => [days, memories, tasks, nur][i] > 0),
 
+  aboutTitle: 'Расскажите о себе',
+  aboutHint: 'Так мы вовремя поздравим вас и напомним партнёру о важных датах. Год рождения не увидит никто.',
+  birthDate: 'Дата рождения',
+  birthDay: 'День',
+  birthMonth: 'Месяц',
+  birthYear: 'Год',
+  birthDateWrong: 'Проверьте дату: день, месяц и год цифрами.',
+  ageLimit: 'Ailu для тех, кому уже исполнилось 16.',
+  gender: 'Пол',
+  genders: { male: 'Мужчина', female: 'Женщина' } as Record<Gender, string>,
+  marriedQuestion: 'Вы в браке?',
+  marriedYes: (g?: Gender | null): string => (g === 'female' ? 'Замужем' : g === 'male' ? 'Женат' : 'В браке'),
+  marriedNo: (g?: Gender | null): string => (g === 'female' ? 'Не замужем' : g === 'male' ? 'Не женат' : 'Не в браке'),
+  aboutContinue: 'Продолжить',
+  aboutMe: 'О себе',
+  aboutEdit: 'Изменить',
+
+  proposeTitle: 'Сделать предложение 💍',
+  proposeHint: 'Особенный момент для двоих. Напишите несколько слов от сердца, а мы покажем их вашей половинке вместе с главным вопросом.',
+  proposeCta: 'Сделать предложение',
+  proposeScreen: 'Предложение',
+  proposeMessageLabel: 'Ваши слова',
+  proposePlaceholder: (g?: Gender | null): string =>
+    g === 'female' ? 'Почему именно она, о чём вы мечтаете вместе…' : g === 'male' ? 'Почему именно он, о чём вы мечтаете вместе…' : 'Почему именно вы двое, о чём мечтаете вместе…',
+  proposeQuestion: (g?: Gender | null): string => (g === 'female' ? 'Ты выйдешь за меня?' : 'Ты станешь моей семьёй?'),
+  proposePreview: 'Так это увидит ваша половинка',
+  proposeSend: 'Отправить предложение',
+  proposeSentTitle: 'Предложение отправлено 💍',
+  proposeSentBody: (name: string) => `${name} увидит его, как только откроет Ailu. Волнуемся вместе с вами!`,
+  proposeWithdraw: 'Отозвать предложение',
+  proposalForYou: (name: string) => `${name} делает вам предложение`,
+  proposalYes: 'Да! 💍',
+  proposalLater: 'Мне нужно подумать',
+  proposalEngaged: 'Вы помолвлены!',
+  proposalEngagedBody: (date: string) => `${date} прозвучало «Да!». Поздравляем вас обоих, этот день навсегда в вашей истории.`,
+  proposalLaterMine: (name: string, date: string) =>
+    `${name} хочет немного подумать. Это нормально: важные решения не торопят. Спросить снова можно с ${date}.`,
+
   errors: {
+    invalid_birthDate: 'Проверьте дату рождения.',
+    invalid_gender: 'Выберите пол.',
+    too_young: 'Ailu можно пользоваться с 16 лет.',
+    proposal_pending: 'Предложение уже ждёт ответа.',
+    proposal_engaged: 'Вы уже помолвлены!',
+    proposal_married: 'Вы уже в браке.',
+    proposal_later: 'Спросить снова можно через неделю после ответа.',
+    proposal_not_allowed: 'Сейчас предложение сделать нельзя.',
+    proposal_answered: 'Ответ уже дан.',
+    proposal_not_found: 'Предложение не найдено.',
     offline: 'Нет связи. Проверьте интернет и попробуйте ещё раз.',
     invalid_phone: 'Нужен казахстанский номер в формате +7 7XX XXX XX XX.',
     invalid_code: 'Неверный код.',
@@ -719,7 +778,8 @@ export const ru = {
     invalid_mood: 'Выберите настроение.',
     invalid_note: 'Не больше 280 символов.',
     note_not_found: 'Сначала добавьте пару слов к сегодняшнему настроению.',
-    goal_limit: 'В бесплатной версии можно вести две цели одновременно. Завершите одну или откройте Plus.',
+    goal_limit: 'На вашем тарифе больше целей не поставить. Все цели остаются с вами, а для новых нужен тариф выше.',
+    goal_done: 'Достигнутая цель остаётся в вашей истории как есть: её этапы и её саму уже не изменить.',
     goal_not_found: 'Этой цели больше нет.',
     demo_account: 'В демо-аккаунте нельзя приглашать.',
     join_by_partner: 'Цель станет общей, когда к ней присоединится партнёр.',

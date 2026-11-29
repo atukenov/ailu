@@ -30,7 +30,8 @@ public sealed record StepDto(Guid Id, string Title, string State, DateTimeOffset
 public sealed record GoalDto(Guid Id, string Title, string Category, string? TargetMonth, bool WeeklyReminder, string State,
     int Progress, int StepsDone, int StepsTotal, bool CreatedByMe, bool RemovalRequestedByMe, bool RemovalRequestedByPartner,
     DateTimeOffset CreatedAt, DateTimeOffset? CompletedAt, IReadOnlyList<StepDto> Steps);
-public sealed record GoalList(IReadOnlyList<GoalDto> Items, int? Limit, int Unfinished, bool CanCreate);
+// Total counts every goal the couple keeps, finished ones too: that is what the plan's limit counts.
+public sealed record GoalList(IReadOnlyList<GoalDto> Items, string Plan, int? Limit, int Unfinished, int Total, bool CanCreate);
 
 public static class GoalEndpoints
 {
@@ -66,7 +67,7 @@ public static class GoalEndpoints
             .Select(x => ToDto(x, scope)).ToList();
         var unfinished = goals.Count(x => x.CompletedAt is null);
         var limit = Plans.GoalLimit(scope.Couple.Plan);
-        return Results.Ok(new GoalList(ordered, limit, unfinished, limit is null || unfinished < limit));
+        return Results.Ok(new GoalList(ordered, scope.Couple.Plan.ToString().ToLowerInvariant(), limit, unfinished, goals.Count, limit is null || goals.Count < limit));
     }
 
     private static async Task<IResult> Get(Guid id, HttpContext http, AiluDb db, CancellationToken ct)
@@ -105,9 +106,10 @@ public static class GoalEndpoints
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         await db.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM \"Couples\" WHERE \"Id\" = {scope.Couple.Id} FOR UPDATE", ct);
         if (Plans.GoalLimit(scope.Couple.Plan) is int limit &&
-            await db.Goals.CountAsync(x => x.CoupleId == scope.Couple.Id && x.RemovedAt == null && x.CompletedAt == null, ct) >= limit)
-            return Errors.Conflict("goal_limit",
-                $"В бесплатной версии можно вести {limit} цели одновременно. Завершите одну или откройте Plus, чтобы ставить больше.");
+            await db.Goals.CountAsync(x => x.CoupleId == scope.Couple.Id && x.RemovedAt == null, ct) >= limit)
+            return Errors.Conflict("goal_limit", scope.Couple.Plan == CouplePlan.Plus
+                ? $"В Plus можно поставить до {limit} целей. В Premium цели без ограничений."
+                : $"В бесплатной версии можно поставить до {limit} целей. В Plus — до {Plans.PlusGoals}.");
 
         db.Goals.Add(goal);
         await activity.RecordAsync(scope.Couple, scope.UserId, today, ct);
@@ -152,12 +154,14 @@ public static class GoalEndpoints
 
     // Nobody removes a shared goal alone (gamification doc). The first request asks the partner; the
     // partner's own request confirms it. A proposal nobody joined yet can be withdrawn or declined at once.
+    // A finished goal stays for good, as it is (Lev, 2026-11-29): it is part of the couple's story.
     private static async Task<IResult> Remove(Guid id, HttpContext http, AiluDb db, TimeProvider clock, CancellationToken ct)
     {
         var scope = await CurrentUser.CoupleAsync(http.User, db, ct);
         if (scope is null) return Errors.NoCouple();
         var goal = await Live(db, scope).SingleOrDefaultAsync(x => x.Id == id, ct);
         if (goal is null) return NotFound();
+        if (goal.CompletedAt is not null) return GoalDone();
 
         var now = clock.GetUtcNow();
         if (goal.JoinedAt is not null && (goal.RemovalRequestedById is null || goal.RemovalRequestedById == scope.UserId))
@@ -194,6 +198,7 @@ public static class GoalEndpoints
         if (scope is null) return Errors.NoCouple();
         var goal = await Live(db, scope).SingleOrDefaultAsync(x => x.Id == id, ct);
         if (goal is null) return NotFound();
+        if (goal.CompletedAt is not null) return GoalDone();
         if (StepTitle(body) is not { } title) return InvalidStep();
         if (goal.Steps.Count >= MaxSteps) return Errors.Conflict("too_many_steps", $"В цели до {MaxSteps} этапов.");
 
@@ -202,7 +207,6 @@ public static class GoalEndpoints
             Id = Guid.NewGuid(), GoalId = goal.Id, CoupleId = goal.CoupleId, Title = title, CreatedAt = clock.GetUtcNow(),
             Position = goal.Steps.Count == 0 ? 0 : goal.Steps.Max(s => s.Position) + 1
         }); // fix-up adds it to goal.Steps too
-        goal.CompletedAt = null;
         await db.SaveChangesAsync(ct);
         return Results.Ok(ToDto(goal, scope));
     }
@@ -216,6 +220,7 @@ public static class GoalEndpoints
         if (scope is null) return Errors.NoCouple();
         var goal = await Live(db, scope).SingleOrDefaultAsync(x => x.Id == id, ct);
         if (goal is null) return NotFound();
+        if (goal.CompletedAt is not null) return GoalDone();
 
         var ids = body.StepIds ?? [];
         var byId = goal.Steps.ToDictionary(s => s.Id);
@@ -311,9 +316,13 @@ public static class GoalEndpoints
         return Results.Ok(ToDto(goal, scope));
     }
 
+    // A finished goal can't be removed, so a pending request to remove it ends here.
     private static void CompleteIfDone(Goal goal, DateTimeOffset now)
     {
-        if (goal.Steps.Count > 0 && goal.Steps.All(s => s.ClosedAt is not null)) goal.CompletedAt ??= now;
+        if (goal.Steps.Count == 0 || goal.Steps.Any(s => s.ClosedAt is null)) return;
+        goal.CompletedAt ??= now;
+        goal.RemovalRequestedById = null;
+        goal.RemovalRequestedAt = null;
     }
 
     public static int Progress(Goal goal) =>
@@ -378,6 +387,9 @@ public static class GoalEndpoints
     }
 
     private static IResult NotFound() => Errors.NotFound("goal_not_found", "Этой цели больше нет.");
+    // A finished goal is kept as it is (Lev, 2026-11-29): no new steps, no new order, no removal.
+    private static IResult GoalDone() =>
+        Errors.Conflict("goal_done", "Достигнутая цель остаётся в вашей истории как есть: её этапы и её саму уже не изменить.");
     private static IResult InvalidStep() => Errors.Validation("title", "Этап от 1 до 120 символов.");
     private static IResult StepClosed() => Errors.Conflict("step_closed", "Этот этап вы уже закрыли вдвоём, его не изменить.");
 }

@@ -22,9 +22,18 @@ public sealed class User
     // Mood is processed on explicit consent only (privacy doc). Null means not given or withdrawn.
     public DateTimeOffset? MoodConsentAt { get; set; }
 
+    // Asked once after the name (first sign-in). Null until answered. The birth date confirms the 16+ age
+    // limit and times greetings; gender picks the wording of pushes and who sees the proposal button;
+    // Married hides the proposal button. The partner never gets the year of birth.
+    public DateOnly? BirthDate { get; set; }
+    public Gender? Gender { get; set; }
+    public bool? Married { get; set; }
+
     // Set when the person deletes their account. The row is then only an anonymous id: no phone, no name.
     public DateTimeOffset? DeletedAt { get; set; }
 }
+
+public enum Gender { Male, Female }
 
 public sealed class PhoneCode
 {
@@ -89,6 +98,9 @@ public sealed class Couple
     // an atomic UPDATE in the same transaction as the photo row, never recounted from storage.
     public int PhotoCount { get; set; }
     public long StorageBytes { get; set; }
+
+    // When the partner said "yes" to a proposal made in the app. From then on no new proposal can be made.
+    public DateTimeOffset? EngagedAt { get; set; }
 
     // The ready-made couple store reviewers sign in to (Auth:ReviewPhone). Its partner plays along.
     public bool IsDemo { get; set; }
@@ -231,7 +243,20 @@ public sealed class Device
     public DateTimeOffset LastSeenAt { get; set; }
 }
 
-public enum PushKind { MorningTask, EveningAnswer, GoalReminder }
+public enum PushKind { MorningTask, EveningAnswer, GoalReminder, Occasion, Proposal, ProposalAnswer }
+
+// A marriage proposal made in the app: he writes a few words, she gets a push and answers on her Today
+// screen. At most one waits for an answer per couple. A "not yet" answer lets him try again after a week.
+public sealed class Proposal
+{
+    public Guid Id { get; set; }
+    public Guid CoupleId { get; set; }
+    public Guid FromUserId { get; set; }
+    public required string Message { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
+    public DateTimeOffset? AnsweredAt { get; set; }
+    public bool? Accepted { get; set; }
+}
 
 // One row per push actually sent. The unique (UserId, Date, Kind) key is what keeps each person to
 // at most one morning and one evening push a day, even across restarts or several API instances.
