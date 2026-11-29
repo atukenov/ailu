@@ -526,6 +526,14 @@ namespace Ailu.Api.Data.Migrations
                     b.Property<int>("NurEarned")
                         .HasColumnType("integer");
 
+                    b.Property<string>("PetKind")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<string>("PetName")
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)");
+
                     b.Property<int>("PhotoCount")
                         .HasColumnType("integer");
 
@@ -561,6 +569,9 @@ namespace Ailu.Api.Data.Migrations
                         .HasColumnType("date");
 
                     b.Property<DateOnly?>("StreakRestartedOn")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("StreakRestoredOn")
                         .HasColumnType("date");
 
                     b.Property<string>("TimeZone")
@@ -1824,6 +1835,75 @@ namespace Ailu.Api.Data.Migrations
                     b.ToTable("RefreshTokens");
                 });
 
+            modelBuilder.Entity("Ailu.Api.Data.StreakRestoreDay", b =>
+                {
+                    b.Property<Guid>("CoupleId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("Day")
+                        .HasColumnType("date");
+
+                    b.Property<Guid?>("PurchaseId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("UsedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("CoupleId", "Day");
+
+                    b.HasIndex("PurchaseId");
+
+                    b.ToTable("StreakRestoreDays");
+                });
+
+            modelBuilder.Entity("Ailu.Api.Data.StreakRestorePurchase", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CoupleId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PayerUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ProductId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<DateTimeOffset>("PurchasedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("Sandbox")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("StoreId")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTimeOffset?>("UsedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PayerUserId");
+
+                    b.HasIndex("CoupleId", "UsedAt");
+
+                    b.HasIndex("Provider", "StoreId")
+                        .IsUnique();
+
+                    b.ToTable("StreakRestorePurchases");
+                });
+
             modelBuilder.Entity("Ailu.Api.Data.Subscription", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2386,6 +2466,34 @@ namespace Ailu.Api.Data.Migrations
                     b.HasOne("Ailu.Api.Data.User", null)
                         .WithMany()
                         .HasForeignKey("FromUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Ailu.Api.Data.StreakRestoreDay", b =>
+                {
+                    b.HasOne("Ailu.Api.Data.Couple", null)
+                        .WithMany()
+                        .HasForeignKey("CoupleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Ailu.Api.Data.StreakRestorePurchase", null)
+                        .WithMany()
+                        .HasForeignKey("PurchaseId");
+                });
+
+            modelBuilder.Entity("Ailu.Api.Data.StreakRestorePurchase", b =>
+                {
+                    b.HasOne("Ailu.Api.Data.Couple", null)
+                        .WithMany()
+                        .HasForeignKey("CoupleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Ailu.Api.Data.User", null)
+                        .WithMany()
+                        .HasForeignKey("PayerUserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

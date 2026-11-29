@@ -33,6 +33,7 @@ import type {
   Problem,
   Redeemed,
   Storage,
+  PetKind,
   Streak,
   TimelinePage,
   Today,
@@ -151,6 +152,9 @@ export const api = {
   moreTask: () => request<DailyTask>('POST', '/v1/couple/tasks/more'),
   answer: (id: string, text: string) => request<DailyQuestion>('POST', `/v1/couple/questions/${id}/answer`, { text }),
   restoreStreak: () => request<Streak>('POST', '/v1/couple/streak/restore'),
+  claimRestoreApple: (transactionId: string) => request<Streak>('POST', '/v1/couple/streak/restores/apple', { transactionId }),
+  claimRestoreGoogle: (purchaseToken: string) => request<Streak>('POST', '/v1/couple/streak/restores/google', { purchaseToken }),
+  setPet: (kind: PetKind, name: string | null) => request<Streak>('PUT', '/v1/couple/pet', { kind, name }),
 
   memories: (cursor?: string | null) =>
     request<MemoryPage>('GET', `/v1/couple/memories${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`),

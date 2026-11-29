@@ -88,17 +88,29 @@ export type DailyQuestion = {
   revealedAt: string | null;
 };
 
-// Offered when a missed day broke the streak and the couple can pay нұр to bring it back.
+// Offered when missed days broke the streak. One restore brings back one missed day: three a month are
+// free, past those the couple buys restores in the store. `toBuy` is how many are still missing.
 export type StreakRestore = {
   days: number;
   missedDays: number;
-  cost: number;
-  restoresLeft: number;
-  restoresPerMonth: number;
-  canAfford: boolean;
+  freeLeft: number;
+  freePerMonth: number;
+  bought: number;
+  toBuy: number;
+  priceKzt: number;
+  appleProductId: string;
+  googleProductId: string;
 };
 
-export type Streak = { days: number; lastDay: string | null; restore: StreakRestore | null };
+export type PetKind = 'foal' | 'camel' | 'leopard';
+// happy: both did something today; waiting: alive, today not counted yet; sad: broken but restorable;
+// revived: restored today; asleep: no streak to grow on.
+export type PetMood = 'happy' | 'waiting' | 'sad' | 'revived' | 'asleep';
+
+// The couple's pet, grown by the streak. Stage 0..4: newborn, baby, young, grown, legend.
+export type Pet = { kind: PetKind; name: string | null; stage: number; mood: PetMood; days: number; nextStageAt: number | null };
+
+export type Streak = { days: number; lastDay: string | null; restore: StreakRestore | null; pet: Pet | null };
 
 // `task` is the task of the day; `moreTasks` are the ones a paid couple asked for after it, and
 // `tasksPerDay` is how many the plan allows, the task of the day included.

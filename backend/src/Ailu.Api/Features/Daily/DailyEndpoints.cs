@@ -32,6 +32,11 @@ public sealed record QuestionDto(Guid Id, DateOnly Date, string Text, string? My
 public sealed record TodayDto(DateOnly Date, TaskDto Task, IReadOnlyList<TaskDto> MoreTasks, int TasksPerDay,
     QuestionDto Question, StreakDto Streak, PhaseDto Phase);
 public sealed record AnswerRequest(string Text);
+public sealed record RestoreAppleClaim(string? TransactionId);
+public sealed record RestoreGoogleClaim(string? PurchaseToken);
+
+// Kind is foal, camel or leopard. Name is optional: "" or null leaves the pet unnamed.
+public sealed record PetRequest(string? Kind, string? Name);
 
 public static class DailyEndpoints
 {
@@ -44,6 +49,11 @@ public static class DailyEndpoints
         g.MapPost("/tasks/{id:guid}/complete", CompleteTask);
         g.MapPost("/questions/{id:guid}/answer", Answer);
         g.MapPost("/streak/restore", RestoreStreak);
+        g.MapPost("/streak/restores/apple", (RestoreAppleClaim body, HttpContext http, AiluDb db, StreakService streaks, CancellationToken ct) =>
+            ClaimRestore(StoreProvider.Apple, body.TransactionId, "transactionId", http, db, streaks, ct));
+        g.MapPost("/streak/restores/google", (RestoreGoogleClaim body, HttpContext http, AiluDb db, StreakService streaks, CancellationToken ct) =>
+            ClaimRestore(StoreProvider.Google, body.PurchaseToken, "purchaseToken", http, db, streaks, ct));
+        g.MapPut("/pet", SetPet);
     }
 
     private static async Task<IResult> Today(HttpContext http, AiluDb db, DailyContentService content, StreakService streaks,
@@ -116,6 +126,33 @@ public static class DailyEndpoints
     {
         var scope = await CurrentUser.CoupleAsync(http.User, db, ct);
         return scope is null ? Errors.NoCouple() : await streaks.RestoreAsync(scope.Couple, ct);
+    }
+
+    // A restore bought in the store, past the three free ones a month. The answer is the streak: restored
+    // already when the couple now has enough restores.
+    private static async Task<IResult> ClaimRestore(StoreProvider provider, string? storeId, string field, HttpContext http, AiluDb db,
+        StreakService streaks, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(storeId) || storeId.Length > 500) return Errors.Validation(field, "Нет данных о покупке.");
+        var scope = await CurrentUser.CoupleAsync(http.User, db, ct);
+        return scope is null ? Errors.NoCouple() : await streaks.ClaimAsync(scope, provider, storeId.Trim(), ct);
+    }
+
+    // Either partner picks the pet, and can change it or its name later: its size comes from the streak, so
+    // nothing is lost by switching.
+    private static async Task<IResult> SetPet(PetRequest body, HttpContext http, AiluDb db, StreakService streaks, TimeProvider clock,
+        CancellationToken ct)
+    {
+        if (Pet.ParseKind(body.Kind) is not PetKind kind) return Errors.Validation("petKind", "Выберите питомца.");
+        var name = body.Name?.Trim();
+        if (name is { Length: > Pet.NameMaxLength }) return Errors.Validation("petName", $"Имя питомца не длиннее {Pet.NameMaxLength} символов.");
+        var scope = await CurrentUser.CoupleAsync(http.User, db, ct);
+        if (scope is null) return Errors.NoCouple();
+
+        scope.Couple.PetKind = kind;
+        scope.Couple.PetName = string.IsNullOrEmpty(name) ? null : name;
+        await db.SaveChangesAsync(ct);
+        return Results.Ok(await streaks.DtoAsync(scope.Couple, CoupleCalendar.Today(scope.Couple, clock), ct));
     }
 
     private static async Task<IResult> AcceptTask(Guid id, HttpContext http, AiluDb db, ActivityService activity,

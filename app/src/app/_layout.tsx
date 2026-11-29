@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 
 import { api } from '@/api/client';
 import { profileDone } from '@/api/types';
+import { FloatingPet } from '@/components/floating-pet';
 import { Colors } from '@/constants/theme';
 import { usePurchaseSync } from '@/purchases';
 import { SessionProvider, useSession } from '@/session';
@@ -73,6 +74,7 @@ function Routes() {
           <Stack.Screen name="goals/new" />
           <Stack.Screen name="goals/[id]" />
           <Stack.Screen name="love-quiz" />
+          <Stack.Screen name="pet" />
           <Stack.Screen name="ai-picks" />
           <Stack.Screen name="timeline" />
           <Stack.Screen name="year-story" />
@@ -88,6 +90,8 @@ function Routes() {
       </Stack>
       {signedIn && known && paired && <PurchaseSync />}
       {signedIn && known && paired && <WidgetSync />}
+      {/* The pet floats above every screen, like the streak pets in TikTok. */}
+      {signedIn && known && paired && <FloatingPet />}
     </>
   );
 }

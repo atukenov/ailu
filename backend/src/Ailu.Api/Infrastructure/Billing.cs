@@ -97,6 +97,13 @@ public sealed class BillingOptions
         Id = "year_story", PriceKzt = 1990, AppleProductId = "kz.ailu.story.year", GoogleProductId = "year_story"
     };
 
+    // One streak restore past the three free ones a month, a consumable bought as often as needed. A placeholder
+    // price like the others: Lev has not set one.
+    public OneTimeProduct StreakRestore { get; set; } = new()
+    {
+        Id = "streak_restore", PriceKzt = 490, AppleProductId = "kz.ailu.streak.restore", GoogleProductId = "streak_restore"
+    };
+
     // Lets the team make promo and gift codes and mark photo book orders paid (/v1/admin/..., header
     // X-Admin-Key). Empty: nobody can.
     public string AdminKey { get; set; } = "";

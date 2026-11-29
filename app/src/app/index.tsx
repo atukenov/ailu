@@ -5,18 +5,20 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 
 import { api } from '@/api/client';
-import type { AiKind, Couple, DailyQuestion, DailyTask, Phase, Plan, StreakRestore, Today } from '@/api/types';
+import type { AiKind, Couple, DailyQuestion, DailyTask, Pet, PetKind, Phase, Plan, Streak, StreakRestore, Today } from '@/api/types';
 import { PlanTag } from '@/components/avatar';
 import { InsightCard } from '@/components/insight';
 import { MoodCard } from '@/components/mood';
 import { ProposalMoment, ProposeCard } from '@/components/proposal';
 import { Moon } from '@/components/moon';
 import { Pop, Pulse, Tap, tapFeedback } from '@/components/motion';
+import { PetFigure } from '@/components/pet';
 import { Button, Card, Centered, Chip, ErrorText, Field, ProgressBar, Screen, T } from '@/components/ui';
 import { Colors, Radius, Spacing, Tones, type Tone } from '@/constants/theme';
 import { useStrings } from '@/i18n';
 import { registerForPush } from '@/notifications';
 import { useSession } from '@/session';
+import { buyStreakRestore, restorePrice } from '@/purchases';
 import { openPaywall, upsells } from '@/upsells';
 import { usePullRefresh } from '@/refresh';
 
@@ -76,6 +78,7 @@ export default function TodayScreen() {
       {free && couple.data && today.data.streak.days >= 7 && (
         <StreakUpsell coupleId={couple.data.id} days={today.data.streak.days} />
       )}
+      <PetCard pet={today.data.streak.pet} />
       {today.data.streak.restore && <RestoreCard restore={today.data.streak.restore} streak={today.data.streak.days} />}
       {[today.data.task, ...today.data.moreTasks].map((task, i, tasks) => (
         <TaskCard
@@ -231,23 +234,70 @@ function PhaseCard({ phase, streak }: { phase: Phase; streak: number }) {
   );
 }
 
-// The reset is worded without blame (gamification design): the days stay in the couple's history.
+const PET_KINDS: PetKind[] = ['foal', 'camel', 'leopard'];
+
+// Until the couple has a pet, Today invites them to pick one. After that the pet lives on top of every
+// screen (components/floating-pet.tsx), not in a card.
+function PetCard({ pet }: { pet: Pet | null }) {
+  const s = useStrings();
+  if (pet) return null;
+  return (
+    <Card tone="mint">
+      <T variant="label">{s.pet}</T>
+      <T variant="heading">{s.petChoose}</T>
+      <T variant="secondary">{s.petChooseBody}</T>
+      <View style={styles.petChoices}>
+        {PET_KINDS.map((k) => (
+          <View key={k} style={styles.petChoice}>
+            <PetFigure kind={k} stage={1} mood="happy" size={76} />
+            <T variant="small">{s.petKinds[k]}</T>
+          </View>
+        ))}
+      </View>
+      <Button title={s.petChoose} onPress={() => router.push('/pet')} />
+    </Card>
+  );
+}
+
+// The reset is worded without blame (gamification design): the days stay in the couple's history. One
+// restore brings back one missed day; three a month are free, and the rest are bought one at a time.
 function RestoreCard({ restore, streak }: { restore: StreakRestore; streak: number }) {
   const s = useStrings();
+  const queryClient = useQueryClient();
   const mutation = useTodayUpdate(api.restoreStreak, (t, streak) => ({ ...t, streak }));
-  const noneLeft = restore.restoresLeft < restore.missedDays;
+  const price = useQuery({
+    queryKey: ['restore-price', restore.appleProductId],
+    queryFn: () => restorePrice(restore),
+    enabled: restore.toBuy > 0,
+    staleTime: Infinity,
+  });
+  const buy = useMutation({
+    mutationFn: () => buyStreakRestore(restore),
+    onSuccess: (after: Streak | null) => {
+      if (!after) return;
+      queryClient.setQueryData<Today>(['today'], (old) => (old ? { ...old, streak: after } : old));
+      void queryClient.invalidateQueries({ queryKey: ['today'] });
+    },
+  });
   return (
     <Card tone="coral">
       <T variant="heading">{streak > 0 ? s.streakRestarted(restore.days) : s.streakLapsed}</T>
-      <T variant="secondary">{s.restoreOffer(restore.days, restore.cost)}</T>
-      <T variant="small">{s.restoresLeft(restore.restoresLeft, restore.restoresPerMonth)}</T>
-      <ErrorText error={mutation.error} />
-      {noneLeft ? (
-        <Status text={s.restoreNoneLeft} />
-      ) : !restore.canAfford ? (
-        <Status text={s.restoreNotEnoughNur(restore.cost)} />
-      ) : (
+      <T variant="secondary">{s.restoreOffer(restore.days)}</T>
+      <T variant="small">{s.restoreNeeds(restore.missedDays)}</T>
+      <T variant="small">{s.restoresFree(restore.freeLeft, restore.freePerMonth)}</T>
+      {restore.bought > 0 && <T variant="small">{s.restoresBought(restore.bought)}</T>}
+      <ErrorText error={mutation.error ?? buy.error} />
+      {restore.toBuy === 0 ? (
         <Button title={s.restoreStreak} onPress={() => mutation.mutate()} loading={mutation.isPending} />
+      ) : (
+        <>
+          <Status text={s.restoreToBuy(restore.toBuy)} />
+          <Button
+            title={s.restoreBuy(price.data ?? `${s.number(restore.priceKzt)}\u00A0₸`)}
+            onPress={() => buy.mutate()}
+            loading={buy.isPending}
+          />
+        </>
       )}
     </Card>
   );
@@ -578,6 +628,8 @@ const styles = StyleSheet.create({
   streakOn: { backgroundColor: Tones.coral.wash[0], borderWidth: 1, borderColor: Tones.coral.border },
   streakOff: { backgroundColor: Colors.surface },
   streakText: { flex: 1, fontWeight: '600' },
+  petChoices: { flexDirection: 'row', justifyContent: 'space-around' },
+  petChoice: { alignItems: 'center', gap: Spacing.one },
   flame: { fontSize: 16, lineHeight: 20 },
   metaPill: {
     alignSelf: 'flex-start',
