@@ -55,7 +55,7 @@ dotnet ef migrations add <Name> -p src/Ailu.Api -o Data/Migrations
   limit. A couple keeps up to 50 photos on Free, 150 on Plus and 500 on Premium (`Domain/Plans.cs`); byte quotas
   of 250 MB, 750 MB and 2.5 GB back the count up.
 - **Goals: Free 3, Plus 10, Premium without a limit.** The limit counts every goal the couple keeps, finished ones
-  too, because a finished goal can't be removed (`409 goal_done`). A couple over the limit after a downgrade keeps
+  too, because a finished goal stays as it is: no removal, no new steps, no reordering (`409 goal_done`). A couple over the limit after a downgrade keeps
   and works on every goal but can't add one (`409 goal_limit`).
 - **Only the author changes or deletes a memory**; both partners see it. Deleting frees the quota at once and the
   files go 30 days later.

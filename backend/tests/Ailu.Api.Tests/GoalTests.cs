@@ -133,9 +133,6 @@ public class GoalTests
         Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
         Assert.Contains("goal_limit", await refused.Content.ReadAsStringAsync());
 
-        // A new step reopens a finished goal.
-        var reopened = await Ok(await a.PostAsJsonAsync($"/v1/couple/goals/{first.Id}/steps", new { title = "Страховка" }));
-        Assert.Equal((GoalState.Active, 50), (reopened.State, reopened.Progress));
     }
 
     [Fact]
@@ -198,6 +195,30 @@ public class GoalTests
             Assert.Contains("goal_done", await refused.Content.ReadAsStringAsync());
         }
         Assert.Equal(GoalState.Done, (await a.GetFromJsonAsync<GoalDto>(url))!.State);
+    }
+
+    [Fact]
+    public async Task A_finished_goal_takes_no_new_steps_and_keeps_its_order()
+    {
+        await using var api = await ApiFactory.StartAsync();
+        var (a, b) = await api.PairAsync();
+        var goal = await Shared(a, b, "Свадьба", "Кольца", "Зал");
+        for (var i = 0; i < 2; i++)
+        {
+            await Ok(await Mark(a, goal, i));
+            await Ok(await Mark(b, goal, i));
+        }
+        var url = $"/v1/couple/goals/{goal.Id}";
+
+        var added = await a.PostAsJsonAsync($"{url}/steps", new { title = "Фотограф" });
+        Assert.Equal(HttpStatusCode.Conflict, added.StatusCode);
+        Assert.Contains("goal_done", await added.Content.ReadAsStringAsync());
+        var reordered = await b.PutAsJsonAsync($"{url}/steps/order",
+            new { stepIds = new[] { goal.Steps[1].Id, goal.Steps[0].Id } });
+        Assert.Equal(HttpStatusCode.Conflict, reordered.StatusCode);
+
+        var after = (await a.GetFromJsonAsync<GoalDto>(url))!;
+        Assert.Equal((GoalState.Done, 2, "Кольца"), (after.State, after.StepsTotal, after.Steps[0].Title));
     }
 
     [Fact]

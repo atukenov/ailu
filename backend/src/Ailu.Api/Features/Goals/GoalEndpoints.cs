@@ -154,15 +154,14 @@ public static class GoalEndpoints
 
     // Nobody removes a shared goal alone (gamification doc). The first request asks the partner; the
     // partner's own request confirms it. A proposal nobody joined yet can be withdrawn or declined at once.
-    // A finished goal stays for good (Lev, 2026-11-29): it is part of the couple's story.
+    // A finished goal stays for good, as it is (Lev, 2026-11-29): it is part of the couple's story.
     private static async Task<IResult> Remove(Guid id, HttpContext http, AiluDb db, TimeProvider clock, CancellationToken ct)
     {
         var scope = await CurrentUser.CoupleAsync(http.User, db, ct);
         if (scope is null) return Errors.NoCouple();
         var goal = await Live(db, scope).SingleOrDefaultAsync(x => x.Id == id, ct);
         if (goal is null) return NotFound();
-        if (goal.CompletedAt is not null)
-            return Errors.Conflict("goal_done", "Достигнутая цель остаётся в вашей истории, её не удалить.");
+        if (goal.CompletedAt is not null) return GoalDone();
 
         var now = clock.GetUtcNow();
         if (goal.JoinedAt is not null && (goal.RemovalRequestedById is null || goal.RemovalRequestedById == scope.UserId))
@@ -199,6 +198,7 @@ public static class GoalEndpoints
         if (scope is null) return Errors.NoCouple();
         var goal = await Live(db, scope).SingleOrDefaultAsync(x => x.Id == id, ct);
         if (goal is null) return NotFound();
+        if (goal.CompletedAt is not null) return GoalDone();
         if (StepTitle(body) is not { } title) return InvalidStep();
         if (goal.Steps.Count >= MaxSteps) return Errors.Conflict("too_many_steps", $"В цели до {MaxSteps} этапов.");
 
@@ -207,7 +207,6 @@ public static class GoalEndpoints
             Id = Guid.NewGuid(), GoalId = goal.Id, CoupleId = goal.CoupleId, Title = title, CreatedAt = clock.GetUtcNow(),
             Position = goal.Steps.Count == 0 ? 0 : goal.Steps.Max(s => s.Position) + 1
         }); // fix-up adds it to goal.Steps too
-        goal.CompletedAt = null;
         await db.SaveChangesAsync(ct);
         return Results.Ok(ToDto(goal, scope));
     }
@@ -221,6 +220,7 @@ public static class GoalEndpoints
         if (scope is null) return Errors.NoCouple();
         var goal = await Live(db, scope).SingleOrDefaultAsync(x => x.Id == id, ct);
         if (goal is null) return NotFound();
+        if (goal.CompletedAt is not null) return GoalDone();
 
         var ids = body.StepIds ?? [];
         var byId = goal.Steps.ToDictionary(s => s.Id);
@@ -387,6 +387,9 @@ public static class GoalEndpoints
     }
 
     private static IResult NotFound() => Errors.NotFound("goal_not_found", "Этой цели больше нет.");
+    // A finished goal is kept as it is (Lev, 2026-11-29): no new steps, no new order, no removal.
+    private static IResult GoalDone() =>
+        Errors.Conflict("goal_done", "Достигнутая цель остаётся в вашей истории как есть: её этапы и её саму уже не изменить.");
     private static IResult InvalidStep() => Errors.Validation("title", "Этап от 1 до 120 символов.");
     private static IResult StepClosed() => Errors.Conflict("step_closed", "Этот этап вы уже закрыли вдвоём, его не изменить.");
 }

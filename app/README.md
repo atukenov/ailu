@@ -46,7 +46,7 @@ is created first, so a failed upload can be retried from its page. A finished ta
 Shared goals (`src/app/goals/`) have a title, a category, an optional month to aim for, a weekly reminder and
 up to 20 steps. One partner proposes a goal and the other joins; then either marks a step done and the other
 confirms, which earns the couple +100 нұр. Progress is the share of closed steps, counted by the server.
-Removing a shared goal needs both, and a finished goal can't be removed at all. Free couples keep 3 goals and
+Removing a shared goal needs both. A finished goal stays as it is: it can't be removed, and its steps can't be added to or reordered. Free couples keep 3 goals and
 Plus 10, finished ones included; at the limit the list shows a soft card for the next plan instead of the "+"
 button. Premium has no limit.
 
