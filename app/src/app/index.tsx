@@ -13,6 +13,7 @@ import { ProposalMoment, ProposeCard } from '@/components/proposal';
 import { Moon } from '@/components/moon';
 import { Pop, Pulse, Tap, tapFeedback } from '@/components/motion';
 import { PetFigure } from '@/components/pet';
+import { QuickActions } from '@/components/quick-actions';
 import { Button, Card, Centered, Chip, ErrorText, Field, ProgressBar, Screen, T } from '@/components/ui';
 import { Colors, Radius, Spacing, Tones, type Tone } from '@/constants/theme';
 import { useStrings } from '@/i18n';
@@ -56,51 +57,55 @@ export default function TodayScreen() {
   // Soft upsells only reach free couples; until the plan is known, show none.
   const free = storage.data?.plan === 'free';
   return (
-    <Screen
-      refreshControl={
-        <RefreshControl
-          refreshing={refreshing}
-          onRefresh={() =>
-            refresh(
-              Promise.all([
-                today.refetch(),
-                queryClient.invalidateQueries({ queryKey: ['mood'] }),
-                queryClient.invalidateQueries({ queryKey: ['proposal'] }),
-                queryClient.invalidateQueries({ queryKey: ['pings'] }),
-                queryClient.invalidateQueries({ queryKey: ['countdowns'] }),
-              ]),
-            )
-          }
-          tintColor={Colors.accent}
-        />
-      }>
-      <Header me={user?.name ?? s.someone} partner={partnerName} couple={couple.data ?? null} plan={storage.data?.plan} />
-      <ProposalMoment partnerName={partnerName} myGender={user?.gender} pollMs={POLL_MS} />
-      <QuickNav />
-      <PhaseCard phase={today.data.phase} streak={today.data.streak.days} />
-      {free && couple.data && today.data.streak.days >= 7 && (
-        <StreakUpsell coupleId={couple.data.id} days={today.data.streak.days} />
-      )}
-      <PetCard pet={today.data.streak.pet} />
-      {today.data.streak.restore && <RestoreCard restore={today.data.streak.restore} streak={today.data.streak.days} />}
-      {[today.data.task, ...today.data.moreTasks].map((task, i, tasks) => (
-        <TaskCard
-          key={task.id}
-          task={task}
-          index={i}
-          last={i === tasks.length - 1}
-          tasksPerDay={today.data.tasksPerDay}
-          free={free}
-        />
-      ))}
-      <QuestionCard question={today.data.question} partnerName={partnerName} />
-      <InsightCard date={today.data.date} />
-      {storage.data && <PicksCard premium={storage.data.plan === 'premium'} />}
-      <MoodCard partnerName={partnerName} pollMs={POLL_MS} />
-      <ProposeCard pollMs={POLL_MS} />
-      <LoveQuizNudge partnerName={partnerName} />
-      <YearStoryNudge />
-    </Screen>
+    <View style={styles.flex}>
+      <Screen
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() =>
+              refresh(
+                Promise.all([
+                  today.refetch(),
+                  queryClient.invalidateQueries({ queryKey: ['mood'] }),
+                  queryClient.invalidateQueries({ queryKey: ['proposal'] }),
+                  queryClient.invalidateQueries({ queryKey: ['pings'] }),
+                  queryClient.invalidateQueries({ queryKey: ['countdowns'] }),
+                ]),
+              )
+            }
+            tintColor={Colors.accent}
+          />
+        }>
+        <Header me={user?.name ?? s.someone} partner={partnerName} couple={couple.data ?? null} plan={storage.data?.plan} />
+        <ProposalMoment partnerName={partnerName} myGender={user?.gender} pollMs={POLL_MS} />
+        <QuickNav />
+        <PhaseCard phase={today.data.phase} streak={today.data.streak.days} />
+        {free && couple.data && today.data.streak.days >= 7 && (
+          <StreakUpsell coupleId={couple.data.id} days={today.data.streak.days} />
+        )}
+        <PetCard pet={today.data.streak.pet} />
+        {today.data.streak.restore && <RestoreCard restore={today.data.streak.restore} streak={today.data.streak.days} />}
+        {[today.data.task, ...today.data.moreTasks].map((task, i, tasks) => (
+          <TaskCard
+            key={task.id}
+            task={task}
+            index={i}
+            last={i === tasks.length - 1}
+            tasksPerDay={today.data.tasksPerDay}
+            free={free}
+          />
+        ))}
+        <QuestionCard question={today.data.question} partnerName={partnerName} />
+        <InsightCard date={today.data.date} />
+        {storage.data && <PicksCard premium={storage.data.plan === 'premium'} />}
+        <MoodCard partnerName={partnerName} pollMs={POLL_MS} />
+        <ProposeCard pollMs={POLL_MS} />
+        <LoveQuizNudge partnerName={partnerName} />
+        <YearStoryNudge />
+      </Screen>
+      {/* Over the scroll, in the bottom right: hold and slide to an action. */}
+      <QuickActions />
+    </View>
   );
 }
 
@@ -621,6 +626,7 @@ function Status({ text, done }: { text: string; done?: boolean }) {
 }
 
 const styles = StyleSheet.create({
+  flex: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.three },
   headerText: { flex: 1, gap: Spacing.one },
   names: { fontSize: 30, lineHeight: 38 },

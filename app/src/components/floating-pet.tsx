@@ -47,12 +47,13 @@ export function FloatingPet() {
   const clampX = (v: number) => Math.min(Math.max(0, v), maxX);
   const clampY = (v: number) => Math.min(Math.max(minY, v), maxY);
 
-  // Bottom right at first; after that, wherever it was last dropped.
+  // Bottom left at first (the bottom right of Today holds the quick-actions button); after that,
+  // wherever it was last dropped.
   useEffect(() => {
     let live = true;
     void deviceStore.read(POS_KEY).then((saved) => {
       if (!live) return;
-      let px = maxX - Spacing.three;
+      let px = Spacing.three;
       let py = maxY - Spacing.six;
       try {
         if (saved) {
