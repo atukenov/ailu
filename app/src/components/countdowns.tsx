@@ -1,12 +1,10 @@
-import { useQuery } from '@tanstack/react-query';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { api } from '@/api/client';
 import type { Countdown, CountdownKind } from '@/api/types';
 import { Pop, Pulse, Tap, tapFeedback } from '@/components/motion';
-import { Button, Card, Field, T } from '@/components/ui';
+import { Field } from '@/components/ui';
 import { Colors, Radius, Spacing, Tones, type Tone } from '@/constants/theme';
 import { useStrings } from '@/i18n';
 
@@ -21,9 +19,6 @@ export const COUNTDOWN_LOOK: Record<CountdownKind, { tone: Tone; icon: string }>
   meeting: { tone: 'coral', icon: '🤗' },
   other: { tone: 'lavender', icon: '✨' },
 };
-
-// How many countdowns Today shows; the rest are one tap away.
-const ON_TODAY = 3;
 
 // "2027-06-12" from what the person typed, or null when it isn't a real calendar day.
 export function dateOf(day: string, month: string, year: string): string | null {
@@ -120,49 +115,11 @@ export function CountdownRow({ countdown, index = 0 }: { countdown: Countdown; i
   );
 }
 
-// On Today: the nearest countdowns, or an invitation to add the first one.
-export function CountdownsCard({ pollMs }: { pollMs: number }) {
-  const s = useStrings();
-  const list = useQuery({ queryKey: ['countdowns'], queryFn: api.countdowns, refetchInterval: pollMs });
-  if (!list.data) return null;
-  const items = list.data.items;
-
-  if (items.length === 0)
-    return (
-      <Card tone="sky">
-        <T variant="label">{s.countdownsKicker}</T>
-        <T variant="heading">{s.countdownsEmptyTitle}</T>
-        <T variant="secondary">{s.countdownsEmptyHint}</T>
-        <Button title={s.addCountdown} variant="ghost" onPress={() => router.push('/countdowns/edit')} />
-      </Card>
-    );
-
-  const tone = items[0].daysLeft === 0 ? COUNTDOWN_LOOK[items[0].kind].tone : 'sky';
-  return (
-    <Card tone={tone}>
-      <View style={styles.cardHead}>
-        <T variant="label" style={styles.flex}>
-          {s.countdownsKicker}
-        </T>
-        <Tap accessibilityRole="link" hitSlop={8} onPress={() => router.push('/countdowns')}>
-          <Text style={[styles.all, { color: Tones[tone].color }]}>{s.countdownsAll} ›</Text>
-        </Tap>
-      </View>
-      {items.slice(0, ON_TODAY).map((c, i) => (
-        <CountdownRow key={c.id} countdown={c} index={i} />
-      ))}
-    </Card>
-  );
-}
-
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
   dateRow: { flexDirection: 'row', gap: Spacing.two },
   dateTop: { marginTop: Spacing.two },
   short: { flex: 1 },
   long: { flex: 1.6 },
-  cardHead: { flexDirection: 'row', alignItems: 'center' },
-  all: { fontSize: 14, fontWeight: '700' },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

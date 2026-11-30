@@ -445,6 +445,9 @@ export const kk: Strings = {
   goalLimitCta: (plan: string) => (plan === 'Premium' ? 'Premium-ды ашу' : 'Plus-ты ашу'),
 
   navLists: 'Тізімдер',
+  navCountdowns: 'Санақ',
+  navCountdownDays: (n: number) => `${n} күн`,
+  navPing: 'Сені ойлаймын',
   lists: 'Біздің тізімдер',
   listsHint: 'Кешке арналған фильмдер, баратын жерлер және армандаған сыйлықтар. Екеуіңіз жазып, бірге белгілеңіз.',
   newList: 'Жаңа тізім',
@@ -785,6 +788,8 @@ export const kk: Strings = {
     `${name} аздап ойланғысы келеді. Бұл қалыпты жағдай: маңызды шешімдер асықтырмайды. Қайта сұрауға ${date} бастап болады.`,
 
   pingThinking: 'Сені ойлаймын',
+  pingScreen: 'Белгі жіберу',
+  pingMorningNote: '«Ояту» таңертең, 5-тен 12-ге дейін шығады.',
   pingWakeUp: 'Ояту',
   pingWakeUpDone: 'Оятылды',
   pingIn: (minutes: number) => `${minutes} мин кейін`,

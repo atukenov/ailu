@@ -79,6 +79,7 @@ function Routes() {
           <Stack.Screen name="lists/index" />
           <Stack.Screen name="lists/new" />
           <Stack.Screen name="lists/[id]" />
+          <Stack.Screen name="ping" options={{ presentation: 'modal' }} />
           <Stack.Screen name="love-quiz" />
           <Stack.Screen name="pet" />
           <Stack.Screen name="ai-picks" />

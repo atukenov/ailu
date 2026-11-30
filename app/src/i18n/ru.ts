@@ -451,6 +451,9 @@ export const ru = {
   goalLimitCta: (plan: string) => `Открыть ${plan}`,
 
   navLists: 'Списки',
+  navCountdowns: 'Отсчёт',
+  navCountdownDays: (n: number) => `${n} дн.`,
+  navPing: 'Думаю о тебе',
   lists: 'Наши списки',
   listsHint: 'Фильмы на вечер, места, куда сходить, и подарки, о которых вы мечтаете. Пишите оба, отмечайте вместе.',
   newList: 'Новый список',
@@ -807,6 +810,8 @@ export const ru = {
 
   // "Thinking of you" and the morning "wake up": one tap, a push and a small animation for the partner.
   pingThinking: 'Думаю о тебе',
+  pingScreen: 'Касание',
+  pingMorningNote: '«Разбудить» появляется по утрам, с 5 до 12.',
   pingWakeUp: 'Разбудить',
   pingWakeUpDone: 'Разбудили',
   pingIn: (minutes: number) => `Через ${minutes} мин`,
