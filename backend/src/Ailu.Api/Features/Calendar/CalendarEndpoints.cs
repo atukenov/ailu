@@ -1,0 +1,194 @@
+using Ailu.Api.Data;
+using Ailu.Api.Domain;
+using Ailu.Api.Infrastructure;
+using Ailu.Api.Services;
+using Microsoft.EntityFrameworkCore;
+
+namespace Ailu.Api.Features.Calendar;
+
+// Who is "me", "partner" or "both", seen from the caller. Kind is work, friends, family, sport, trip,
+// study, date or other. Time is HH:mm or null for the whole day; EndDate defaults to Date. On PATCH a
+// missing field keeps its value, and "allDay": true clears the time.
+public sealed record CalendarPlanRequest(string? Title, string? Kind, string? Who, DateOnly? Date, DateOnly? EndDate,
+    TimeOnly? Time, bool? AllDay);
+
+public sealed record CalendarPlanDto(Guid Id, string Title, string Kind, string Who, DateOnly Date, DateOnly EndDate,
+    string? Time, bool CreatedByMe, DateTimeOffset CreatedAt);
+
+// Plans and events overlapping [From, To], by date. Active counts the plans the limit counts (those
+// whose last day is today or later).
+public sealed record CalendarDto(DateOnly From, DateOnly To, DateOnly Today, IReadOnlyList<CalendarPlanDto> Plans,
+    IReadOnlyList<Domain.Calendar.Event> Events, string Plan, int? Limit, int Active, bool CanCreate);
+
+public static class CalendarEndpoints
+{
+    public static void Map(IEndpointRouteBuilder app)
+    {
+        var g = app.MapGroup("/v1/couple/calendar").WithTags("Calendar").RequireAuthorization();
+        g.MapGet("/", Get);
+        g.MapPost("/plans", Create);
+        g.MapPatch("/plans/{id:guid}", Update);
+        g.MapDelete("/plans/{id:guid}", Delete);
+    }
+
+    // Without from and to: the month of today. The app asks for the weeks around a month it shows.
+    private static async Task<IResult> Get(DateOnly? from, DateOnly? to, HttpContext http, AiluDb db, TimeProvider clock,
+        CancellationToken ct)
+    {
+        var scope = await CurrentUser.CoupleAsync(http.User, db, ct);
+        if (scope is null) return Errors.NoCouple();
+        var today = CoupleCalendar.Today(scope.Couple, clock);
+        var start = from ?? new DateOnly(today.Year, today.Month, 1);
+        var end = to ?? start.AddMonths(1).AddDays(-1);
+        if (end < start) return Errors.Validation("to", "Конец периода раньше начала.");
+        if (end.DayNumber - start.DayNumber >= Domain.Calendar.MaxRangeDays)
+            return Errors.Validation("to", $"Не больше {Domain.Calendar.MaxRangeDays} дней за раз.");
+
+        var plans = await db.CalendarPlans.AsNoTracking()
+            .Where(p => p.CoupleId == scope.Couple.Id && p.Date <= end && p.EndDate >= start)
+            .OrderBy(p => p.Date).ThenBy(p => p.Time).ThenBy(p => p.CreatedAt)
+            .ToListAsync(ct);
+        var countdowns = await db.Countdowns.AsNoTracking().Where(c => c.CoupleId == scope.Couple.Id).ToListAsync(ct);
+        var coupleStart = CoupleCalendar.DayOf(scope.Couple, scope.Couple.StartedAt);
+        var events = Domain.Calendar.Events(start, end, scope.Me.User?.BirthDate, scope.Partner?.User?.BirthDate, coupleStart, countdowns);
+
+        var (limit, active) = await UsageAsync(scope, db, today, ct);
+        return Results.Ok(new CalendarDto(start, end, today, plans.Select(p => ToDto(p, scope)).ToList(), events,
+            scope.Couple.Plan.ToString().ToLowerInvariant(), limit, active, limit is null || active < limit));
+    }
+
+    private static async Task<(int? Limit, int Active)> UsageAsync(CoupleScope scope, AiluDb db, DateOnly today, CancellationToken ct) =>
+        (Plans.CalendarPlanLimit(scope.Couple.Plan),
+            await db.CalendarPlans.CountAsync(p => p.CoupleId == scope.Couple.Id && p.EndDate >= today, ct));
+
+    public static CalendarPlanDto ToDto(CalendarPlan p, CoupleScope scope) =>
+        new(p.Id, p.Title, p.Kind.ToString().ToLowerInvariant(), WhoOf(p, scope.UserId), p.Date, p.EndDate,
+            p.Time?.ToString("HH:mm"), p.CreatedById == scope.UserId, p.CreatedAt);
+
+    private static string WhoOf(CalendarPlan p, Guid me) => p.OwnerId is null ? "both" : p.OwnerId == me ? "me" : "partner";
+
+    private static async Task<IResult> Create(CalendarPlanRequest body, HttpContext http, AiluDb db, PushOutbox outbox,
+        TimeProvider clock, CancellationToken ct)
+    {
+        var scope = await CurrentUser.CoupleAsync(http.User, db, ct);
+        if (scope is null) return Errors.NoCouple();
+        var today = CoupleCalendar.Today(scope.Couple, clock);
+        if (body.Date is null) return Errors.Validation("date", "Укажите день.");
+
+        var plan = new CalendarPlan
+        {
+            Id = Guid.NewGuid(), CoupleId = scope.Couple.Id, CreatedById = scope.UserId, Title = "",
+            Kind = CalendarPlanKind.Other, OwnerId = scope.UserId, CreatedAt = clock.GetUtcNow()
+        };
+        if (Apply(body, plan, scope, today, creating: true) is { } invalid) return invalid;
+
+        // The couple row is locked while counting, so two plans added at once can't both take the last slot.
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        if (await LimitReachedAsync(scope, db, today, ct) is { } full) return full;
+        db.CalendarPlans.Add(plan);
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+
+        if (scope.Partner?.User is { DeletedAt: null } partner)
+        {
+            var me = scope.Me.User!;
+            var who = plan.OwnerId is null ? "ours" : plan.OwnerId == partner.Id ? "yours" : "mine";
+            var (title, text) = Domain.Calendar.AddedPush(plan, me.Name, me.Gender, who, today, partner.Locale == Locales.Kazakh);
+            await outbox.SendOnceAsync(partner.Id, scope.Couple.Id, today, PushKind.CalendarPlan, title, text, ct);
+        }
+        return Results.Created($"/v1/couple/calendar/plans/{plan.Id}", ToDto(plan, scope));
+    }
+
+    private static async Task<IResult?> LimitReachedAsync(CoupleScope scope, AiluDb db, DateOnly today, CancellationToken ct)
+    {
+        await db.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM \"Couples\" WHERE \"Id\" = {scope.Couple.Id} FOR UPDATE", ct);
+        var (limit, active) = await UsageAsync(scope, db, today, ct);
+        if (limit is null || active < limit) return null;
+        return Errors.Conflict("calendar_limit", scope.Couple.Plan == CouplePlan.Plus
+            ? $"В Plus в календаре до {limit} предстоящих планов. В Premium без ограничений."
+            : $"В бесплатной версии в календаре до {limit} предстоящих планов. В Plus — до {Plans.PlusCalendarPlans}.");
+    }
+
+    // Shared: either partner can change or remove any plan.
+    private static async Task<IResult> Update(Guid id, CalendarPlanRequest body, HttpContext http, AiluDb db, TimeProvider clock,
+        CancellationToken ct)
+    {
+        var scope = await CurrentUser.CoupleAsync(http.User, db, ct);
+        if (scope is null) return Errors.NoCouple();
+        var plan = await db.CalendarPlans.SingleOrDefaultAsync(p => p.Id == id && p.CoupleId == scope.Couple.Id, ct);
+        if (plan is null) return NotFound();
+        var today = CoupleCalendar.Today(scope.Couple, clock);
+        var wasActive = plan.EndDate >= today;
+        if (Apply(body, plan, scope, today, creating: false) is { } invalid) return invalid;
+
+        // A past plan moved to a coming day takes a slot again.
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        if (!wasActive && plan.EndDate >= today && await LimitReachedAsync(scope, db, today, ct) is { } full) return full;
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+        return Results.Ok(ToDto(plan, scope));
+    }
+
+    private static async Task<IResult> Delete(Guid id, HttpContext http, AiluDb db, CancellationToken ct)
+    {
+        var scope = await CurrentUser.CoupleAsync(http.User, db, ct);
+        if (scope is null) return Errors.NoCouple();
+        var deleted = await db.CalendarPlans.Where(p => p.Id == id && p.CoupleId == scope.Couple.Id).ExecuteDeleteAsync(ct);
+        return deleted == 0 ? NotFound() : Results.NoContent();
+    }
+
+    private static IResult? Apply(CalendarPlanRequest body, CalendarPlan p, CoupleScope scope, DateOnly today, bool creating)
+    {
+        if (body.Title is not null)
+        {
+            var title = body.Title.Trim();
+            if (title.Length == 0) return Errors.Validation("title", "Назовите план.");
+            if (title.Length > Domain.Calendar.TitleMaxLength)
+                return Errors.Validation("title", $"Не больше {Domain.Calendar.TitleMaxLength} символов.");
+            p.Title = title;
+        }
+        else if (p.Title.Length == 0) return Errors.Validation("title", "Назовите план.");
+
+        if (body.Kind is not null)
+        {
+            if (!Enum.TryParse<CalendarPlanKind>(body.Kind, ignoreCase: true, out var kind) || !Enum.IsDefined(kind) ||
+                int.TryParse(body.Kind, out _))
+                return Errors.Validation("kind", "Неизвестный вид плана.");
+            p.Kind = kind;
+        }
+
+        if (body.Who is not null)
+        {
+            switch (body.Who.ToLowerInvariant())
+            {
+                case "me": p.OwnerId = scope.UserId; break;
+                case "both": p.OwnerId = null; break;
+                case "partner" when scope.Partner is not null: p.OwnerId = scope.Partner.UserId; break;
+                default: return Errors.Validation("who", "Выберите, чей это план.");
+            }
+        }
+
+        if (body.Date is { } date)
+        {
+            // Moving a plan keeps its length unless a new end comes along.
+            var length = p.EndDate.DayNumber - p.Date.DayNumber;
+            p.Date = date;
+            p.EndDate = creating ? date : date.AddDays(Math.Max(0, length));
+        }
+        if (body.EndDate is { } endDate) p.EndDate = endDate;
+        if (p.EndDate < p.Date) return Errors.Validation("endDate", "Последний день раньше первого.");
+        if (p.EndDate.DayNumber - p.Date.DayNumber >= Domain.Calendar.MaxDays)
+            return Errors.Validation("endDate", $"План может длиться не больше {Domain.Calendar.MaxDays} дней.");
+        // A new plan, or one moved, can't end in the past: the calendar is for what's coming.
+        if ((creating || body.Date is not null || body.EndDate is not null) && p.EndDate < today)
+            return Errors.Validation("date", "Выберите сегодняшний или будущий день.");
+        if (p.Date > today.AddYears(Domain.Calendar.MaxYearsAhead))
+            return Errors.Validation("date", $"Не дальше чем на {Domain.Calendar.MaxYearsAhead} года вперёд.");
+
+        if (body.AllDay == true) p.Time = null;
+        else if (body.Time is { } time) p.Time = new TimeOnly(time.Hour, time.Minute);
+        return null;
+    }
+
+    private static IResult NotFound() => Errors.NotFound("plan_not_found", "План не найден.");
+}

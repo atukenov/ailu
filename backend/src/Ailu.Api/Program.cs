@@ -190,6 +190,7 @@ GiftEndpoints.Map(app);
 Ailu.Api.Features.Proposals.ProposalEndpoints.Map(app);
 Ailu.Api.Features.Pings.PingEndpoints.Map(app);
 Ailu.Api.Features.Countdowns.CountdownEndpoints.Map(app);
+Ailu.Api.Features.Calendar.CalendarEndpoints.Map(app);
 WidgetEndpoints.Map(app);
 
 app.Run();

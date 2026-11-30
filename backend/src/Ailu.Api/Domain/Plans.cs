@@ -38,6 +38,20 @@ public static class Plans
         _ => null
     };
 
+    // Calendar plans still ahead a couple keeps: Free 10, Plus 50, Premium without a limit (Claude's choice,
+    // 2026-11-30, not yet confirmed by Lev). A plan whose last day is over frees its slot, so a free couple
+    // can always see the coming week or two of each other's plans. Countdowns, birthdays and holidays on
+    // the calendar don't count.
+    public const int FreeCalendarPlans = 10;
+    public const int PlusCalendarPlans = 50;
+
+    public static int? CalendarPlanLimit(CouplePlan plan) => plan switch
+    {
+        CouplePlan.Free => FreeCalendarPlans,
+        CouplePlan.Plus => PlusCalendarPlans,
+        _ => null
+    };
+
     // Shared lists a couple keeps: Free 3, Plus 10, Premium without a limit, like goals. Unlike a
     // finished goal, a list can be deleted, which frees its slot. Every plan gets the same items per list.
     public const int FreeLists = 3;
