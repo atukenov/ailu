@@ -25,6 +25,19 @@ public static class Plans
         _ => null
     };
 
+    // Shared lists a couple keeps: Free 3, Plus 10, Premium without a limit, like goals. Unlike a
+    // finished goal, a list can be deleted, which frees its slot. Every plan gets the same items per list.
+    public const int FreeLists = 3;
+    public const int PlusLists = 10;
+    public const int ItemsPerList = 200;
+
+    public static int? ListLimit(CouplePlan plan) => plan switch
+    {
+        CouplePlan.Free => FreeLists,
+        CouplePlan.Plus => PlusLists,
+        _ => null
+    };
+
     // The task of the day, plus two more on request for paid couples (monetization doc: Free 1, Plus 3
     // a day; Premium has "всё из Plus", and its two extra tasks are personal ones written by AI).
     public static int TasksPerDay(CouplePlan plan) => plan == CouplePlan.Free ? 1 : 3;

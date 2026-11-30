@@ -1,4 +1,4 @@
-import type { Gender } from '@/api/types';
+import type { ListKind, Gender } from '@/api/types';
 import { toRoman, type Strings } from './ru';
 
 // Machine-drafted from the Russian; a native speaker should read it before the public launch.
@@ -444,6 +444,56 @@ export const kk: Strings = {
   storageFullCta: (plan: string) => `${plan} нұсқасында көбірек орын`,
   goalLimitCta: (plan: string) => (plan === 'Premium' ? 'Premium-ды ашу' : 'Plus-ты ашу'),
 
+  navLists: 'Тізімдер',
+  lists: 'Біздің тізімдер',
+  listsHint: 'Кешке арналған фильмдер, баратын жерлер және армандаған сыйлықтар. Екеуіңіз жазып, бірге белгілеңіз.',
+  newList: 'Жаңа тізім',
+  listKinds: { movies: 'Көретін фильмдер', places: 'Баратын жерлер', gifts: 'Тілек-сыйлықтар', custom: 'Өз тізіміңіз' } as Record<ListKind, string>,
+  listKindHints: {
+    movies: 'Кештеріңізге арналған фильмдер мен сериалдар',
+    places: 'Кафелер, таулар, қалалар — екеуіңіз барғыңыз келетін жерлер',
+    gifts: 'Әрқайсыңыздың тілегі. Серіктесіңіз не сыйлайтыны тосын сый болып қалады',
+    custom: 'Рецепттер, кітаптар, сатып алатын заттар — кез келгені',
+  } as Record<ListKind, string>,
+  listTitle: 'Атауы',
+  listTitleOptional: 'Атауы (өзгертпесеңіз де болады)',
+  listTitlePlaceholder: 'Мысалы, демалыс күнгі рецепттер',
+  listEmoji: 'Сурет',
+  createList: 'Тізім құру',
+  listCounts: (open: number, done: number) => (done > 0 ? `${open} тармақ · ${done} белгіленді` : `${open} тармақ`),
+  listNew: (n: number) => `${n} жаңа`,
+  listEmpty: 'Әзірге бос. Алғашқы тармақты қосыңыз, серіктесіңіз оны бірден көреді.',
+  listGiftsEmpty: 'Неге армандайтыныңызды жазыңыз. Серіктесіңіз оны сыйламақ болса, сол күнге дейін білмейсіз.',
+  listAddPlaceholder: (kind: ListKind) =>
+    kind === 'movies' ? 'Фильм не сериал' : kind === 'places' ? 'Орын' : kind === 'gifts' ? 'Не қалайсыз?' : 'Жаңа тармақ',
+  listNotePlaceholder: 'Жазба, сілтеме не мекенжай (міндетті емес)',
+  listAdd: 'Қосу',
+  listDoneSection: 'Белгіленгендер',
+  listItemNew: 'Жаңа',
+  listItemByPartner: (name: string, _gender?: Gender | null) => `${name} қосты`,
+  listGiftMine: 'Сіздің тілегіңіз',
+  listGiftTheirs: (name: string) => `${name} тілегі`,
+  listGiftReserve: 'Мен сыйлаймын',
+  listGiftReserved: 'Мұны сіз сыйлайсыз. Бұл құпия: серіктесіңіз тілекті бұрынғыдай көреді.',
+  listGiftUnreserve: 'Райымнан қайттым',
+  listGiftReceived: 'Орындалды',
+  listTick: 'Белгілеу',
+  listUntick: 'Қайтару',
+  listItemDelete: 'Тармақты өшіру',
+  listItemEdit: 'Өзгерту',
+  listRename: 'Атын өзгерту',
+  listRemove: 'Тізімді өшіру',
+  listRemoveConfirm: 'Тізім барлық тармақтарымен бірге екеуіңізде де өшеді. Өшіресіз бе?',
+  listLimitTitle: (n: number, plan: string) => `${plan === 'plus' ? 'Plus-та' : 'Тегін нұсқада'} ${n} тізімге дейін`,
+  listLimitHint: (next: string, limit: number | null) =>
+    'Тізімдеріңіз өзіңізде қалады. Керегі жоғын өшірсеңіз, орын босайды. ' +
+    (limit == null ? `${next} нұсқасында тізім шексіз.` : `${next} нұсқасында ${limit} тізімге дейін.`),
+  paywallListsTitle: 'Ортақ тізімдер көбірек',
+  paywallListsBody: (next: string, limit: number | null) =>
+    limit == null
+      ? `Барлық тізімдеріңіз өзіңізде қалады. ${next} нұсқасында тізім шексіз.`
+      : `Барлық тізімдеріңіз өзіңізде қалады. ${next} нұсқасында ${limit} тізімге дейін жүргізуге болады.`,
+
   goals: 'Біздің мақсаттар',
   goalsEmpty: 'Әзірге бірде-бір мақсат жоқ',
   goalsEmptyHint: 'Екеуіңізге ортақ мақсат қойып, оны кезеңдерге бөліңіз. Бірге жапқан әр кезең +100 нұр береді.',
@@ -735,6 +785,11 @@ export const kk: Strings = {
     `${name} аздап ойланғысы келеді. Бұл қалыпты жағдай: маңызды шешімдер асықтырмайды. Қайта сұрауға ${date} бастап болады.`,
 
   errors: {
+    list_limit: 'Тарифіңіз бойынша жаңа тізім құру мүмкін емес. Керегі жоғын өшіріңіз не жоғарырақ тарифті ашыңыз.',
+    list_full: 'Бір тізімде 200 тармаққа дейін. Артығын өшіріңіз не жаңа тізім бастаңыз.',
+    list_not_found: 'Бұл тізім енді жоқ.',
+    list_item_not_found: 'Бұл тармақ енді жоқ.',
+    not_your_wish: 'Бұл — серіктесіңіздің тілегі: оны тек авторы өзгерте не өшіре алады.',
     invalid_birthDate: 'Туған күніңізді тексеріңіз.',
     invalid_gender: 'Жынысыңызды таңдаңыз.',
     too_young: 'Ailu-ды 16 жастан бастап пайдалануға болады.',

@@ -148,9 +148,10 @@ function Header({ me, partner, couple, plan }: { me: string; partner: string; co
   );
 }
 
-const NAV: { href: '/memories' | '/goals' | '/achievements'; glyph: string; tone: Tone; label: (s: ReturnType<typeof useStrings>) => string }[] = [
+const NAV: { href: '/memories' | '/goals' | '/lists' | '/achievements'; glyph: string; tone: Tone; label: (s: ReturnType<typeof useStrings>) => string }[] = [
   { href: '/memories', glyph: '✦', tone: 'pink', label: (s) => s.memories },
   { href: '/goals', glyph: '◎', tone: 'mint', label: (s) => s.navGoals },
+  { href: '/lists', glyph: '☰', tone: 'sky', label: (s) => s.navLists },
   { href: '/achievements', glyph: '★', tone: 'gold', label: (s) => s.achievements },
 ];
 

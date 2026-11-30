@@ -9,7 +9,7 @@ namespace Ailu.Api.Services;
 //
 // Gone: phone, name, birth date, gender, marital status, proposals they made, sign-in sessions, devices, push history, moods, invitations, their memories with
 // the photo files, their reactions, their answers to daily questions and to the love-languages quiz, goals they proposed that the
-// partner never joined, the wishes they typed for AI selections.
+// partner never joined, the wishes they typed for AI selections, their gift wishes on shared lists.
 // Kept, anonymous: the couple's нұр ledger, phase and streak, the days of tasks done together, goals
 // both had joined, the partner's own memories and answers. The user row stays as a bare id (no phone,
 // no name) so those records keep a valid author, and the partner sees them unsigned.
@@ -78,6 +78,11 @@ public sealed class AccountDeletion(AiluDb db, IPhotoStore store, TimeProvider c
 
             await db.Goals.Where(g => g.CreatedById == userId && g.JoinedAt == null && g.RemovedAt == null)
                 .ExecuteUpdateAsync(s => s.SetProperty(g => g.RemovedAt, now), ct);
+            // Gift wishes are their own words about themselves; other list items stay the couple's, unsigned.
+            await db.SharedListItems.Where(i => i.AddedById == userId &&
+                                                db.SharedLists.Any(l => l.Id == i.ListId && l.Kind == SharedListKind.Gifts))
+                .ExecuteDeleteAsync(ct);
+            await db.SharedListReads.Where(r => r.UserId == userId).ExecuteDeleteAsync(ct);
             // A mark the partner never confirmed goes with them; earned achievements stay the couple's.
             await db.CoupleAchievements.Where(a => a.MarkedById == userId && a.EarnedAt == null).ExecuteDeleteAsync(ct);
             // The wish they typed for an AI selection is their own words; the ideas stay the couple's.

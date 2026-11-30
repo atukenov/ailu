@@ -278,6 +278,40 @@ export type GoalInput = {
   steps: string[];
 };
 
+export type ListKind = 'movies' | 'places' | 'gifts' | 'custom';
+// reserved: a gift wish the reader ticked for the partner; the partner still sees it open.
+export type ListItemState = 'open' | 'done' | 'reserved';
+
+export type ListItem = {
+  id: string;
+  title: string;
+  note: string | null;
+  state: ListItemState;
+  addedByMe: boolean;
+  doneByMe: boolean;
+  // The partner added or ticked it since the reader last opened the list.
+  isNew: boolean;
+  createdAt: string;
+  doneAt: string | null;
+};
+
+// A ready-made list has no title of its own: the app shows its name in the reader's language.
+export type SharedListSummary = {
+  id: string;
+  kind: ListKind;
+  title: string | null;
+  emoji: string;
+  createdByMe: boolean;
+  open: number;
+  done: number;
+  new: number;
+  createdAt: string;
+};
+
+export type SharedList = Omit<SharedListSummary, 'new'> & { itemLimit: number; items: ListItem[] };
+
+export type SharedLists = { items: SharedListSummary[]; plan: Plan; limit: number | null; total: number; canCreate: boolean };
+
 export type LoveLanguage = 'words' | 'time' | 'gifts' | 'service' | 'touch';
 
 // Options are languages in the order to show them; the texts are in the app's strings.
