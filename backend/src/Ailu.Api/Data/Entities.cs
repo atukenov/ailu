@@ -432,9 +432,10 @@ public sealed class GoalStep
     public DateTimeOffset? ClosedAt { get; set; }
 }
 
-public enum SharedListKind { Movies, Places, Gifts, Custom }
+public enum SharedListKind { Movies, Places, Gifts, Custom, Shopping, Home }
 
-// A list the couple keeps together: films to watch, places to go, gift wishes, or one of their own.
+// A list the couple keeps together: films to watch, places to go, gift wishes, things to buy, chores at
+// home, or one of their own.
 // Either partner adds and ticks items. Deleting a list hides it (RemovedAt) and frees its slot.
 public sealed class SharedList
 {
@@ -462,6 +463,14 @@ public sealed class SharedListItem
     public Guid AddedById { get; set; }
     public required string Title { get; set; }
     public string? Note { get; set; }
+
+    // How much to buy, as the couple writes it ("2 кг", "3 шт"). Shopping lists only.
+    public string? Quantity { get; set; }
+
+    // Whose chore it is on a home list; null means either partner. Not a foreign key, like DoneById:
+    // a deleted account's chores go back to "either".
+    public Guid? AssignedToId { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
     public Guid? DoneById { get; set; }
     public DateTimeOffset? DoneAt { get; set; }

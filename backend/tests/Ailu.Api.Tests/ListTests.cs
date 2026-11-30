@@ -279,4 +279,102 @@ public class ListTests
         var db = scope.ServiceProvider.GetRequiredService<AiluDb>();
         Assert.Equal(["Дюна", "Книга"], await db.SharedListItems.OrderBy(i => i.Title).Select(i => i.Title).ToListAsync());
     }
+
+    [Fact]
+    public async Task A_shopping_list_keeps_quantities_and_who_bought_what()
+    {
+        await using var api = await ApiFactory.StartAsync();
+        var (a, b) = await api.PairAsync();
+        (await a.PutAsJsonAsync("/v1/me/devices", new { pushToken = "token-a", platform = "ios" })).EnsureSuccessStatusCode();
+        var shop = await Create(a, "shopping");
+        Assert.Equal("shopping", shop.Kind);
+        Assert.Equal("🛒", shop.Emoji);
+
+        var res = await a.PostAsJsonAsync($"/v1/couple/lists/{shop.Id}/items", new { title = "Молоко", quantity = " 2 л " });
+        var milk = (await Ok(res)).Items.Single();
+        Assert.Equal("2 л", milk.Quantity);
+        Assert.Null(milk.Assignee);
+        await Add(a, shop, "Хлеб");
+
+        api.Push.Sent.Clear();
+        var bought = await Ok(await Tick(b, shop, milk.Id));
+        Assert.True(bought.Items.Single(i => i.Id == milk.Id).DoneByMe);
+        var push = Assert.Single(api.Push.Sent);
+        Assert.Equal("token-a", push.To);
+        Assert.EndsWith("✓", push.Title);
+        Assert.Contains("купил", push.Title);
+        Assert.Equal("Молоко · 2 л", push.Body);
+
+        // Changing or clearing the amount; the quantity can't go past 20 characters.
+        var edited = await Ok(await a.PatchAsJsonAsync($"/v1/couple/lists/{shop.Id}/items/{milk.Id}", new { quantity = "1 л" }));
+        Assert.Equal("1 л", edited.Items.Single(i => i.Id == milk.Id).Quantity);
+        var tooLong = await a.PatchAsJsonAsync($"/v1/couple/lists/{shop.Id}/items/{milk.Id}", new { quantity = new string('x', 21) });
+        Assert.Equal(HttpStatusCode.BadRequest, tooLong.StatusCode);
+
+        // Clearing the bought items leaves only what's still to buy.
+        var cleared = await Ok(await b.DeleteAsync($"/v1/couple/lists/{shop.Id}/items/done"));
+        Assert.Equal("Хлеб", Assert.Single(cleared.Items).Title);
+        Assert.Equal(0, cleared.Done);
+    }
+
+    [Fact]
+    public async Task A_home_list_says_whose_chore_it_is()
+    {
+        await using var api = await ApiFactory.StartAsync();
+        var (a, b) = await api.PairAsync();
+        (await b.PutAsJsonAsync("/v1/me/devices", new { pushToken = "token-b", platform = "ios" })).EnsureSuccessStatusCode();
+        var home = await Create(b, "home");
+        Assert.Equal("🏠", home.Emoji);
+
+        api.Push.Sent.Clear();
+        var res = await a.PostAsJsonAsync($"/v1/couple/lists/{home.Id}/items", new { title = "Вынести мусор", assignee = "partner" });
+        var trash = (await Ok(res)).Items.Single();
+        Assert.Equal("partner", trash.Assignee);
+        Assert.Contains("просит вас", Assert.Single(api.Push.Sent).Title);
+        // The partner sees the same chore as theirs.
+        Assert.Equal("me", (await Open(b, home)).Items.Single().Assignee);
+
+        res = await a.PostAsJsonAsync($"/v1/couple/lists/{home.Id}/items", new { title = "Полить цветы", assignee = "me" });
+        var flowers = (await Ok(res)).Items.Single(i => i.Title == "Полить цветы");
+        Assert.Equal("me", flowers.Assignee);
+        Assert.Equal("partner", (await Open(b, home)).Items.Single(i => i.Id == flowers.Id).Assignee);
+
+        // Back to "either of us".
+        var either = await Ok(await b.PatchAsJsonAsync($"/v1/couple/lists/{home.Id}/items/{flowers.Id}", new { assignee = "anyone" }));
+        Assert.Null(either.Items.Single(i => i.Id == flowers.Id).Assignee);
+        var bad = await b.PatchAsJsonAsync($"/v1/couple/lists/{home.Id}/items/{flowers.Id}", new { assignee = "neighbour" });
+        Assert.Equal(HttpStatusCode.BadRequest, bad.StatusCode);
+
+        // Other lists ignore quantity and assignee.
+        var movies = await Create(a, "movies");
+        res = await a.PostAsJsonAsync($"/v1/couple/lists/{movies.Id}/items", new { title = "Дюна", quantity = "2", assignee = "me" });
+        var dune = (await Ok(res)).Items.Single();
+        Assert.Null(dune.Quantity);
+        Assert.Null(dune.Assignee);
+    }
+
+    [Fact]
+    public async Task Gift_wishes_that_came_true_are_not_cleared()
+    {
+        await using var api = await ApiFactory.StartAsync();
+        var (a, _) = await api.PairAsync();
+        var gifts = await Create(a, "gifts");
+        var res = await a.DeleteAsync($"/v1/couple/lists/{gifts.Id}/items/done");
+        Assert.Equal(HttpStatusCode.Conflict, res.StatusCode);
+        Assert.Equal("list_keep_gifts", await Code(res));
+    }
+
+    [Fact]
+    public async Task Deleting_an_account_hands_its_chores_back_to_either()
+    {
+        await using var api = await ApiFactory.StartAsync();
+        var (a, b) = await api.PairAsync();
+        var home = await Create(a, "home");
+        await Ok(await b.PostAsJsonAsync($"/v1/couple/lists/{home.Id}/items", new { title = "Пропылесосить", assignee = "partner" }));
+
+        Assert.True((await a.DeleteAsync("/v1/me")).IsSuccessStatusCode);
+        using var scope = api.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AiluDb>();
+        Assert.Null((await db.SharedListItems.SingleAsync()).AssignedToId);
+    }
 }

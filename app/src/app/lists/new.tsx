@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -7,17 +7,16 @@ import { api } from '@/api/client';
 import type { ListKind } from '@/api/types';
 import { LIST_EMOJIS, LIST_KINDS, LIST_LOOK } from '@/components/lists';
 import { Tap } from '@/components/motion';
-import { Button, Card, ErrorText, Field, Screen, T, TopBar } from '@/components/ui';
+import { Button, ErrorText, Field, Screen, T, TopBar } from '@/components/ui';
 import { Colors, Radius, Spacing, Tones } from '@/constants/theme';
 import { useStrings } from '@/i18n';
 import { isListLimit, openPaywall } from '@/upsells';
 
-const KIND_EMOJI: Record<ListKind, string> = { movies: '🎬', places: '📍', gifts: '🎁', custom: '📝' };
-
 export default function NewList() {
   const s = useStrings();
   const queryClient = useQueryClient();
-  const [kind, setKind] = useState<ListKind>('movies');
+  const params = useLocalSearchParams<{ kind?: ListKind }>();
+  const [kind, setKind] = useState<ListKind>(LIST_KINDS.includes(params.kind as ListKind) ? (params.kind as ListKind) : 'shopping');
   const [title, setTitle] = useState('');
   const [emoji, setEmoji] = useState(LIST_EMOJIS[0]);
 
@@ -38,24 +37,38 @@ export default function NewList() {
     <Screen>
       <TopBar title={s.newList} onBack={() => router.back()} />
 
-      {LIST_KINDS.map((k) => {
-        const tone = Tones[LIST_LOOK[k].tone];
-        const selected = k === kind;
-        return (
-          <Tap key={k} accessibilityRole="radio" accessibilityState={{ selected }} onPress={() => setKind(k)} scaleTo={0.97}>
-            <Card tone={LIST_LOOK[k].tone} style={selected ? { borderColor: tone.color, borderWidth: 2 } : undefined}>
-              <View style={styles.kindRow}>
-                <Text style={styles.kindEmoji}>{KIND_EMOJI[k]}</Text>
-                <View style={styles.flex}>
-                  <T variant="heading">{s.listKinds[k]}</T>
-                  <T variant="small">{s.listKindHints[k]}</T>
-                </View>
-                <View style={[styles.radio, selected && { backgroundColor: tone.color, borderColor: tone.color }]} />
+      {/* Two to a row, so all six kinds fit on one screen. */}
+      <View style={styles.grid}>
+        {LIST_KINDS.map((k) => {
+          const look = LIST_LOOK[k];
+          const tone = Tones[look.tone];
+          const selected = k === kind;
+          return (
+            <Tap
+              key={k}
+              accessibilityRole="radio"
+              accessibilityState={{ selected }}
+              onPress={() => setKind(k)}
+              scaleTo={0.96}
+              style={styles.cell}>
+              <View
+                style={[
+                  styles.tile,
+                  { borderColor: selected ? tone.color : tone.border, backgroundColor: tone.wash[1] },
+                  selected && styles.tileOn,
+                ]}>
+                <Text style={styles.kindEmoji}>{look.emoji}</Text>
+                <T variant="body" style={styles.kindName} numberOfLines={2}>
+                  {s.listKinds[k]}
+                </T>
+                <T variant="small" numberOfLines={2}>
+                  {s.listKindHints[k]}
+                </T>
               </View>
-            </Card>
-          </Tap>
-        );
-      })}
+            </Tap>
+          );
+        })}
+      </View>
 
       <Field
         label={custom ? s.listTitle : s.listTitleOptional}
@@ -98,9 +111,12 @@ export default function NewList() {
 const styles = StyleSheet.create({
   flex: { flex: 1, gap: 2 },
   group: { gap: Spacing.two },
-  kindRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
-  kindEmoji: { fontSize: 28, lineHeight: 34 },
-  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: Colors.border },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
+  cell: { width: '47%', flexGrow: 1 },
+  tile: { flex: 1, minHeight: 104, gap: 2, borderRadius: Radius.md, borderWidth: 1, padding: Spacing.three },
+  tileOn: { borderWidth: 2 },
+  kindEmoji: { fontSize: 24, lineHeight: 30 },
+  kindName: { fontWeight: '800' },
   emojis: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   emoji: {
     width: 48,

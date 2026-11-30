@@ -282,7 +282,9 @@ export type GoalInput = {
   steps: string[];
 };
 
-export type ListKind = 'movies' | 'places' | 'gifts' | 'custom';
+export type ListKind = 'movies' | 'places' | 'gifts' | 'custom' | 'shopping' | 'home';
+// Whose chore an item on a home list is; null means either partner.
+export type ListAssignee = 'me' | 'partner';
 // reserved: a gift wish the reader ticked for the partner; the partner still sees it open.
 export type ListItemState = 'open' | 'done' | 'reserved';
 
@@ -290,6 +292,9 @@ export type ListItem = {
   id: string;
   title: string;
   note: string | null;
+  // How much to buy, on a shopping list ("2 л").
+  quantity: string | null;
+  assignee: ListAssignee | null;
   state: ListItemState;
   addedByMe: boolean;
   doneByMe: boolean;
