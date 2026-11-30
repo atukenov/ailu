@@ -10,12 +10,12 @@ public sealed record PhoneVerify(string Phone, string Code);
 public sealed record RefreshRequest(string RefreshToken);
 // Gender is "male" or "female"; BirthDate is yyyy-MM-dd. Both null, and Married null, until the person answers.
 public sealed record UserDto(Guid Id, string Phone, string? Name, string Locale, string TimeZone, string? AvatarEmoji,
-    string? BirthDate = null, string? Gender = null, bool? Married = null);
+    string? BirthDate = null, string? Gender = null, bool? Married = null, bool PingPush = true);
 public sealed record TokenPair(string AccessToken, DateTimeOffset AccessTokenExpiresAt, string RefreshToken, UserDto User);
 // AvatarEmoji: one emoji to set it, "" to take it off, null to leave it.
 // BirthDate (yyyy-MM-dd), Gender ("male" or "female") and Married are the first-sign-in questions; null leaves them.
 public sealed record UpdateMe(string? Name, string? Locale, string? TimeZone, string? AvatarEmoji = null,
-    string? BirthDate = null, string? Gender = null, bool? Married = null);
+    string? BirthDate = null, string? Gender = null, bool? Married = null, bool? PingPush = null);
 
 public static class AuthEndpoints
 {
@@ -37,7 +37,7 @@ public static class AuthEndpoints
     public const int MinAge = 16;
 
     public static UserDto ToDto(User u) => new(u.Id, u.Phone ?? "", u.Name, u.Locale, u.TimeZone, u.AvatarEmoji,
-        u.BirthDate?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), GenderName(u.Gender), u.Married);
+        u.BirthDate?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), GenderName(u.Gender), u.Married, u.PingPush);
 
     public static string? GenderName(Gender? g) => g switch { Gender.Male => "male", Gender.Female => "female", _ => null };
 
@@ -192,6 +192,7 @@ public static class AuthEndpoints
             user.Gender = gender;
         }
         if (body.Married is not null) user.Married = body.Married;
+        if (body.PingPush is not null) user.PingPush = body.PingPush.Value;
 
         await db.SaveChangesAsync(ct);
         return Results.Ok(ToDto(user));

@@ -15,6 +15,11 @@ public static class Errors
     public static IResult Unavailable(string code, string message) => Problem(StatusCodes.Status503ServiceUnavailable, code, message);
     public static IResult TooManyRequests(string message) => Problem(StatusCodes.Status429TooManyRequests, "too_many_requests", message);
 
+    // A ping sent before the gap is over; RetryAt says when the next one can go.
+    public static IResult TooSoon(DateTimeOffset retryAt) =>
+        Results.Problem(statusCode: StatusCodes.Status429TooManyRequests, detail: "Чуть позже: пинг недавно уже ушёл.",
+            extensions: new Dictionary<string, object?> { ["code"] = "ping_too_soon", ["retryAt"] = retryAt });
+
     public static IResult NoCouple() => Problem(StatusCodes.Status409Conflict, "no_couple", "Сначала создайте пару.");
 
     private static IResult Problem(int status, string code, string message) =>

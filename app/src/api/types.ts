@@ -12,6 +12,8 @@ export type User = {
   birthDate?: string | null;
   gender?: Gender | null;
   married?: boolean | null;
+  // Whether the partner's pings arrive as pushes. Off still shows them in the app.
+  pingPush?: boolean;
 };
 
 export type Gender = 'male' | 'female';
@@ -167,6 +169,8 @@ export type WidgetSummary = {
   nextPhaseAt: number | null;
   task: { title: string; state: TaskState; done: number; perDay: number };
   question: { answered: boolean; partnerAnswered: boolean; revealed: boolean };
+  // The nearest countdown still ahead; daysLeft counts from date.
+  countdown: { title: string; kind: CountdownKind; nextDate: string; daysLeft: number } | null;
 };
 
 export type Photo = { id: string; width: number; height: number; thumb: string; screen: string; full: string };
@@ -590,3 +594,48 @@ export type ProposalState = {
   pending: Proposal | null;
   last: Proposal | null;
 };
+
+export type PingKind = 'thinking' | 'wake_up';
+
+export type Ping = { id: string; kind: PingKind; fromMe: boolean; createdAt: string; seenAt: string | null };
+
+// incoming: the partner's pings not shown yet, oldest first. lastSent: my latest ping today.
+export type PingState = {
+  incoming: Ping[];
+  lastSent: Ping | null;
+  canThink: boolean;
+  nextThinkingAt: string | null;
+  thinkingLeftToday: number;
+  canWakeUp: boolean;
+  wakeUpBlocked: 'not_morning' | 'sent_today' | null;
+  noPartner: boolean;
+};
+export type CountdownKind = 'anniversary' | 'trip' | 'wedding' | 'meeting' | 'other';
+
+// nextDate is the day counted to (for a yearly one its next anniversary); daysLeft is 0 on the day;
+// years is which anniversary nextDate is (0 for a one-off).
+export type Countdown = {
+  id: string;
+  title: string;
+  kind: CountdownKind;
+  date: string;
+  yearly: boolean;
+  nextDate: string;
+  daysLeft: number;
+  years: number;
+  past: boolean;
+  createdByMe: boolean;
+  createdAt: string;
+};
+
+// items: still ahead, nearest first; past: one-off ones whose day is over. The limit counts items only.
+export type CountdownList = {
+  items: Countdown[];
+  past: Countdown[];
+  plan: Plan;
+  limit: number | null;
+  active: number;
+  canCreate: boolean;
+};
+
+export type CountdownInput = { title: string; kind: CountdownKind; date: string; yearly: boolean };

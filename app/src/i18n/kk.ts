@@ -445,6 +445,16 @@ export const kk: Strings = {
   goalLimitCta: (plan: string) => (plan === 'Premium' ? 'Premium-ды ашу' : 'Plus-ты ашу'),
 
   navLists: 'Тізімдер',
+  navCountdowns: 'Санақ',
+  navCountdownDays: (n: number) => `${n} күн`,
+  navPing: 'Сені ойлаймын',
+  quickTitle: 'Жылдам әрекеттер',
+  quickHint: 'Басып тұрып, әрекетке қарай жылжытыңыз',
+  quickPing: 'Сені ойлаймын',
+  quickPingSent: 'Жіберілді 💗',
+  quickMemory: 'Жаңа естелік',
+  quickCountdown: 'Жаңа санақ',
+  quickList: 'Тізімге қосу',
   lists: 'Біздің тізімдер',
   listsHint: 'Кешке арналған фильмдер, баратын жерлер және армандаған сыйлықтар. Екеуіңіз жазып, бірге белгілеңіз.',
   newList: 'Жаңа тізім',
@@ -784,6 +794,27 @@ export const kk: Strings = {
   proposalLaterMine: (name: string, date: string) =>
     `${name} аздап ойланғысы келеді. Бұл қалыпты жағдай: маңызды шешімдер асықтырмайды. Қайта сұрауға ${date} бастап болады.`,
 
+  pingThinking: 'Сені ойлаймын',
+  pingScreen: 'Белгі жіберу',
+  pingMorningNote: '«Ояту» таңертең, 5-тен 12-ге дейін шығады.',
+  pingWakeUp: 'Ояту',
+  pingWakeUpDone: 'Оятылды',
+  pingIn: (minutes: number) => `${minutes} мин кейін`,
+  pingTomorrow: 'Ертең тағы',
+  pingHint: (name: string) => `Бір түрту, және ${name} сіздің жаныңызда екеніңізді сезеді.`,
+  pingSent: (name: string) => `Жіберілді. ${name} жақында көреді 💗`,
+  pingSeen: (name: string, _g?: Gender | null) => `${name} көрді ✓`,
+  pingThinkingFrom: (name: string) => `${name} сізді ойлап отыр`,
+  pingWakeUpFrom: (name: string) => `${name} қайырлы таң тілейді`,
+  pingThinkingBody: (_g?: Gender | null) => 'Жай ғана, себепсіз. Сағынып жүр.',
+  pingWakeUpBody: (_g?: Gender | null) => 'Ол оянып, сізді күтіп отыр.',
+  pingReply: 'Жүрекпен жауап беру 💗',
+  pingClose: 'Жабу',
+  pingPushTitle: '«Сені ойлаймын» белгілері',
+  pingPushHint: 'Серіктесіңіздің белгілері қосымшада әрқашан көрінеді. Мұнда олардың пушпен келетінін таңдай аласыз. Түнде, 23:00-ден 7:00-ге дейін, «Сені ойлаймын» пушсыз келеді.',
+  pingPushOn: 'Пушпен',
+  pingPushOff: 'Тек қосымшада',
+
   errors: {
     list_limit: 'Тарифіңіз бойынша жаңа тізім құру мүмкін емес. Керегі жоғын өшіріңіз не жоғарырақ тарифті ашыңыз.',
     list_full: 'Бір тізімде 200 тармаққа дейін. Артығын өшіріңіз не жаңа тізім бастаңыз.',
@@ -800,6 +831,9 @@ export const kk: Strings = {
     proposal_not_allowed: 'Қазір ұсыныс жасау мүмкін емес.',
     proposal_answered: 'Жауап берілген.',
     proposal_not_found: 'Ұсыныс табылмады.',
+    ping_too_soon: 'Сәл кейінірек: белгі жаңа ғана жіберілді.',
+    wake_up_not_morning: 'Таңертең, 5:00-ден 12:00-ге дейін ғана оятуға болады.',
+    wake_up_sent_today: 'Бүгін серіктесіңізді оятып қойдыңыз.',
     offline: 'Байланыс жоқ. Интернетті тексеріп, қайталап көріңіз.',
     invalid_phone: 'Қазақстандық нөмір қажет: +7 7XX XXX XX XX.',
     invalid_code: 'Код қате.',
@@ -904,6 +938,56 @@ export const kk: Strings = {
     invalid_productId: 'Мұндай сыйлық жоқ.',
   },
 
+  countdowns: 'Кері санақ',
+  countdownsKicker: 'БІРГЕ КҮТЕМІЗ',
+  countdownsEmptyTitle: 'Ерекше күнді күтіп жүрсіз бе?',
+  countdownsEmptyHint:
+    'Мерейтойға, сапарға немесе кездесуге дейін кері санақ қосыңыз. Қанша қалғанын екеуіңіз де көресіз, ал сол күні еске салу келеді.',
+  countdownsAll: 'Барлық санақтар',
+  addCountdown: 'Кері санақ қосу',
+  newCountdown: 'Жаңа кері санақ',
+  editCountdown: 'Кері санақ',
+  countdownTitle: 'Атауы',
+  countdownPlaceholders: {
+    anniversary: 'Үйлену тойының мерейтойы',
+    trip: 'Ыстықкөлдегі демалыс',
+    wedding: 'Біздің той',
+    meeting: 'Жақында кездесеміз',
+    other: 'Маңызды күн',
+  },
+  countdownKind: 'Қандай күн',
+  countdownKinds: {
+    anniversary: 'Мерейтой',
+    trip: 'Сапар',
+    wedding: 'Той',
+    meeting: 'Кездесуге дейін',
+    other: 'Басқа',
+  },
+  countdownDate: 'Күні',
+  countdownYearly: 'Жыл сайын қайталау',
+  countdownYearlyHint: 'Мерейтойлар үшін: әр мерекеден кейін санақ қайта басталады.',
+  countdownDateWrong: 'Күнді тексеріңіз: бүгінгі немесе алдағы күн керек.',
+  countdownDateWrongYearly: 'Күнді тексеріңіз.',
+  countdownCreate: 'Санақты бастау',
+  countdownDelete: 'Кері санақты өшіру',
+  countdownDeleteConfirm: 'Кері санақ екеуіңізде де жойылады. Өшіресіз бе?',
+  countdownDays: () => 'күн',
+  countdownToday: 'Бүгін!',
+  countdownTomorrow: 'Ертең',
+  countdownLeft: 'қалды',
+  countdownYears: (n: number) => `${n} жыл`,
+  countdownGone: 'Бұл кері санақ енді жоқ: мүмкін, оны серіктесіңіз өшірген шығар.',
+  countdownPast: 'Өткендер',
+  countdownLimitTitle: (n: number, plan: string) => `${plan === 'plus' ? 'Plus-та' : 'Тегін нұсқада'} ${n} кері санаққа дейін`,
+  countdownLimitHint: (next: string, limit: number | null) =>
+    'Өткен санақтар орын босатады. ' +
+    (limit == null ? `${next} нұсқасында кері санақ шексіз.` : `${next} нұсқасында ${limit} санаққа дейін.`),
+  paywallCountdownsTitle: 'Көбірек маңызды күн',
+  paywallCountdownsBody: (next: string, limit: number | null) =>
+    limit == null
+      ? `Қанша күн болса да бірге күтіңіз. ${next} нұсқасында кері санақ шексіз.`
+      : `Көбірек күнді бірге күтіңіз: ${next} нұсқасында бір мезгілде ${limit} санаққа дейін.`,
+
   widget: {
     daysTogether: () => 'күн біргеміз',
     streak: () => 'күн қатарынан',
@@ -921,6 +1005,8 @@ export const kk: Strings = {
     partnerAnswered: (name: string) => `${name} күн сұрағына жауап берді`,
     answersOpen: 'Күн сұрағының жауаптары ашылды',
     signedOut: 'Жұбыңызды осы жерден көру үшін Ailu-ды ашыңыз',
+    countdown: (title: string, days: number) =>
+      days === 0 ? `${title}: бүгін!` : days === 1 ? `${title}: ертең` : `${title}: ${days} күн қалды`,
   },
 };
 

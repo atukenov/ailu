@@ -13,9 +13,11 @@ import { ProposalMoment, ProposeCard } from '@/components/proposal';
 import { Moon } from '@/components/moon';
 import { Pop, Pulse, Tap, tapFeedback } from '@/components/motion';
 import { PetFigure } from '@/components/pet';
+import { QuickActions } from '@/components/quick-actions';
 import { Button, Card, Centered, Chip, ErrorText, Field, ProgressBar, Screen, T } from '@/components/ui';
 import { Colors, Radius, Spacing, Tones, type Tone } from '@/constants/theme';
 import { useStrings } from '@/i18n';
+import type { Strings } from '@/i18n/ru';
 import { registerForPush } from '@/notifications';
 import { useSession } from '@/session';
 import { buyStreakRestore, restorePrice } from '@/purchases';
@@ -55,49 +57,55 @@ export default function TodayScreen() {
   // Soft upsells only reach free couples; until the plan is known, show none.
   const free = storage.data?.plan === 'free';
   return (
-    <Screen
-      refreshControl={
-        <RefreshControl
-          refreshing={refreshing}
-          onRefresh={() =>
-            refresh(
-              Promise.all([
-                today.refetch(),
-                queryClient.invalidateQueries({ queryKey: ['mood'] }),
-                queryClient.invalidateQueries({ queryKey: ['proposal'] }),
-              ]),
-            )
-          }
-          tintColor={Colors.accent}
-        />
-      }>
-      <Header me={user?.name ?? s.someone} partner={partnerName} couple={couple.data ?? null} plan={storage.data?.plan} />
-      <ProposalMoment partnerName={partnerName} myGender={user?.gender} pollMs={POLL_MS} />
-      <QuickNav />
-      <PhaseCard phase={today.data.phase} streak={today.data.streak.days} />
-      {free && couple.data && today.data.streak.days >= 7 && (
-        <StreakUpsell coupleId={couple.data.id} days={today.data.streak.days} />
-      )}
-      <PetCard pet={today.data.streak.pet} />
-      {today.data.streak.restore && <RestoreCard restore={today.data.streak.restore} streak={today.data.streak.days} />}
-      {[today.data.task, ...today.data.moreTasks].map((task, i, tasks) => (
-        <TaskCard
-          key={task.id}
-          task={task}
-          index={i}
-          last={i === tasks.length - 1}
-          tasksPerDay={today.data.tasksPerDay}
-          free={free}
-        />
-      ))}
-      <QuestionCard question={today.data.question} partnerName={partnerName} />
-      <InsightCard date={today.data.date} />
-      {storage.data && <PicksCard premium={storage.data.plan === 'premium'} />}
-      <MoodCard partnerName={partnerName} pollMs={POLL_MS} />
-      <ProposeCard pollMs={POLL_MS} />
-      <LoveQuizNudge partnerName={partnerName} />
-      <YearStoryNudge />
-    </Screen>
+    <View style={styles.flex}>
+      <Screen
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() =>
+              refresh(
+                Promise.all([
+                  today.refetch(),
+                  queryClient.invalidateQueries({ queryKey: ['mood'] }),
+                  queryClient.invalidateQueries({ queryKey: ['proposal'] }),
+                  queryClient.invalidateQueries({ queryKey: ['pings'] }),
+                  queryClient.invalidateQueries({ queryKey: ['countdowns'] }),
+                ]),
+              )
+            }
+            tintColor={Colors.accent}
+          />
+        }>
+        <Header me={user?.name ?? s.someone} partner={partnerName} couple={couple.data ?? null} plan={storage.data?.plan} />
+        <ProposalMoment partnerName={partnerName} myGender={user?.gender} pollMs={POLL_MS} />
+        <QuickNav />
+        <PhaseCard phase={today.data.phase} streak={today.data.streak.days} />
+        {free && couple.data && today.data.streak.days >= 7 && (
+          <StreakUpsell coupleId={couple.data.id} days={today.data.streak.days} />
+        )}
+        <PetCard pet={today.data.streak.pet} />
+        {today.data.streak.restore && <RestoreCard restore={today.data.streak.restore} streak={today.data.streak.days} />}
+        {[today.data.task, ...today.data.moreTasks].map((task, i, tasks) => (
+          <TaskCard
+            key={task.id}
+            task={task}
+            index={i}
+            last={i === tasks.length - 1}
+            tasksPerDay={today.data.tasksPerDay}
+            free={free}
+          />
+        ))}
+        <QuestionCard question={today.data.question} partnerName={partnerName} />
+        <InsightCard date={today.data.date} />
+        {storage.data && <PicksCard premium={storage.data.plan === 'premium'} />}
+        <MoodCard partnerName={partnerName} pollMs={POLL_MS} />
+        <ProposeCard pollMs={POLL_MS} />
+        <LoveQuizNudge partnerName={partnerName} />
+        <YearStoryNudge />
+      </Screen>
+      {/* Over the scroll, in the bottom right: hold and slide to an action. */}
+      <QuickActions />
+    </View>
   );
 }
 
@@ -148,42 +156,86 @@ function Header({ me, partner, couple, plan }: { me: string; partner: string; co
   );
 }
 
-const NAV: { href: '/memories' | '/goals' | '/lists' | '/achievements'; glyph: string; tone: Tone; label: (s: ReturnType<typeof useStrings>) => string }[] = [
-  { href: '/memories', glyph: '✦', tone: 'pink', label: (s) => s.memories },
-  { href: '/goals', glyph: '◎', tone: 'mint', label: (s) => s.navGoals },
-  { href: '/lists', glyph: '☰', tone: 'sky', label: (s) => s.navLists },
-  { href: '/achievements', glyph: '★', tone: 'gold', label: (s) => s.achievements },
+type NavItem = {
+  href: '/memories' | '/goals' | '/achievements' | '/countdowns' | '/lists' | '/ping';
+  glyph: string;
+  tone: Tone;
+  label: (s: Strings) => string;
+};
+
+// Two rows of three: the couple's own things first, then the small everyday ones that used to sit on
+// Today itself (countdowns, lists, the "thinking of you" ping).
+const NAV: NavItem[][] = [
+  [
+    { href: '/memories', glyph: '✦', tone: 'pink', label: (s) => s.memories },
+    { href: '/goals', glyph: '◎', tone: 'mint', label: (s) => s.navGoals },
+    { href: '/achievements', glyph: '★', tone: 'gold', label: (s) => s.achievements },
+  ],
+  [
+    { href: '/countdowns', glyph: '⧗', tone: 'sky', label: (s) => s.navCountdowns },
+    { href: '/lists', glyph: '☰', tone: 'lavender', label: (s) => s.navLists },
+    { href: '/ping', glyph: '♥', tone: 'coral', label: (s) => s.navPing },
+  ],
 ];
+
+// A small corner note on a tile, so what the Today cards used to say is still seen at a glance:
+// days to the nearest countdown, new things in the lists.
+function useNavBadges(): Partial<Record<NavItem['href'], string>> {
+  const s = useStrings();
+  const countdowns = useQuery({ queryKey: ['countdowns'], queryFn: api.countdowns, refetchInterval: POLL_MS });
+  const lists = useQuery({ queryKey: ['lists'], queryFn: api.lists, refetchInterval: POLL_MS });
+  const badges: Partial<Record<NavItem['href'], string>> = {};
+  const next = countdowns.data?.items[0];
+  if (next)
+    badges['/countdowns'] =
+      next.daysLeft === 0 ? s.countdownToday : next.daysLeft === 1 ? s.countdownTomorrow : s.navCountdownDays(next.daysLeft);
+  const fresh = lists.data?.items.reduce((n, l) => n + l.new, 0) ?? 0;
+  if (fresh > 0) badges['/lists'] = s.number(fresh);
+  return badges;
+}
 
 function QuickNav() {
   const s = useStrings();
+  const badges = useNavBadges();
   return (
-    <View style={styles.nav}>
-      {NAV.map((item, i) => {
-        const tone = Tones[item.tone];
-        return (
-          <Tap
-            key={item.href}
-            accessibilityRole="button"
-            accessibilityLabel={item.label(s)}
-            onPress={() => {
-              tapFeedback();
-              router.push(item.href);
-            }}
-            style={styles.navItem}>
-            <LinearGradient colors={tone.wash} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.navTile, { borderColor: tone.border }]}>
-              <Pop delay={200 + i * 90}>
-                <LinearGradient colors={tone.gradient} style={styles.navIcon}>
-                  <Text style={[styles.navGlyph, { color: tone.onColor }]}>{item.glyph}</Text>
+    <View style={styles.navRows}>
+      {NAV.map((row, r) => (
+        <View key={r} style={styles.nav}>
+          {row.map((item, i) => {
+            const tone = Tones[item.tone];
+            const badge = badges[item.href];
+            return (
+              <Tap
+                key={item.href}
+                accessibilityRole="button"
+                accessibilityLabel={badge ? `${item.label(s)}, ${badge}` : item.label(s)}
+                onPress={() => {
+                  tapFeedback();
+                  router.push(item.href);
+                }}
+                style={styles.navItem}>
+                <LinearGradient colors={tone.wash} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.navTile, { borderColor: tone.border }]}>
+                  <Pop delay={200 + (r * 3 + i) * 90}>
+                    <LinearGradient colors={tone.gradient} style={styles.navIcon}>
+                      <Text style={[styles.navGlyph, { color: tone.onColor }]}>{item.glyph}</Text>
+                    </LinearGradient>
+                  </Pop>
+                  <Text style={styles.navLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+                    {item.label(s)}
+                  </Text>
                 </LinearGradient>
-              </Pop>
-              <Text style={styles.navLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
-                {item.label(s)}
-              </Text>
-            </LinearGradient>
-          </Tap>
-        );
-      })}
+                {badge && (
+                  <View style={[styles.navBadge, { backgroundColor: tone.color }]}>
+                    <Text style={styles.navBadgeText} numberOfLines={1}>
+                      {badge}
+                    </Text>
+                  </View>
+                )}
+              </Tap>
+            );
+          })}
+        </View>
+      ))}
     </View>
   );
 }
@@ -574,6 +626,7 @@ function Status({ text, done }: { text: string; done?: boolean }) {
 }
 
 const styles = StyleSheet.create({
+  flex: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.three },
   headerText: { flex: 1, gap: Spacing.one },
   names: { fontSize: 30, lineHeight: 38 },
@@ -599,6 +652,7 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
   },
   profileGlyph: { color: Colors.text, fontSize: 22, lineHeight: 26 },
+  navRows: { gap: Spacing.two },
   nav: { flexDirection: 'row', gap: Spacing.two },
   navItem: { flex: 1 },
   navTile: {
@@ -612,6 +666,20 @@ const styles = StyleSheet.create({
   navIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   navGlyph: { fontSize: 20, lineHeight: 24, fontWeight: '700' },
   navLabel: { color: Colors.text, fontSize: 11, fontWeight: '700', textAlign: 'center' },
+  navBadge: {
+    position: 'absolute',
+    top: -6,
+    right: -4,
+    minWidth: 22,
+    maxWidth: '80%',
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: Radius.pill,
+    borderWidth: 2,
+    borderColor: Colors.background,
+    alignItems: 'center',
+  },
+  navBadgeText: { color: '#FFFFFF', fontSize: 11, lineHeight: 14, fontWeight: '800' },
   phaseCard: { gap: Spacing.three },
   phaseRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.four },
   phaseText: { flex: 1, gap: 2 },

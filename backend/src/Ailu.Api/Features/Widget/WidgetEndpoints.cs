@@ -1,5 +1,6 @@
 using Ailu.Api.Data;
 using Ailu.Api.Domain;
+using Ailu.Api.Features.Countdowns;
 using Ailu.Api.Features.Daily;
 using Ailu.Api.Infrastructure;
 using Ailu.Api.Services;
@@ -12,6 +13,8 @@ namespace Ailu.Api.Features.Widget;
 // state, so it carries no answers and no task text beyond the title.
 public sealed record WidgetTaskDto(string Title, string State, int Done, int PerDay);
 public sealed record WidgetQuestionDto(bool Answered, bool PartnerAnswered, bool Revealed);
+// The nearest countdown still ahead: DaysLeft from the widget's date, 0 on the day.
+public sealed record WidgetCountdownDto(string Title, string Kind, DateOnly NextDate, int DaysLeft);
 public sealed record WidgetDto(
     DateOnly Date,
     // When the couple's next day starts. The widget switches to "a new task is waiting" then,
@@ -30,7 +33,8 @@ public sealed record WidgetDto(
     double PhaseFill,
     int? NextPhaseAt,
     WidgetTaskDto Task,
-    WidgetQuestionDto Question);
+    WidgetQuestionDto Question,
+    WidgetCountdownDto? Countdown);
 
 public static class WidgetEndpoints
 {
@@ -60,6 +64,7 @@ public static class WidgetEndpoints
         var streak = StreakService.StateOf(c);
         var phase = Phases.For(c.NurEarned);
         var days = today.DayNumber - CoupleCalendar.DayOf(c, c.StartedAt).DayNumber + 1;
+        var countdown = await CountdownEndpoints.NearestAsync(scope, db, today, ct);
 
         return Results.Ok(new WidgetDto(
             today,
@@ -75,6 +80,7 @@ public static class WidgetEndpoints
             Math.Round(phase.Fill, 4),
             phase.NextAt,
             new WidgetTaskDto(current.Title, current.State, done, Plans.TasksPerDay(c.Plan)),
-            new WidgetQuestionDto(q.MyAnswer is not null, q.PartnerAnswered, q.RevealedAt is not null)));
+            new WidgetQuestionDto(q.MyAnswer is not null, q.PartnerAnswered, q.RevealedAt is not null),
+            countdown is null ? null : new WidgetCountdownDto(countdown.Title, countdown.Kind, countdown.NextDate, countdown.DaysLeft)));
     }
 }

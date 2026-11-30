@@ -186,6 +186,8 @@ AiEndpoints.Map(app);
 BillingEndpoints.Map(app);
 GiftEndpoints.Map(app);
 Ailu.Api.Features.Proposals.ProposalEndpoints.Map(app);
+Ailu.Api.Features.Pings.PingEndpoints.Map(app);
+Ailu.Api.Features.Countdowns.CountdownEndpoints.Map(app);
 WidgetEndpoints.Map(app);
 
 app.Run();

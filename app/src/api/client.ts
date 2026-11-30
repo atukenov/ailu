@@ -15,6 +15,9 @@ import type {
   Gender,
   DailyQuestion,
   DailyTask,
+  Countdown,
+  CountdownInput,
+  CountdownList,
   Goal,
   ListKind,
   SharedList,
@@ -32,6 +35,8 @@ import type {
   MoodLevel,
   Phase,
   PhotoBook,
+  PingKind,
+  PingState,
   ProposalState,
   Problem,
   Redeemed,
@@ -130,12 +135,15 @@ export const api = {
     request<void>('POST', '/v1/me/devices/unregister', { pushToken, platform }),
   deleteAccount: () => request<void>('DELETE', '/v1/me'),
   updateMe: (
-    patch: Partial<Pick<User, 'name' | 'locale' | 'timeZone'>> & { avatarEmoji?: string; birthDate?: string; gender?: Gender; married?: boolean },
+    patch: Partial<Pick<User, 'name' | 'locale' | 'timeZone'>> & { avatarEmoji?: string; birthDate?: string; gender?: Gender; married?: boolean; pingPush?: boolean },
   ) => request<User>('PATCH', '/v1/me', patch),
   proposal: () => request<ProposalState>('GET', '/v1/couple/proposal'),
   propose: (message: string) => request<ProposalState>('POST', '/v1/couple/proposal', { message }),
   answerProposal: (id: string, yes: boolean) => request<ProposalState>('POST', `/v1/couple/proposal/${id}/answer`, { yes }),
   withdrawProposal: (id: string) => request<ProposalState>('DELETE', `/v1/couple/proposal/${id}`),
+  pings: () => request<PingState>('GET', '/v1/couple/pings'),
+  sendPing: (kind: PingKind) => request<PingState>('POST', '/v1/couple/pings', { kind }),
+  pingsSeen: () => request<PingState>('POST', '/v1/couple/pings/seen'),
 
   couple: async (): Promise<Couple | null> => {
     try {
@@ -188,6 +196,10 @@ export const api = {
   giveMoodConsent: () => request<void>('PUT', '/v1/me/mood-consent'),
   withdrawMoodConsent: () => request<void>('DELETE', '/v1/me/mood-consent'),
 
+  countdowns: () => request<CountdownList>('GET', '/v1/couple/countdowns'),
+  createCountdown: (input: CountdownInput) => request<Countdown>('POST', '/v1/couple/countdowns', input),
+  updateCountdown: (id: string, input: Partial<CountdownInput>) => request<Countdown>('PATCH', `/v1/couple/countdowns/${id}`, input),
+  deleteCountdown: (id: string) => request<CountdownList>('DELETE', `/v1/couple/countdowns/${id}`),
   goals: () => request<GoalList>('GET', '/v1/couple/goals'),
   goal: (id: string) => request<Goal>('GET', `/v1/couple/goals/${id}`),
   createGoal: (input: GoalInput) => request<Goal>('POST', '/v1/couple/goals', input),
