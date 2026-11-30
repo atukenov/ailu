@@ -12,6 +12,8 @@ export type User = {
   birthDate?: string | null;
   gender?: Gender | null;
   married?: boolean | null;
+  // Whether the partner's pings arrive as pushes. Off still shows them in the app.
+  pingPush?: boolean;
 };
 
 export type Gender = 'male' | 'female';
@@ -589,4 +591,20 @@ export type ProposalState = {
   engagedAt: string | null;
   pending: Proposal | null;
   last: Proposal | null;
+};
+
+export type PingKind = 'thinking' | 'wake_up';
+
+export type Ping = { id: string; kind: PingKind; fromMe: boolean; createdAt: string; seenAt: string | null };
+
+// incoming: the partner's pings not shown yet, oldest first. lastSent: my latest ping today.
+export type PingState = {
+  incoming: Ping[];
+  lastSent: Ping | null;
+  canThink: boolean;
+  nextThinkingAt: string | null;
+  thinkingLeftToday: number;
+  canWakeUp: boolean;
+  wakeUpBlocked: 'not_morning' | 'sent_today' | null;
+  noPartner: boolean;
 };

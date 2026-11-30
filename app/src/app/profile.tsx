@@ -36,6 +36,10 @@ export default function Profile() {
       void queryClient.invalidateQueries({ queryKey: ['today'] });
     },
   });
+  const pingPush = useMutation({
+    mutationFn: (on: boolean) => api.updateMe({ pingPush: on }),
+    onSuccess: (user) => setUser(user),
+  });
   const [picking, setPicking] = useState(false);
   const [editingAbout, setEditingAbout] = useState(false);
   const emoji = useMutation({
@@ -169,6 +173,16 @@ export default function Profile() {
           ))}
         </View>
         <ErrorText error={language.error} />
+      </Card>
+
+      <Card tone="pink">
+        <T variant="label">{s.pingPushTitle}</T>
+        <T variant="secondary">{s.pingPushHint}</T>
+        <View style={styles.languages} accessibilityRole="radiogroup">
+          <Chip label={s.pingPushOn} selected={user?.pingPush !== false} onPress={() => pingPush.mutate(true)} />
+          <Chip label={s.pingPushOff} selected={user?.pingPush === false} onPress={() => pingPush.mutate(false)} />
+        </View>
+        <ErrorText error={pingPush.error} />
       </Card>
 
       <Card tone="lavender">
