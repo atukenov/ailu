@@ -20,6 +20,9 @@ const RADIUS = 150;
 const CATCH = 46;
 // A press this long opens the fan; a quick tap opens it too, to tap an option.
 const HOLD_MS = 260;
+// The box the fan is laid out in, centred on the button and big enough to hold every option, so the
+// options sit inside their parent's bounds on both iOS and Android.
+const FAN = 2 * (RADIUS + OPTION);
 
 type ActionId = 'ping' | 'memory' | 'plan' | 'countdown' | 'list';
 
@@ -198,24 +201,21 @@ export function QuickActions() {
           <Text style={styles.captionText}>{caption}</Text>
         </Animated.View>
       )}
-      <View style={[styles.anchor, { bottom: bottom + BUTTON / 2 }]} pointerEvents="box-none">
+      <View style={[styles.anchor, { bottom: bottom + BUTTON / 2 - FAN / 2 }]} pointerEvents="box-none">
         {open &&
           ACTIONS.map((a, i) => {
             const tone = Tones[a.tone];
             const on = hover === i;
             return (
+              // Placed with left/top, not a transform: the zoom animation sets its own transform, which used
+              // to wipe the offset and leave every option hidden under the + button.
               <Animated.View
                 key={a.id}
                 entering={ZoomIn.delay(i * 35)
                   .springify()
                   .damping(14)}
                 exiting={ZoomOut.duration(120)}
-                style={[
-                  styles.optionBox,
-                  {
-                    transform: [{ translateX: OFFSETS[i].x }, { translateY: OFFSETS[i].y }],
-                  },
-                ]}
+                style={[styles.optionBox, { left: FAN / 2 - OPTION / 2 + OFFSETS[i].x, top: FAN / 2 - OPTION / 2 + OFFSETS[i].y }]}
               >
                 <Pressable
                   accessibilityRole="button"
@@ -253,17 +253,17 @@ export function QuickActions() {
 
 const styles = StyleSheet.create({
   backdrop: { backgroundColor: 'rgba(10, 5, 15, 0.55)' },
-  // The button's centre; options are placed from here.
+  // Centred on the button; options are placed from its middle.
   anchor: {
     position: 'absolute',
-    right: Spacing.four + BUTTON / 2,
-    width: 0,
-    height: 0,
+    right: Spacing.four + BUTTON / 2 - FAN / 2,
+    width: FAN,
+    height: FAN,
   },
   buttonBox: {
     position: 'absolute',
-    left: -BUTTON / 2,
-    top: -BUTTON / 2,
+    left: FAN / 2 - BUTTON / 2,
+    top: FAN / 2 - BUTTON / 2,
     width: BUTTON,
     height: BUTTON,
   },
@@ -282,8 +282,6 @@ const styles = StyleSheet.create({
   plus: { color: '#3A0F24', fontSize: 34, lineHeight: 38, fontWeight: '700' },
   optionBox: {
     position: 'absolute',
-    left: -OPTION / 2,
-    top: -OPTION / 2,
     width: OPTION,
     height: OPTION,
   },
