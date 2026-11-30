@@ -22,6 +22,7 @@ public sealed class AiluDb(DbContextOptions<AiluDb> options) : DbContext(options
     public DbSet<Proposal> Proposals => Set<Proposal>();
     public DbSet<Ping> Pings => Set<Ping>();
     public DbSet<Countdown> Countdowns => Set<Countdown>();
+    public DbSet<CalendarPlan> CalendarPlans => Set<CalendarPlan>();
     public DbSet<Memory> Memories => Set<Memory>();
     public DbSet<MemoryPhoto> MemoryPhotos => Set<MemoryPhoto>();
     public DbSet<MemoryReaction> MemoryReactions => Set<MemoryReaction>();
@@ -89,6 +90,16 @@ public sealed class AiluDb(DbContextOptions<AiluDb> options) : DbContext(options
             e.Property(x => x.Kind).HasConversion<string>().HasMaxLength(12);
             e.HasOne<Couple>().WithMany().HasForeignKey(x => x.CoupleId);
             e.HasOne<User>().WithMany().HasForeignKey(x => x.CreatedById);
+        });
+
+        b.Entity<CalendarPlan>(e =>
+        {
+            e.HasIndex(x => new { x.CoupleId, x.Date });
+            e.Property(x => x.Title).HasMaxLength(Ailu.Api.Domain.Calendar.TitleMaxLength);
+            e.Property(x => x.Kind).HasConversion<string>().HasMaxLength(10);
+            e.HasOne<Couple>().WithMany().HasForeignKey(x => x.CoupleId);
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.CreatedById);
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.OwnerId);
         });
 
         b.Entity<PhoneCode>(e =>

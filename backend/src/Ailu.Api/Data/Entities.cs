@@ -253,7 +253,7 @@ public sealed class Device
     public DateTimeOffset LastSeenAt { get; set; }
 }
 
-public enum PushKind { MorningTask, EveningAnswer, GoalReminder, Occasion, Proposal, ProposalAnswer, WakeUp, Countdown, CountdownAdded, SharedList }
+public enum PushKind { MorningTask, EveningAnswer, GoalReminder, Occasion, Proposal, ProposalAnswer, WakeUp, Countdown, CountdownAdded, SharedList, CalendarPlan }
 
 public enum PingKind { Thinking, WakeUp }
 
@@ -287,6 +287,32 @@ public sealed class Countdown
     // The day itself. For a yearly countdown, the first one (the wedding day for a wedding anniversary).
     public DateOnly Date { get; set; }
     public bool Yearly { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
+}
+
+// A plan on the couple's shared calendar: so each partner sees on which days the other is busy (work
+// trip, friends, family) and which days they keep for each other. A plan belongs to one partner or to
+// both (OwnerId null) and may last several days (EndDate). Either partner can add, change or remove any
+// plan, like countdowns. Countdowns, birthdays and holidays show on the calendar too, from their own tables.
+public enum CalendarPlanKind { Work, Friends, Family, Sport, Trip, Study, Date, Other }
+
+public sealed class CalendarPlan
+{
+    public Guid Id { get; set; }
+    public Guid CoupleId { get; set; }
+    public Guid CreatedById { get; set; }
+
+    // Whose plan it is: one of the partners, or null for a plan of the two of them together.
+    public Guid? OwnerId { get; set; }
+    public required string Title { get; set; }
+    public CalendarPlanKind Kind { get; set; }
+    public DateOnly Date { get; set; }
+
+    // The last day of a plan that lasts several days; equal to Date for a one-day plan.
+    public DateOnly EndDate { get; set; }
+
+    // When it starts, or null for the whole day.
+    public TimeOnly? Time { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
 }
 

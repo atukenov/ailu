@@ -658,3 +658,57 @@ export type CountdownList = {
 };
 
 export type CountdownInput = { title: string; kind: CountdownKind; date: string; yearly: boolean };
+
+// The shared calendar. who is seen from the caller: "me", "partner" or "both".
+export type PlanKind = 'work' | 'friends' | 'family' | 'sport' | 'trip' | 'study' | 'date' | 'other';
+export type PlanWho = 'me' | 'partner' | 'both';
+
+// date..endDate are yyyy-MM-dd (equal for a one-day plan); time is HH:mm or null for the whole day.
+export type CalendarPlan = {
+  id: string;
+  title: string;
+  kind: PlanKind;
+  who: PlanWho;
+  date: string;
+  endDate: string;
+  time: string | null;
+  createdByMe: boolean;
+  createdAt: string;
+};
+
+// A day other features put on the calendar. birthday: who is me/partner; anniversary: years in the app;
+// milestone: days together; holiday: slug; countdown: title, countdownId, countdownKind, years (yearly).
+export type CalendarEvent = {
+  date: string;
+  kind: 'birthday' | 'anniversary' | 'milestone' | 'holiday' | 'countdown';
+  slug: string | null;
+  title: string | null;
+  who: 'me' | 'partner' | null;
+  years: number | null;
+  days: number | null;
+  countdownId: string | null;
+  countdownKind: CountdownKind | null;
+};
+
+// active counts the plans whose last day is today or later; that is what the limit counts.
+export type CalendarRange = {
+  from: string;
+  to: string;
+  today: string;
+  plans: CalendarPlan[];
+  events: CalendarEvent[];
+  plan: Plan;
+  limit: number | null;
+  active: number;
+  canCreate: boolean;
+};
+
+export type PlanInput = {
+  title: string;
+  kind: PlanKind;
+  who: PlanWho;
+  date: string;
+  endDate: string;
+  time: string | null;
+  allDay?: boolean;
+};

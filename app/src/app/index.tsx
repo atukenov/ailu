@@ -7,6 +7,7 @@ import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native'
 import { api } from '@/api/client';
 import type { Couple, DailyQuestion, DailyTask, Pet, PetKind, Phase, Plan, Streak, StreakRestore, Today } from '@/api/types';
 import { PlanTag } from '@/components/avatar';
+import { localToday } from '@/components/calendar';
 import { InsightCard } from '@/components/insight';
 import { MoodCard } from '@/components/mood';
 import { ProposalMoment, ProposeCard } from '@/components/proposal';
@@ -70,6 +71,7 @@ export default function TodayScreen() {
                   queryClient.invalidateQueries({ queryKey: ['proposal'] }),
                   queryClient.invalidateQueries({ queryKey: ['pings'] }),
                   queryClient.invalidateQueries({ queryKey: ['countdowns'] }),
+                  queryClient.invalidateQueries({ queryKey: ['calendar'] }),
                   queryClient.invalidateQueries({ queryKey: ['recipes'] }),
                 ]),
               )
@@ -160,14 +162,15 @@ function Header({ me, emoji, partner, couple, plan }: { me: string; emoji?: stri
 }
 
 type NavItem = {
-  href: '/memories' | '/goals' | '/achievements' | '/recipes' | '/countdowns' | '/lists' | '/ping' | '/ai-picks';
+  href: '/memories' | '/goals' | '/achievements' | '/recipes' | '/calendar' | '/lists' | '/ping' | '/ai-picks';
   glyph: string;
   tone: Tone;
   label: (s: Strings) => string;
 };
 
 // Two rows of four, so Today keeps only the daily loop and everything else is one tap away: the
-// couple's own things first, then the everyday ones (countdowns, lists with shopping and home to-dos,
+// couple's own things first, then the everyday ones (the shared calendar, which holds the countdowns too,
+// lists with shopping and home to-dos,
 // the "thinking of you" ping, AI picks).
 const NAV: NavItem[][] = [
   [
@@ -177,23 +180,27 @@ const NAV: NavItem[][] = [
     { href: '/recipes', glyph: '♨', tone: 'coral', label: (s) => s.navRecipes },
   ],
   [
-    { href: '/countdowns', glyph: '⧗', tone: 'sky', label: (s) => s.navCountdowns },
+    { href: '/calendar', glyph: '☷', tone: 'sky', label: (s) => s.navCalendar },
     { href: '/lists', glyph: '☰', tone: 'lavender', label: (s) => s.navLists },
     { href: '/ping', glyph: '♥', tone: 'pink', label: (s) => s.navPing },
     { href: '/ai-picks', glyph: '✧', tone: 'gold', label: (s) => s.navPicks },
   ],
 ];
 
-// A small corner note on a tile, so what the Today cards used to say is still seen at a glance:
-// days to the nearest countdown, new things in the lists.
+// A small corner note on a tile, so what the Today cards used to say is still seen at a glance: plans
+// on the calendar today (or days to the nearest countdown when there are none), new things in the lists.
 function useNavBadges(): Partial<Record<NavItem['href'], string>> {
   const s = useStrings();
   const countdowns = useQuery({ queryKey: ['countdowns'], queryFn: api.countdowns, refetchInterval: POLL_MS });
+  const day = localToday();
+  const calendar = useQuery({ queryKey: ['calendar', day, day], queryFn: () => api.calendar(day, day), refetchInterval: POLL_MS });
   const lists = useQuery({ queryKey: ['lists'], queryFn: api.lists, refetchInterval: POLL_MS });
   const badges: Partial<Record<NavItem['href'], string>> = {};
   const next = countdowns.data?.items[0];
-  if (next)
-    badges['/countdowns'] =
+  const plansToday = calendar.data?.plans.length ?? 0;
+  if (plansToday > 0) badges['/calendar'] = s.number(plansToday);
+  else if (next)
+    badges['/calendar'] =
       next.daysLeft === 0 ? s.countdownToday : next.daysLeft === 1 ? s.countdownTomorrow : s.navCountdownDays(next.daysLeft);
   const fresh = lists.data?.items.reduce((n, l) => n + l.new, 0) ?? 0;
   if (fresh > 0) badges['/lists'] = s.number(fresh);
