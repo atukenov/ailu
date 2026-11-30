@@ -55,6 +55,7 @@ const CoupleWidgetLayout = (p: CoupleWidgetProps) => {
       <Text color={text} maxLines={2} style={{ fontSize: 14, fontWeight: 'bold' }}>{p.title}</Text>
       <Text color={statusColor} maxLines={2} style={{ fontSize: 12, fontWeight: '600' }}>{`● ${p.status}`}</Text>
       {p.note !== '' && <Text color={muted} maxLines={1} style={{ fontSize: 11 }}>{p.note}</Text>}
+      {p.countdown !== '' && <Text color={moon} maxLines={1} style={{ fontSize: 12, fontWeight: '600' }}>{p.countdown}</Text>}
     </Column>
   );
 };

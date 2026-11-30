@@ -926,6 +926,56 @@ export const kk: Strings = {
     invalid_productId: 'Мұндай сыйлық жоқ.',
   },
 
+  countdowns: 'Кері санақ',
+  countdownsKicker: 'БІРГЕ КҮТЕМІЗ',
+  countdownsEmptyTitle: 'Ерекше күнді күтіп жүрсіз бе?',
+  countdownsEmptyHint:
+    'Мерейтойға, сапарға немесе кездесуге дейін кері санақ қосыңыз. Қанша қалғанын екеуіңіз де көресіз, ал сол күні еске салу келеді.',
+  countdownsAll: 'Барлық санақтар',
+  addCountdown: 'Кері санақ қосу',
+  newCountdown: 'Жаңа кері санақ',
+  editCountdown: 'Кері санақ',
+  countdownTitle: 'Атауы',
+  countdownPlaceholders: {
+    anniversary: 'Үйлену тойының мерейтойы',
+    trip: 'Ыстықкөлдегі демалыс',
+    wedding: 'Біздің той',
+    meeting: 'Жақында кездесеміз',
+    other: 'Маңызды күн',
+  },
+  countdownKind: 'Қандай күн',
+  countdownKinds: {
+    anniversary: 'Мерейтой',
+    trip: 'Сапар',
+    wedding: 'Той',
+    meeting: 'Кездесуге дейін',
+    other: 'Басқа',
+  },
+  countdownDate: 'Күні',
+  countdownYearly: 'Жыл сайын қайталау',
+  countdownYearlyHint: 'Мерейтойлар үшін: әр мерекеден кейін санақ қайта басталады.',
+  countdownDateWrong: 'Күнді тексеріңіз: бүгінгі немесе алдағы күн керек.',
+  countdownDateWrongYearly: 'Күнді тексеріңіз.',
+  countdownCreate: 'Санақты бастау',
+  countdownDelete: 'Кері санақты өшіру',
+  countdownDeleteConfirm: 'Кері санақ екеуіңізде де жойылады. Өшіресіз бе?',
+  countdownDays: () => 'күн',
+  countdownToday: 'Бүгін!',
+  countdownTomorrow: 'Ертең',
+  countdownLeft: 'қалды',
+  countdownYears: (n: number) => `${n} жыл`,
+  countdownGone: 'Бұл кері санақ енді жоқ: мүмкін, оны серіктесіңіз өшірген шығар.',
+  countdownPast: 'Өткендер',
+  countdownLimitTitle: (n: number, plan: string) => `${plan === 'plus' ? 'Plus-та' : 'Тегін нұсқада'} ${n} кері санаққа дейін`,
+  countdownLimitHint: (next: string, limit: number | null) =>
+    'Өткен санақтар орын босатады. ' +
+    (limit == null ? `${next} нұсқасында кері санақ шексіз.` : `${next} нұсқасында ${limit} санаққа дейін.`),
+  paywallCountdownsTitle: 'Көбірек маңызды күн',
+  paywallCountdownsBody: (next: string, limit: number | null) =>
+    limit == null
+      ? `Қанша күн болса да бірге күтіңіз. ${next} нұсқасында кері санақ шексіз.`
+      : `Көбірек күнді бірге күтіңіз: ${next} нұсқасында бір мезгілде ${limit} санаққа дейін.`,
+
   widget: {
     daysTogether: () => 'күн біргеміз',
     streak: () => 'күн қатарынан',
@@ -943,6 +993,8 @@ export const kk: Strings = {
     partnerAnswered: (name: string) => `${name} күн сұрағына жауап берді`,
     answersOpen: 'Күн сұрағының жауаптары ашылды',
     signedOut: 'Жұбыңызды осы жерден көру үшін Ailu-ды ашыңыз',
+    countdown: (title: string, days: number) =>
+      days === 0 ? `${title}: бүгін!` : days === 1 ? `${title}: ертең` : `${title}: ${days} күн қалды`,
   },
 };
 

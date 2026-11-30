@@ -11,7 +11,7 @@ namespace Ailu.Api.Services;
 // the photo files, their reactions, their answers to daily questions and to the love-languages quiz, goals they proposed that the
 // partner never joined, the wishes they typed for AI selections, their gift wishes on shared lists.
 // Kept, anonymous: the couple's нұр ledger, phase and streak, the days of tasks done together, goals
-// both had joined, the partner's own memories and answers. The user row stays as a bare id (no phone,
+// both had joined, the couple's countdowns, the partner's own memories and answers. The user row stays as a bare id (no phone,
 // no name) so those records keep a valid author, and the partner sees them unsigned.
 // A current couple ends, as if the person had ended it: the partner can pair again.
 // Photo book orders: an unpaid one is cancelled and the delivery details (name, phone, address) go, except

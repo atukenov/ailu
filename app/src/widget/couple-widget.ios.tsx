@@ -59,7 +59,8 @@ const CoupleWidgetLayout = (p: CoupleWidgetProps, env: WidgetEnvironment) => {
     return (
       <VStack alignment="leading" spacing={1} modifiers={base}>
         <Text modifiers={[font({ size: 15, weight: 'bold', design: 'rounded' })]}>{`🔥 ${p.streak} · ${p.days} ${p.daysLabel}`}</Text>
-        <Text modifiers={[font({ size: 13 }), lineLimit(2)]}>{p.status}</Text>
+        <Text modifiers={[font({ size: 13 }), lineLimit(p.countdown !== '' ? 1 : 2)]}>{p.status}</Text>
+        {p.countdown !== '' && <Text modifiers={[font({ size: 12 }), lineLimit(1)]}>{p.countdown}</Text>}
       </VStack>
     );
   }
@@ -95,6 +96,9 @@ const CoupleWidgetLayout = (p: CoupleWidgetProps, env: WidgetEnvironment) => {
         {streakBlock}
         <Spacer />
         {status}
+        {p.countdown !== '' && (
+          <Text modifiers={[font({ size: 11, weight: 'medium' }), foregroundStyle(moon), lineLimit(1), minimumScaleFactor(0.8)]}>{p.countdown}</Text>
+        )}
       </VStack>
     );
   }
@@ -122,6 +126,9 @@ const CoupleWidgetLayout = (p: CoupleWidgetProps, env: WidgetEnvironment) => {
         {status}
         {p.note !== '' && (
           <Text modifiers={[font({ size: 11 }), foregroundStyle(muted), lineLimit(1)]}>{p.note}</Text>
+        )}
+        {p.countdown !== '' && (
+          <Text modifiers={[font({ size: 12, weight: 'semibold' }), foregroundStyle(moon), lineLimit(1), minimumScaleFactor(0.8)]}>{p.countdown}</Text>
         )}
       </VStack>
     </HStack>

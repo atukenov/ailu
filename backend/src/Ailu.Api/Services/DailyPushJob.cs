@@ -9,8 +9,8 @@ namespace Ailu.Api.Services;
 
 // At most three pushes a day per person, all in the couple's own time zone:
 // - 09:00, the task of the day, to both partners (the day's items are created here if needed);
-// - 12:00, only on a date that matters (a birthday, the anniversary, a holiday; see Occasions), worded
-//   by the person's and the partner's gender;
+// - 12:00, only on a date that matters: the day of one of the couple's own countdowns first, else a
+//   birthday, the anniversary or a holiday (see Occasions), worded by the person's and the partner's gender;
 // - 20:00, only to someone whose partner has already answered the question and who hasn't;
 //   on Sundays, anyone who isn't owed that nudge hears about their goals instead (weekly reminder).
 // Each push is in the language the person chose in the app (Kazakh or Russian).
@@ -57,11 +57,22 @@ public sealed class DailyPushJob(AiluDb db, DailyContentService content, PushOut
     private async Task MiddayAsync(Couple couple, DateOnly day, CancellationToken ct)
     {
         var start = CoupleCalendar.DayOf(couple, couple.StartedAt);
+        // The couple's own day wins over a general one: one midday push at most.
+        var countdown = (await db.Countdowns.AsNoTracking().Where(c => c.CoupleId == couple.Id).OrderBy(c => c.CreatedAt).ToListAsync(ct))
+            .FirstOrDefault(c => Countdowns.NextDate(c, day) == day);
         foreach (var member in couple.Members)
         {
             var me = member.User;
             var partner = couple.Members.First(m => m.UserId != member.UserId).User;
             if (me is null || partner is null) continue;
+            if (countdown is not null)
+            {
+                if (await db.PushLog.AnyAsync(p => p.UserId == member.UserId && p.Date == day && p.Kind == PushKind.Occasion, ct)) continue;
+                var (title, body) = Countdowns.DayPush(countdown, Countdowns.Years(countdown, day), me.Locale == Locales.Kazakh);
+                await SendOnceAsync(member, day, PushKind.Countdown, title, body, ct);
+                continue;
+            }
+            if (await db.PushLog.AnyAsync(p => p.UserId == member.UserId && p.Date == day && p.Kind == PushKind.Countdown, ct)) continue;
             var push = Occasions.For(Person(me), Person(partner), start, day, me.Locale == Locales.Kazakh);
             if (push is not null) await SendOnceAsync(member, day, PushKind.Occasion, push.Title, push.Body, ct);
         }

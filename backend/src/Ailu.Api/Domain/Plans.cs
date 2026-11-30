@@ -25,6 +25,19 @@ public static class Plans
         _ => null
     };
 
+    // Countdowns a couple keeps going at once: Free 2, Plus 10, Premium without a limit (Claude's reading of
+    // the coordinator's "Free a small limit, paid more", 2026-11-29; not yet confirmed by Lev). Only the ones
+    // still ahead count: a one-off countdown whose day has passed frees its slot, a yearly one never does.
+    public const int FreeCountdowns = 2;
+    public const int PlusCountdowns = 10;
+
+    public static int? CountdownLimit(CouplePlan plan) => plan switch
+    {
+        CouplePlan.Free => FreeCountdowns,
+        CouplePlan.Plus => PlusCountdowns,
+        _ => null
+    };
+
     // Shared lists a couple keeps: Free 3, Plus 10, Premium without a limit, like goals. Unlike a
     // finished goal, a list can be deleted, which frees its slot. Every plan gets the same items per list.
     public const int FreeLists = 3;
