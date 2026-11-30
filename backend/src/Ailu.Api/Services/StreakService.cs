@@ -32,6 +32,8 @@ public sealed class StreakService(AiluDb db, IEnumerable<IStoreClient> stores, B
         c.StreakLostDays = s.LostDays;
         c.StreakLostLastDay = s.LostLastDay;
         c.StreakRestartedOn = s.RestartedOn;
+        // The pet's extras are won by the longest streak ever, so they stay won when a streak breaks.
+        c.PetBestDays = Math.Max(c.PetBestDays, s.Days);
     }
 
     public async Task<StreakDto> DtoAsync(Couple c, DateOnly today, CancellationToken ct = default)
@@ -50,7 +52,9 @@ public sealed class StreakService(AiluDb db, IEnumerable<IStoreClient> stores, B
                 Math.Max(0, missed - freeLeft - bought), product.PriceKzt, product.AppleProductId, product.GoogleProductId);
         }
 
-        var pet = c.PetKind is PetKind kind ? Pet.Of(kind, c.PetName, s, today, offer, c.StreakRestoredOn) : null;
+        var pet = c.PetKind is PetKind kind
+            ? Pet.Of(kind, c.PetName, s, today, offer, c.StreakRestoredOn, PetExtras.Wears(c), PetExtras.UnlockedCount(c.PetBestDays, c.Plan))
+            : null;
         return new StreakDto(Streak.Current(s, today), c.StreakLastDay, restore, pet);
     }
 

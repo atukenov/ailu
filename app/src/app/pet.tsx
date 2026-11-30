@@ -4,9 +4,10 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { api } from '@/api/client';
-import type { PetKind, Today } from '@/api/types';
+import type { PetKind, PetOutfit, Today } from '@/api/types';
 import { Tap, tapFeedback } from '@/components/motion';
 import { isHappy, PetFigure } from '@/components/pet';
+import { PetWardrobe } from '@/components/pet-wardrobe';
 import { Button, Card, Centered, ErrorText, Field, ProgressBar, Screen, T, TopBar } from '@/components/ui';
 import { Colors, Radius, Spacing, Tones } from '@/constants/theme';
 import { useStrings } from '@/i18n';
@@ -16,7 +17,8 @@ const STAGE_STARTS = [0, 3, 7, 30, 100];
 const NAME_MAX = 24;
 
 // Choosing the couple's pet, and later changing it or its name. The pet is shared: either partner picks
-// it and both see it. Its size comes from the streak, so switching loses nothing.
+// it and both see it. Its size comes from the streak, so switching loses nothing. Below it, the wardrobe
+// of extras the streak has won.
 export default function PetScreen() {
   const s = useStrings();
   const queryClient = useQueryClient();
@@ -24,6 +26,7 @@ export default function PetScreen() {
   const current = today.data?.streak.pet ?? null;
   const [kind, setKind] = useState<PetKind | null>(null);
   const [name, setName] = useState<string | null>(null);
+  const [wears, setWears] = useState<PetOutfit | null>(null);
   const chosen = kind ?? current?.kind ?? 'leopard';
   const typed = name ?? current?.name ?? '';
 
@@ -38,13 +41,14 @@ export default function PetScreen() {
 
   if (today.isPending) return <Centered />;
   const stage = current?.stage ?? 0;
+  const outfit = wears ?? current?.wears ?? null;
   return (
     <Screen>
       <TopBar title={s.petScreen} onBack={() => router.back()} />
       {current && (
         <Card tone={isHappy(current.mood) ? 'mint' : 'coral'}>
           <View style={styles.now}>
-            <PetFigure kind={current.kind} stage={current.stage} mood={current.mood} size={110} />
+            <PetFigure kind={current.kind} stage={current.stage} mood={current.mood} size={110} wears={outfit} />
             <View style={styles.nowText}>
               <T variant="label">{s.petStages[current.stage]}</T>
               <T variant="heading" numberOfLines={1}>
@@ -67,6 +71,7 @@ export default function PetScreen() {
           </T>
         </Card>
       )}
+      {current && <PetWardrobe pet={current} onWears={setWears} />}
       <T variant="secondary">{s.petScreenBody}</T>
       <View style={styles.choices}>
         {KINDS.map((k) => {
@@ -82,7 +87,7 @@ export default function PetScreen() {
                 setKind(k);
               }}
               style={[styles.choice, on && styles.choiceOn]}>
-              <PetFigure kind={k} stage={Math.max(stage, 2)} mood="happy" size={92} />
+              <PetFigure kind={k} stage={Math.max(stage, 2)} mood="happy" size={92} wears={outfit} />
               <T variant="heading" style={styles.center}>
                 {s.petKinds[k]}
               </T>

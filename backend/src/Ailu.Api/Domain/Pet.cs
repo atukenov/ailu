@@ -10,7 +10,10 @@ public enum PetKind { Foal, Camel, Leopard }
 // Asleep: no streak and nothing to restore; the pet waits for the couple to start one.
 public enum PetMood { Happy, Waiting, Sad, Revived, Asleep }
 
-public sealed record PetDto(string Kind, string? Name, int Stage, string Mood, int Days, int? NextStageAt);
+// `Wears` is the outfit the couple put on it. `Extras` counts the extras won so far, so the app can tell when a
+// new one has been won without loading the wardrobe.
+public sealed record PetDto(string Kind, string? Name, int Stage, string Mood, int Days, int? NextStageAt, PetOutfitDto Wears,
+    int Extras);
 
 public static class Pet
 {
@@ -37,7 +40,8 @@ public static class Pet
 
     // While a broken streak can still be restored, the pet keeps the size it had and is sad: restoring brings
     // it back as it was. Once the chance has passed, it is as big as the streak it has now.
-    public static PetDto Of(PetKind kind, string? name, StreakState s, DateOnly today, RestoreOffer? offer, DateOnly? revivedOn)
+    public static PetDto Of(PetKind kind, string? name, StreakState s, DateOnly today, RestoreOffer? offer, DateOnly? revivedOn,
+        PetOutfitDto wears, int extras)
     {
         var current = Streak.Current(s, today);
         var days = offer is null ? current : offer.Days + current;
@@ -47,7 +51,7 @@ public static class Pet
         else if (current > 0) mood = revivedOn == today ? PetMood.Revived : PetMood.Waiting;
         else mood = PetMood.Asleep;
 
-        return new PetDto(KindName(kind), name, StageOf(days), MoodName(mood), days, NextStageAt(days));
+        return new PetDto(KindName(kind), name, StageOf(days), MoodName(mood), days, NextStageAt(days), wears, extras);
     }
 
     public static string KindName(PetKind kind) => kind.ToString().ToLowerInvariant();
