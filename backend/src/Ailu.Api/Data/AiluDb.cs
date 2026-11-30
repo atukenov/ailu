@@ -32,6 +32,8 @@ public sealed class AiluDb(DbContextOptions<AiluDb> options) : DbContext(options
     public DbSet<SharedList> SharedLists => Set<SharedList>();
     public DbSet<SharedListItem> SharedListItems => Set<SharedListItem>();
     public DbSet<SharedListRead> SharedListReads => Set<SharedListRead>();
+    public DbSet<RecipeSave> RecipeSaves => Set<RecipeSave>();
+    public DbSet<RecipeCook> RecipeCooks => Set<RecipeCook>();
     public DbSet<Subscription> Subscriptions => Set<Subscription>();
     public DbSet<PlanCode> PlanCodes => Set<PlanCode>();
     public DbSet<CodeRedemption> CodeRedemptions => Set<CodeRedemption>();
@@ -276,6 +278,22 @@ public sealed class AiluDb(DbContextOptions<AiluDb> options) : DbContext(options
             e.HasKey(x => new { x.ListId, x.UserId });
             e.HasOne<SharedList>().WithMany().HasForeignKey(x => x.ListId);
             e.HasOne<User>().WithMany().HasForeignKey(x => x.UserId);
+        });
+
+        b.Entity<RecipeSave>(e =>
+        {
+            e.HasKey(x => new { x.CoupleId, x.RecipeId });
+            e.Property(x => x.RecipeId).HasMaxLength(40);
+            e.HasOne<Couple>().WithMany().HasForeignKey(x => x.CoupleId);
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.SavedById);
+        });
+
+        b.Entity<RecipeCook>(e =>
+        {
+            e.HasIndex(x => new { x.CoupleId, x.RecipeId, x.CookedOn }).IsUnique();
+            e.Property(x => x.RecipeId).HasMaxLength(40);
+            e.HasOne<Couple>().WithMany().HasForeignKey(x => x.CoupleId);
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.MarkedById);
         });
 
         b.Entity<LoveQuizRound>(e =>

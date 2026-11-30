@@ -69,6 +69,8 @@ function heading(s: Strings, reason: PaywallReason | undefined, storage: Storage
         title: s.paywallListsTitle,
         body: storage?.plan === 'plus' ? s.paywallListsBody('Premium', null) : s.paywallListsBody('Plus', 10),
       };
+    case 'recipes':
+      return { title: s.paywallRecipesTitle, body: s.paywallRecipesBody };
     case 'quiz':
       return { title: s.paywallQuizTitle, body: s.paywallQuizBody };
     case 'history':
