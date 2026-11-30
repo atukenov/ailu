@@ -40,7 +40,9 @@ ailu-weld.vercel.app ── Vercel: сайт из папки web/ (лендин�
 
 Идите сверху вниз и отмечайте. В каждом шаге написано, **где** он делается, а ссылка ведёт к подробностям клик за кликом. Шаги iOS (Б) и Android (В) не зависят друг от друга: после блока А можно идти по любому из них или по обоим сразу.
 
-**Уже сделано:** сервер и база на Railway (разделы 1–2), сайт на Vercel (раздел 9), Apple Developer оплачен, приложение создано в App Store Connect и почти заполнено (4.2–4.7).
+**Уже сделано:** сервер и база на Railway (разделы 1–2), сайт на Vercel (раздел 9), Apple Developer оплачен, приложение создано в App Store Connect и почти заполнено (4.2–4.7), EAS и Firebase-файлы (А1–А3, А6, Б1, В2), сборки iOS в TestFlight и Android во внутреннем тесте (Б3–Б4, В3–В4), ключ проверки покупок Apple (Б5).
+
+**Нового с 29–30.11 (PR #49–#57):** расходуемая покупка «Восстановление серии» (создать в обоих магазинах: 4.7 шаг 6 и 5.5 шаг 4), в анкете профиля дата рождения, пол и семейное положение (обновить App Privacy 4.6 и Data safety 5.4), новые заметки для ревьюера (4.10, 5.4). Новых переменных на Railway нет, миграции применяются при старте. Перед ревью соберите свежие сборки с `main` (Б3–Б4, В3).
 
 ### А. Общая подготовка (один раз, для обеих платформ)
 
@@ -65,7 +67,7 @@ ailu-weld.vercel.app ── Vercel: сайт из папки web/ (лендин�
 | Б5 | Ключ для проверки покупок и уведомления о покупках | App Store Connect → Users and Access → Integrations; App Information | 4.8, 4.9 |
 | Б6 | TestFlight: поставить на iPhone, войти, купить Plus в песочнице, проверить профиль | TestFlight на телефоне | 4.11 |
 | Б7 | Страница версии 1.0: тексты, скриншоты 6.9" (`store/screenshots/ru/ios/`), **Build → +** выбрать сборку из Б4, вход для ревьюера | App Store Connect → приложение → iOS App 1.0 | 4.10 |
-| Б8 | Подписки: прикрепить к версии (Plus и Premium, месяц и год), у каждой скриншот для ревью | там же, блок In-App Purchases and Subscriptions | 4.7 |
+| Б8 | Подписки и восстановление серии: прикрепить к версии (Plus и Premium, месяц и год, `kz.ailu.streak.restore`), у каждой скриншот для ревью | там же, блок In-App Purchases and Subscriptions | 4.7 |
 | Б9 | **Add for Review → Submit** | App Store Connect | 4.10 |
 
 ### В. Android: от ключа до продакшна
@@ -77,7 +79,7 @@ ailu-weld.vercel.app ── Vercel: сайт из папки web/ (лендин�
 | В3 | **Сборка:** `npx eas-cli@latest build -p android --profile production`, скачать `.aab` по ссылке в конце | терминал | 7.5 |
 | В4 | **Куда сборку (первый раз вручную):** Play Console → Test and release → Testing → **Internal testing** → Create new release → загрузить `.aab` | Play Console | 5.3 |
 | В5 | Сервисный аккаунт (для проверки покупок на сервере и для `eas submit` дальше) | Google Cloud + Play Console | 5.6 |
-| В6 | Подписки (появляются только после загрузки сборки в В4) и уведомления о покупках | Play Console → Monetize with Play | 5.5, 5.7 |
+| В6 | Подписки, разовый товар `streak_restore` (появляются только после загрузки сборки в В4) и уведомления о покупках | Play Console → Monetize with Play | 5.5, 5.7 |
 | В7 | App content (анкеты) и карточка магазина | Play Console → Policy; Grow users → Store presence | 5.4, 5.8 |
 | В8 | Поставить с внутреннего теста на телефон, проверить вход и покупку | Android-телефон | 5.3, шаг 5 |
 | В9 | Закрытый тест (12 тестировщиков, 14 дней) → Apply for production → релиз в продакшн. Следующие сборки: `npx eas-cli@latest submit -p android --profile production --latest` | Play Console | 5.9 |
@@ -160,6 +162,8 @@ ailu-weld.vercel.app ── Vercel: сайт из папки web/ (лендин�
    # Push через Firebase (раздел 6): JSON сервисного аккаунта целиком
    Push__Firebase__ServiceAccountJson=
    ```
+
+   Функции, влитые 29–30.11 (питомец, отсчёты, списки, «думаю о тебе», предложение, push в важные даты), новых переменных не требуют: push идут через тот же `Push__Firebase__ServiceAccountJson`, а цена восстановления серии задана в коде (`Billing.cs` → `StreakRestore`).
 
    `${{Postgres.…}}` это ссылки на переменные сервиса Postgres; Railway подставит внутренний адрес `postgres.railway.internal`. Если сервис базы назван иначе, замените `Postgres` на его имя. SSL внутри сети Railway не нужен.
 
@@ -262,6 +266,7 @@ EAS при первой сборке сам создаёт идентифика�
    - Contact Info: **Name**, **Phone Number**, **Physical Address** (доставка фотокниги);
    - User Content: **Photos or Videos**, **Other User Content**;
    - Sensitive Info (настроение);
+   - Other Data: **Other Data Types** (дата рождения, пол, в браке или нет; спрашиваем при первом входе с PR #51);
    - Identifiers: **User ID**, **Device ID** (push-токен);
    - Purchases: **Purchase History**.
 4. Для **каждого** типа Apple задаст три вопроса. Ответы одинаковые:
@@ -295,7 +300,8 @@ EAS при первой сборке сам создаёт идентифика�
    - **Family Sharing:** выключено (подписка уже общая на пару).
 4. Уровни (**Edit Subscription Levels** в группе): Premium на уровне 1, Plus на уровне 2. Тогда переход с Plus на Premium Apple считает повышением.
 5. Слева **In-App Purchases → +** → Type **Non-Consumable**, Reference Name `Year Story`, Product ID `kz.ailu.story.year`, цена 1 990 ₸, локализация Russian: «Видео-история года» / «Фильм о вашем годе из ваших воспоминаний», Review Information со скриншотом экрана видео-истории (`app-screens/video-story/4-order.png`). Важно: пока нет сервера, который рендерит видео (`store/CHECKLIST.md`), не прикладывайте эту покупку к первой версии на ревью: ревьюер купит и не получит фильм, это отказ по правилу 2.1. В приложении кнопка заказа сама спрятана, пока на сервере нет рендера.
-6. Новые подписки уходят на ревью вместе с версией приложения: на странице версии (4.10) в блоке **In-App Purchases and Subscriptions** нажмите **+** и отметьте все четыре подписки. Статус до этого «Ready to Submit».
+6. Ещё **In-App Purchases → +** → Type **Consumable**, Reference Name `Streak Restore`, Product ID `kz.ailu.streak.restore`, цена 490 ₸ (заглушка, `Billing.cs` → `StreakRestore.PriceKzt`; если выберете другую, поменяйте и там), Availability как в 4.5, локализация Russian: Display Name «Восстановление серии», Description «Вернуть прерванную серию дней» (до 45 символов). **Review Information:** скриншот экрана с прерванной серией (`app-screens/floating-pet/5-streak-broken.png` из папки проекта) и заметка: `Each couple gets 3 free streak restores a month. A restore past those is this consumable. It can be bought again each time.` Эту покупку **прикладывайте** к версии: она работает уже сейчас.
+7. Новые подписки и покупки уходят на ревью вместе с версией приложения: на странице версии (4.10) в блоке **In-App Purchases and Subscriptions** нажмите **+** и отметьте четыре подписки и `kz.ailu.streak.restore`. Статус до этого «Ready to Submit».
 
 **→ В коде после этого:**
 - Если какой-то Product ID отличается от таблицы, поправьте `AppleProductId` в `backend/src/Ailu.Api/Infrastructure/Billing.cs` → `DefaultProducts()` и выложите сервер. Приложение берёт ID с сервера, сборку менять не нужно.
@@ -333,7 +339,7 @@ EAS при первой сборке сам создаёт идентифика�
 3. **Support URL:** `https://ailu-weld.vercel.app/support-ru.html`. **Marketing URL:** `https://ailu-weld.vercel.app/`.
 4. **Version:** `1.0.0` (должна совпасть с `version` в `app/app.json`). **Copyright:** `2026 <ваше ТОО или ФИО>`.
 5. **Build:** появится через 15–30 минут после `eas submit` (раздел 7). Нажмите **+** (Add Build) и выберите сборку. Вопрос про шифрование (**Export Compliance**) не появится: в `app/app.json` уже стоит `usesNonExemptEncryption: false` (приложение использует только HTTPS). Если всё же спросит: «None of the algorithms mentioned above».
-6. **In-App Purchases and Subscriptions:** + → отметьте 4 подписки (4.7, шаг 6).
+6. **In-App Purchases and Subscriptions:** + → отметьте 4 подписки и `kz.ailu.streak.restore` (4.7, шаг 7).
 7. **App Review Information:**
    - **Sign-in required:** включено. **User name:** `+77000000000` (значение `Auth__ReviewPhone` на Railway). **Password:** шесть цифр из `Auth__ReviewCode`.
    - **Contact Information:** имя, телефон в формате `+7...` и e-mail, по которым Apple сможет с вами связаться.
@@ -344,9 +350,12 @@ EAS при первой сборке сам создаёт идентифика�
      Sign-in is by phone number with a one-time code. Review account:
      1) Enter phone +7 700 000 00 00 and tap «Получить код».
      2) Enter code <Auth__ReviewCode>. SMS is not sent for this number; the code is fixed.
+     After sign-in the app asks for a birth date (any date 16+ years ago), gender and whether you are married.
      The account is already paired with a demo partner who answers and confirms tasks automatically.
      Subscriptions (Plus, Premium) are sold only through In-App Purchase: Profile → «Подписка» → «Выбрать тариф», or tap any locked feature.
      One subscription unlocks paid features for both partners of the couple. Restore Purchases: Profile → «Подписка» → «Восстановить покупки».
+     Streak restore: each couple gets 3 free restores a month on any plan; a restore past those is a consumable In-App Purchase, offered when a broken streak can be restored.
+     Pings («Думаю о тебе»), countdowns and shared lists are seen only by the partner in the couple; there is no public content and no chat with strangers.
      The printed photo book is a physical good (guideline 3.1.3(e)): the order is placed in the app and paid separately.
      AI date ideas (Premium) are generated by Anthropic's API from anonymous couple preferences only.
      Account deletion: Profile → «Удалить аккаунт».
@@ -366,6 +375,7 @@ EAS при первой сборке сам создаёт идентифика�
 1. Соберите и отправьте сборку (раздел 7), откройте её через **TestFlight** на своём iPhone.
 2. Войдите своим номером (или номером ревьюера), откройте экран оплаты, купите Plus. В TestFlight деньги не списываются: покупка идёт в песочницу, подписка на месяц длится несколько минут и продлевается сама.
 3. Проверьте: в профиле «Plus» у вас и у партнёра; в логах Railway есть запрос `POST /v1/billing/webhooks/apple`.
+4. Восстановление серии: на тестовой паре нужна прерванная серия и израсходованные 3 бесплатных восстановления в месяце; тогда приложение предложит купить `kz.ailu.streak.restore`. После покупки серия вернётся, и покупку можно повторить.
 
 **→ В коде после этого:** ничего, если всё прошло. Если покупка не находит товар: Paid Apps не Active (4.2) или Product ID не совпал (4.7).
 
@@ -410,7 +420,7 @@ EAS при первой сборке сам создаёт идентифика�
 
 1. **Privacy policy:** `https://ailu-weld.vercel.app/legal/privacy-ru.html` → Save.
 2. **App access:** «All or some functionality in my app is restricted» → **Add instructions**: Name `Review account`, Username `+77000000000`, Password `<Auth__ReviewCode>`, Any other information:
-   `Enter the phone, tap «Получить код», enter the code. No SMS is sent for this number. The account is already paired with a demo partner. Account deletion: Profile → «Удалить аккаунт».` → Save.
+   `Enter the phone, tap «Получить код», enter the code. No SMS is sent for this number. Then enter a birth date (any date 16+ years ago), gender and marital status. The account is already paired with a demo partner. Account deletion: Profile → «Удалить аккаунт».` → Save.
 3. **Ads:** «No, my app does not contain ads».
 4. **Content rating:** Start questionnaire → e-mail → категория **All Other App Types** → ответы из [`store/age-rating.md`](store/age-rating.md) (насилие, секс, язык, вещества, азартные игры: No; Users interact: **Yes**; Shares location: No; Digital purchases: **Yes**) → Save → Submit.
 5. **Target audience and content:** возраст **16–17** и **18 and over** → «Could your store listing unintentionally appeal to children?» **No**.
@@ -421,7 +431,7 @@ EAS при первой сборке сам создаёт идентифика�
    - Is all of the user data collected by your app encrypted in transit? **Yes**.
    - Which account creation methods: **Username and other authentication** (номер телефона и код). Delete account URL: `https://ailu-weld.vercel.app/legal/delete-account-ru.html`.
    - Do you provide a way for users to request that some or all of their data is deleted? **Yes**.
-   - Типы данных: Personal info (Name, Phone number, Address, User IDs), Photos, Messages → Other in-app messages, App activity (Other user-generated content, Other actions), Device or other IDs, Financial info → Purchase history. Для каждого: Collected **Yes**, Shared **No**, Processed ephemerally **No**, Required/Optional как в таблице, Purposes: **App functionality** (для телефона ещё **Account management**).
+   - Типы данных: Personal info (Name, Phone number, Address, User IDs, **Other info** — дата рождения, пол, семейное положение, Required), Photos, Messages → Other in-app messages, App activity (Other user-generated content, Other actions), Device or other IDs, Financial info → Purchase history. Для каждого: Collected **Yes**, Shared **No**, Processed ephemerally **No**, Required/Optional как в таблице, Purposes: **App functionality** (для телефона ещё **Account management**).
    - **Preview** → **Submit**.
 9. **Account deletion** (если спросят отдельно): тот же адрес `.../legal/delete-account-ru.html`.
 
@@ -439,7 +449,8 @@ ID должны совпасть с `backend/src/Ailu.Api/Infrastructure/Billing
    - Offers (пробные периоды, скидки) **не создавайте**: 7 дней Premium даёт сервер.
 2. То же для Product ID `premium`, Name `Ailu Premium`: base plans `monthly` 2 490 KZT и `yearly` 23 904 KZT, оба **Activate**.
 3. **Products → One-time products → Create one-time product**: Product ID `year_story`, Name `Видео-история года`, Description «Фильм о вашем годе из ваших воспоминаний», цена 1 990 KZT → Save → **Activate**. Как и в App Store, не активируйте её, пока нет сервера рендера видео.
-4. **Setup → License testing** (или Settings → License testing): добавьте свою Gmail-почту, License response **RESPOND_NORMALLY**. С этим аккаунтом покупки бесплатные и тестовые.
+4. Ещё **Create one-time product**: Product ID `streak_restore`, Name `Восстановление серии`, Description «Вернуть прерванную серию дней», цена 490 KZT (заглушка, как в `Billing.cs`) → Save → **Activate**. Отдельно помечать расходуемой не нужно: приложение само «потребляет» покупку после проверки на сервере, и её можно купить снова.
+5. **Setup → License testing** (или Settings → License testing): добавьте свою Gmail-почту, License response **RESPOND_NORMALLY**. С этим аккаунтом покупки бесплатные и тестовые.
 
 **→ В коде после этого:** если ID подписки или базового плана отличается, поправьте `GoogleProductId`/`GoogleBasePlanId` в `Billing.cs` и выложите сервер. Если цена другая, поправьте `PriceKzt` там же и цены на сайте (`web/content`, затем `python3 web/build.py`).
 
@@ -631,7 +642,8 @@ npx eas-cli@latest build -p android --profile production
 2. Вход по номеру ревьюера с кодом из `Auth__ReviewCode`: открывается демо-пара.
 3. Покупка Plus в TestFlight → в профиле «Plus», у партнёра тоже.
 4. Загрузка фото в воспоминание, затем перезапуск сервиса на Railway: фото на месте (значит, том подключён).
-5. Промокод для подарка, проданного лично:
+5. «Думаю о тебе» с одного телефона: у партнёра приходит push (значит, Firebase на Railway настроен).
+6. Промокод для подарка, проданного лично:
 
    ```sh
    curl -X POST https://ailu-production.up.railway.app/v1/admin/promo-codes \
