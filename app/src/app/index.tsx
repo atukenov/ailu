@@ -167,7 +167,7 @@ const NAV: NavItem[][] = [
     { href: '/achievements', glyph: '★', tone: 'gold', label: (s) => s.achievements },
   ],
   [
-    { href: '/countdowns', glyph: '◔', tone: 'sky', label: (s) => s.navCountdowns },
+    { href: '/countdowns', glyph: '⧗', tone: 'sky', label: (s) => s.navCountdowns },
     { href: '/lists', glyph: '☰', tone: 'lavender', label: (s) => s.navLists },
     { href: '/ping', glyph: '♥', tone: 'coral', label: (s) => s.navPing },
   ],

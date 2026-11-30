@@ -5,7 +5,7 @@ import { StyleSheet, Text } from 'react-native';
 import { api } from '@/api/client';
 import { Pulse } from '@/components/motion';
 import { PingBar, usePings } from '@/components/ping';
-import { Card, Screen, T, TopBar } from '@/components/ui';
+import { Screen, T, TopBar } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useStrings } from '@/i18n';
 
@@ -21,12 +21,10 @@ export default function PingScreen() {
   return (
     <Screen>
       <TopBar title={s.pingScreen} onBack={() => router.back()} />
-      <Card tone="coral" style={styles.card}>
-        <Pulse from={0.92} to={1.1} duration={1300}>
-          <Text style={styles.heart}>💗</Text>
-        </Pulse>
-        <PingBar partnerName={partnerName} partnerGender={couple.data?.partner?.gender} />
-      </Card>
+      <Pulse from={0.92} to={1.1} duration={1300} style={styles.heartBox}>
+        <Text style={styles.heart}>💗</Text>
+      </Pulse>
+      <PingBar partnerName={partnerName} partnerGender={couple.data?.partner?.gender} />
       {!morning && (
         <T variant="small" style={styles.center}>
           {s.pingMorningNote}
@@ -37,7 +35,7 @@ export default function PingScreen() {
 }
 
 const styles = StyleSheet.create({
-  card: { alignItems: 'stretch', gap: Spacing.three },
-  heart: { fontSize: 64, lineHeight: 76, textAlign: 'center' },
+  heartBox: { alignSelf: 'center', marginVertical: Spacing.four },
+  heart: { fontSize: 88, lineHeight: 104, textAlign: 'center' },
   center: { textAlign: 'center' },
 });
