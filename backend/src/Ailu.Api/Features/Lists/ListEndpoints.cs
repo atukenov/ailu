@@ -14,10 +14,19 @@ public static class ItemState
     public const string Reserved = "reserved";
 }
 
+// Whose chore an item on a home list is, as the reader sees it. "anyone" clears it.
+public static class Assignee
+{
+    public const string Me = "me";
+    public const string Partner = "partner";
+    public const string Anyone = "anyone";
+}
+
 public sealed record ListRequest(string? Kind, string? Title, string? Emoji);
-public sealed record ItemRequest(string? Title, string? Note);
-public sealed record ItemDto(Guid Id, string Title, string? Note, string State, bool AddedByMe, bool DoneByMe, bool IsNew,
-    DateTimeOffset CreatedAt, DateTimeOffset? DoneAt);
+public sealed record ItemRequest(string? Title, string? Note, string? Quantity = null, string? Assignee = null);
+// Assignee is "me", "partner" or null (either of them), only on home lists.
+public sealed record ItemDto(Guid Id, string Title, string? Note, string? Quantity, string? Assignee, string State, bool AddedByMe,
+    bool DoneByMe, bool IsNew, DateTimeOffset CreatedAt, DateTimeOffset? DoneAt);
 public sealed record ListSummaryDto(Guid Id, string Kind, string? Title, string Emoji, bool CreatedByMe, int Open, int Done,
     int New, DateTimeOffset CreatedAt);
 public sealed record ListDto(Guid Id, string Kind, string? Title, string Emoji, bool CreatedByMe, int Open, int Done,
@@ -31,6 +40,10 @@ public sealed record ListsDto(IReadOnlyList<ListSummaryDto> Items, string Plan, 
 // Gift lists keep surprises. A wish belongs to the partner who wrote it: only they edit or delete it.
 // When the other partner ticks it, it is reserved for a gift, and the author still sees it open and
 // is not told. The author ticks a wish once it has come true; then both see it done.
+//
+// Shopping and home lists (Lev, 2026-11-30) work like the others, with two extras: a shopping item can
+// say how much to buy, and a chore at home can be one partner's or either one's. Both can clear the
+// ticked items off in one go, so the list stays short.
 public static class ListEndpoints
 {
     public const string DefaultEmoji = "📝";
@@ -38,7 +51,7 @@ public static class ListEndpoints
     private static readonly Dictionary<SharedListKind, string> Emojis = new()
     {
         [SharedListKind.Movies] = "🎬", [SharedListKind.Places] = "📍", [SharedListKind.Gifts] = "🎁",
-        [SharedListKind.Custom] = DefaultEmoji,
+        [SharedListKind.Custom] = DefaultEmoji, [SharedListKind.Shopping] = "🛒", [SharedListKind.Home] = "🏠",
     };
 
     public static void Map(IEndpointRouteBuilder app)
@@ -52,6 +65,7 @@ public static class ListEndpoints
         g.MapPost("/lists/{id:guid}/items", AddItem);
         g.MapPatch("/lists/{id:guid}/items/{itemId:guid}", EditItem);
         g.MapDelete("/lists/{id:guid}/items/{itemId:guid}", DeleteItem);
+        g.MapDelete("/lists/{id:guid}/items/done", ClearDone);
         g.MapPost("/lists/{id:guid}/items/{itemId:guid}/done", Tick);
         g.MapDelete("/lists/{id:guid}/items/{itemId:guid}/done", Untick);
     }
@@ -175,7 +189,7 @@ public static class ListEndpoints
             Id = Guid.NewGuid(), ListId = list.Id, CoupleId = list.CoupleId, AddedById = scope.UserId, Title = "",
             CreatedAt = clock.GetUtcNow()
         };
-        if (ApplyItem(body, item, requireTitle: true) is { } invalid) return invalid;
+        if (ApplyItem(body, list, item, scope, requireTitle: true) is { } invalid) return invalid;
         db.SharedListItems.Add(item); // fix-up adds it to list.Items too
 
         var today = CoupleCalendar.Today(scope.Couple, clock);
@@ -194,7 +208,7 @@ public static class ListEndpoints
         var item = list?.Items.SingleOrDefault(i => i.Id == itemId);
         if (list is null || item is null) return ItemNotFound();
         if (list.Kind == SharedListKind.Gifts && item.AddedById != scope.UserId) return NotYourWish();
-        if (ApplyItem(body, item, requireTitle: false) is { } invalid) return invalid;
+        if (ApplyItem(body, list, item, scope, requireTitle: false) is { } invalid) return invalid;
         await db.SaveChangesAsync(ct);
         return Results.Ok(ToDto(list, scope, DateTimeOffset.MaxValue));
     }
@@ -210,6 +224,24 @@ public static class ListEndpoints
 
         db.SharedListItems.Remove(item);
         list.Items.Remove(item);
+        await db.SaveChangesAsync(ct);
+        return Results.Ok(ToDto(list, scope, DateTimeOffset.MaxValue));
+    }
+
+    // Takes everything ticked off the list at once: what was bought, what got done. Not on a gift list,
+    // where a ticked wish is a memory of a gift that came true (and a reservation must stay a secret).
+    private static async Task<IResult> ClearDone(Guid id, HttpContext http, AiluDb db, CancellationToken ct)
+    {
+        var scope = await CurrentUser.CoupleAsync(http.User, db, ct);
+        if (scope is null) return Errors.NoCouple();
+        var list = await Live(db, scope).SingleOrDefaultAsync(x => x.Id == id, ct);
+        if (list is null) return NotFound();
+        if (list.Kind == SharedListKind.Gifts)
+            return Errors.Conflict("list_keep_gifts", "Сбывшиеся желания остаются в списке подарков.");
+
+        var ticked = list.Items.Where(i => i.DoneAt is not null).ToList();
+        db.SharedListItems.RemoveRange(ticked);
+        foreach (var item in ticked) list.Items.Remove(item);
         await db.SaveChangesAsync(ct);
         return Results.Ok(ToDto(list, scope, DateTimeOffset.MaxValue));
     }
@@ -267,8 +299,17 @@ public static class ListEndpoints
         var me = scope.Me.User!;
         var name = me.Name ?? (kk ? "Серіктесіңіз" : "Партнёр");
         var listName = list.Title ?? DefaultTitle(list.Kind, kk);
+        var verb = (string female, string male, string neutral) =>
+            me.Gender == Gender.Female ? female : me.Gender == Gender.Male ? male : neutral;
+        var forPartner = item.AssignedToId == partner.UserId;
         string title;
-        if (added)
+        if (list.Kind == SharedListKind.Home && added && forPartner)
+            title = kk ? $"{name} сізден өтінеді 🏠" : $"{name} просит вас 🏠";
+        else if (list.Kind == SharedListKind.Home && !added)
+            title = kk ? $"{name} үй шаруасын бітірді ✓" : $"{name} {verb("сделала", "сделал", "сделал(а)")} по дому ✓";
+        else if (list.Kind == SharedListKind.Shopping && !added)
+            title = kk ? $"{name} сатып алды ✓" : $"{name} {verb("купила", "купил", "купил(а)")} ✓";
+        else if (added)
             title = kk
                 ? $"{name} «{listName}» тізіміне қосты"
                 : $"{name} {(me.Gender == Gender.Female ? "добавила" : me.Gender == Gender.Male ? "добавил" : "добавляет")} в «{listName}»";
@@ -276,7 +317,8 @@ public static class ListEndpoints
             title = kk
                 ? $"{name} «{listName}» тізімінде белгіледі ✓"
                 : $"{name} {(me.Gender == Gender.Female ? "отметила" : me.Gender == Gender.Male ? "отметил" : "отмечает")} в «{listName}» ✓";
-        await outbox.SendOnceAsync(partner.UserId, scope.Couple.Id, today, PushKind.SharedList, title, item.Title, ct);
+        var body = item.Quantity is null ? item.Title : $"{item.Title} · {item.Quantity}";
+        await outbox.SendOnceAsync(partner.UserId, scope.Couple.Id, today, PushKind.SharedList, title, body, ct);
     }
 
     // The names the app shows for ready-made lists, for pushes. Kazakh needs a native review.
@@ -285,6 +327,8 @@ public static class ListEndpoints
         SharedListKind.Movies => kk ? "Көретін фильмдер" : "Посмотреть вместе",
         SharedListKind.Places => kk ? "Баратын жерлер" : "Куда сходить",
         SharedListKind.Gifts => kk ? "Тілек-сыйлықтар" : "Хочу в подарок",
+        SharedListKind.Shopping => kk ? "Сатып алу" : "Купить",
+        SharedListKind.Home => kk ? "Үй шаруасы" : "Дела по дому",
         _ => kk ? "Тізім" : "Список",
     };
 
@@ -311,7 +355,7 @@ public static class ListEndpoints
         return null;
     }
 
-    private static IResult? ApplyItem(ItemRequest body, SharedListItem item, bool requireTitle)
+    private static IResult? ApplyItem(ItemRequest body, SharedList list, SharedListItem item, CoupleScope scope, bool requireTitle)
     {
         if (body.Title is not null || requireTitle)
         {
@@ -324,6 +368,23 @@ public static class ListEndpoints
             var note = body.Note.Trim();
             if (note.Length > 300) return Errors.Validation("note", "Заметка до 300 символов.");
             item.Note = note.Length == 0 ? null : note;
+        }
+        // Other lists ignore these, so an older app or a copy-paste can't leave stray data on them.
+        if (body.Quantity is not null && list.Kind == SharedListKind.Shopping)
+        {
+            var quantity = body.Quantity.Trim();
+            if (quantity.Length > 20) return Errors.Validation("quantity", "Количество до 20 символов.");
+            item.Quantity = quantity.Length == 0 ? null : quantity;
+        }
+        if (body.Assignee is not null && list.Kind == SharedListKind.Home)
+        {
+            switch (body.Assignee)
+            {
+                case Assignee.Me: item.AssignedToId = scope.UserId; break;
+                case Assignee.Partner when scope.Partner is { } partner: item.AssignedToId = partner.UserId; break;
+                case Assignee.Anyone or "": item.AssignedToId = null; break;
+                default: return Errors.Validation("assignee", "Выберите, чьё это дело.");
+            }
         }
         return null;
     }
@@ -354,7 +415,8 @@ public static class ListEndpoints
         var since = seenAt ?? DateTimeOffset.MinValue;
         var isNew = (i.AddedById != me && i.CreatedAt > since) ||
                     (!hidden && i.DoneById is { } doneBy && doneBy != me && i.DoneAt > since);
-        return new ItemDto(i.Id, i.Title, i.Note, state, i.AddedById == me, !hidden && i.DoneById == me, isNew, i.CreatedAt,
+        var assignee = i.AssignedToId is not { } to ? null : to == me ? Assignee.Me : Assignee.Partner;
+        return new ItemDto(i.Id, i.Title, i.Note, i.Quantity, assignee, state, i.AddedById == me, !hidden && i.DoneById == me, isNew, i.CreatedAt,
             hidden ? null : i.DoneAt);
     }
 

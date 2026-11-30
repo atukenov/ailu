@@ -1975,6 +1975,9 @@ namespace Ailu.Api.Data.Migrations
                     b.Property<Guid>("AddedById")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("AssignedToId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid>("CoupleId")
                         .HasColumnType("uuid");
 
@@ -1993,6 +1996,10 @@ namespace Ailu.Api.Data.Migrations
                     b.Property<string>("Note")
                         .HasMaxLength(300)
                         .HasColumnType("character varying(300)");
+
+                    b.Property<string>("Quantity")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
 
                     b.Property<string>("Title")
                         .IsRequired()

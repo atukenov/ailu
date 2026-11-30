@@ -82,6 +82,8 @@ public sealed class AccountDeletion(AiluDb db, IPhotoStore store, TimeProvider c
             await db.SharedListItems.Where(i => i.AddedById == userId &&
                                                 db.SharedLists.Any(l => l.Id == i.ListId && l.Kind == SharedListKind.Gifts))
                 .ExecuteDeleteAsync(ct);
+            await db.SharedListItems.Where(i => i.AssignedToId == userId)
+                .ExecuteUpdateAsync(s => s.SetProperty(i => i.AssignedToId, (Guid?)null), ct);
             await db.SharedListReads.Where(r => r.UserId == userId).ExecuteDeleteAsync(ct);
             // A mark the partner never confirmed goes with them; earned achievements stay the couple's.
             await db.CoupleAchievements.Where(a => a.MarkedById == userId && a.EarnedAt == null).ExecuteDeleteAsync(ct);

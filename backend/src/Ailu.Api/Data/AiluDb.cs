@@ -267,6 +267,7 @@ public sealed class AiluDb(DbContextOptions<AiluDb> options) : DbContext(options
             e.HasIndex(x => x.ListId);
             e.Property(x => x.Title).HasMaxLength(120);
             e.Property(x => x.Note).HasMaxLength(300);
+            e.Property(x => x.Quantity).HasMaxLength(20);
             e.HasOne<Couple>().WithMany().HasForeignKey(x => x.CoupleId);
             e.HasOne<User>().WithMany().HasForeignKey(x => x.AddedById);
         });
