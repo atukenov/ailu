@@ -34,6 +34,8 @@ import type {
   Redeemed,
   Storage,
   PetKind,
+  PetOutfit,
+  PetWardrobe,
   Streak,
   TimelinePage,
   Today,
@@ -155,6 +157,8 @@ export const api = {
   claimRestoreApple: (transactionId: string) => request<Streak>('POST', '/v1/couple/streak/restores/apple', { transactionId }),
   claimRestoreGoogle: (purchaseToken: string) => request<Streak>('POST', '/v1/couple/streak/restores/google', { purchaseToken }),
   setPet: (kind: PetKind, name: string | null) => request<Streak>('PUT', '/v1/couple/pet', { kind, name }),
+  petWardrobe: () => request<PetWardrobe>('GET', '/v1/couple/pet/extras'),
+  dressPet: (outfit: PetOutfit) => request<PetWardrobe>('PUT', '/v1/couple/pet/extras', outfit),
 
   memories: (cursor?: string | null) =>
     request<MemoryPage>('GET', `/v1/couple/memories${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`),

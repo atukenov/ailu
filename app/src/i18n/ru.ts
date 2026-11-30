@@ -1,4 +1,4 @@
-import type { AiBudget, AiKind, BookOrderStatus, Gender, LoveLanguage, PetKind, PetMood, SpreadLayout } from '@/api/types';
+import type { AiBudget, AiKind, BookOrderStatus, Gender, LoveLanguage, PetExtraId, PetKind, PetMood, PetSlot, SpreadLayout } from '@/api/types';
 
 // Brand voice: warm and to the point, "вы" to the couple, never "ты" to one partner.
 export const ru = {
@@ -103,6 +103,28 @@ export const ru = {
   petEdit: 'Сменить или назвать',
   petOpen: 'Открыть питомца ›',
   petDragHint: 'Перетащите меня в любое место экрана',
+  petExtras: 'Наряды',
+  petExtrasBody: 'Наряды открываются за дни подряд и остаются навсегда, даже если серия прервётся. Наряд видите вы оба.',
+  petExtraNames: {
+    tubeteika: 'Тюбетейка',
+    flowers: 'Венок из тюльпанов',
+    bell: 'Колокольчик',
+    glasses: 'Круглые очки',
+    kalpak: 'Ақ қалпақ',
+    tumar: 'Тұмар-оберег',
+    crown: 'Корона',
+    saukele: 'Сәукеле',
+    bow: 'Бантик',
+    sunglasses: 'Солнечные очки',
+  } as Record<PetExtraId, string>,
+  petSlots: { head: 'На голову', neck: 'На шею', face: 'На лицо' } as Record<PetSlot, string>,
+  petExtraNone: 'Без',
+  petExtraAt: (days: number) => `${days} ${plural(days, 'день', 'дня', 'дней')}`,
+  petExtraNext: (n: number, name: string) => `Ещё ${n} ${plural(n, 'день', 'дня', 'дней')} подряд, и откроется «${name}»`,
+  petExtraAll: 'Все наряды за серии открыты',
+  petExtraLocked: (days: number, name: string) => `«${name}» откроется, когда серия дойдёт до ${days} ${plural(days, 'дня', 'дней', 'дней')}`,
+  petExtraNew: 'Новый наряд!',
+  petExtraNewBody: (name: string) => `${name}: открылся новый наряд! Загляните в гардероб и примерьте`,
   nur: 'нұр',
   toNextPhase: (n: number, name: string) => `${n} нұр до фазы «${name}»`,
   cycle: (n: number) => `Цикл ${toRoman(n)}`,
@@ -419,6 +441,8 @@ export const ru = {
     kind === 'film' || kind === 'music'
       ? `${min} мин`
       : `${min} мин · ${kzt === 0 ? 'бесплатно' : `около ${kzt.toLocaleString('ru-RU')} ₸`}`,
+  paywallPetTitle: 'Сәукеле, бантик и солнечные очки',
+  paywallPetBody: 'Особые наряды для питомца открыты в Premium. Всё, что вы открыли за серии, остаётся с вами.',
   paywallAiTitle: 'Пусть приложение придумает за вас',
   paywallAiBody: 'Идеи для свиданий, фильмы, музыка на вечер и персональные задания под вашу пару открыты в Premium.',
   streakUpsellCta: 'Посмотреть Premium',
@@ -762,6 +786,12 @@ export const ru = {
     restores_to_buy: 'Бесплатные восстановления на этот месяц закончились. Докупите недостающие.',
     invalid_petKind: 'Выберите питомца.',
     invalid_petName: 'Имя питомца не длиннее 24 символов.',
+    invalid_petHead: 'Такой вещи нет.',
+    invalid_petNeck: 'Такой вещи нет.',
+    invalid_petFace: 'Такой вещи нет.',
+    no_pet: 'Сначала выберите питомца.',
+    pet_extra_locked: 'Этот наряд ещё не открыт.',
+    pet_extra_premium: 'Этот наряд есть в Premium.',
     already_restored: 'Серию уже восстановили.',
     invalid_text: 'Текст слишком длинный.',
     invalid_title: 'Название от 1 до 120 символов.',

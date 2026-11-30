@@ -12,7 +12,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import type { PetKind, PetMood } from '@/api/types';
+import type { PetExtraId, PetKind, PetMood, PetOutfit } from '@/api/types';
 import { Halo } from '@/components/motion';
 import { Colors } from '@/constants/theme';
 
@@ -24,6 +24,10 @@ import { Colors } from '@/constants/theme';
 // Its face follows the day (Lev, 2026-11-29): happy once both partners have done something today,
 // crying until then, and crying harder when the streak has broken. It also does tricks: a jump, a wave
 // of its paw, a spin.
+//
+// The couple can dress it (pet extras): a hat, something round its neck, something on its face. What
+// it wears in a slot takes the place of what it grew into there: a hat hides the үкі feather, a neck
+// extra the scarf.
 
 export type PetTrick = 'jump' | 'wave' | 'spin';
 
@@ -49,6 +53,7 @@ export function PetFigure({
   mood,
   size = 120,
   trick,
+  wears,
 }: {
   kind: PetKind;
   stage: number;
@@ -56,6 +61,7 @@ export function PetFigure({
   size?: number;
   // A trick to play; a new `n` plays it again.
   trick?: { name: PetTrick; n: number } | null;
+  wears?: PetOutfit | null;
 }) {
   const st = Math.max(0, Math.min(4, stage));
   const inner = size * STAGE_SCALE[st];
@@ -171,18 +177,21 @@ export function PetFigure({
         <Face happy={happy} heavy={mood === 'sad'} u={u} box={box} dark={p.dark} />
 
         {/* What the pet wears as it grows. */}
-        {st >= 2 && [
+        {st >= 2 && !wears?.neck && [
           shape('scarf', 38, 60, 44, 9, { backgroundColor: Colors.coral, borderRadius: 4 * u }),
           shape('scarfEnd', 68, 63, 9, 15, { backgroundColor: Colors.coral, borderRadius: 3 * u, transform: [{ rotate: '16deg' }] }),
           shape('orn1', 49, 63, 4, 4, { backgroundColor: Colors.gold }),
           shape('orn2', 58, 63, 4, 4, { backgroundColor: Colors.gold }),
         ]}
-        {st >= 3 && [
+        {st >= 3 && !wears?.head && [
           shape('uki1', 64, 0, 9, 18, { backgroundColor: '#FFFFFF', transform: [{ rotate: '18deg' }] }),
           shape('uki2', 70, 1, 8, 15, { backgroundColor: '#F3ECF7', transform: [{ rotate: '36deg' }] }),
           shape('uki3', 60, 3, 7, 13, { backgroundColor: '#FFFFFF', transform: [{ rotate: '-4deg' }] }),
           shape('ukiBead', 63, 15, 7, 7, { backgroundColor: Colors.gold }),
         ]}
+        {wears?.neck && <ExtraParts id={wears.neck} box={box} u={u} />}
+        {wears?.face && <ExtraParts id={wears.face} box={box} u={u} />}
+        {wears?.head && <ExtraParts id={wears.head} box={box} u={u} />}
       </Moving>
 
       {mood === 'revived' && <Float style={{ position: 'absolute', left: size * 0.06, top: size * 0.2 }} text="♥" size={size} color={Colors.accent} />}
@@ -190,6 +199,187 @@ export function PetFigure({
         <Float style={{ position: 'absolute', right: size * 0.06, top: size * 0.12 }} text="✦" size={size} color={Colors.gold} />
       )}
       {st === 4 && <Text style={[styles.legend, { fontSize: size * 0.12, left: size * 0.08, top: size * 0.04 }]}>✦</Text>}
+    </View>
+  );
+}
+
+type Box = (x: number, y: number, w: number, h: number, s?: ViewStyle) => ViewStyle;
+
+const INK = '#2A2230';
+const RED = '#D23B57';
+
+// Each extra on the pet's 120 grid, and the part of the grid it covers, for drawing it on its own.
+const EXTRA_BOUNDS: Record<PetExtraId, [number, number, number, number]> = {
+  tubeteika: [43, 7, 34, 18],
+  flowers: [37, 10, 46, 22],
+  kalpak: [40, -13, 40, 36],
+  crown: [43, -1, 34, 21],
+  saukele: [43, -33, 34, 64],
+  bell: [40, 59, 40, 17],
+  tumar: [41, 59, 38, 22],
+  bow: [45, 56, 30, 16],
+  glasses: [42, 27, 37, 17],
+  sunglasses: [41, 27, 38, 14],
+};
+
+function ExtraParts({ id, box, u }: { id: PetExtraId; box: Box; u: number }) {
+  const v = (key: string, x: number, y: number, w: number, h: number, style: ViewStyle) => (
+    <View key={key} style={box(x, y, w, h, style)} />
+  );
+  switch (id) {
+    case 'tubeteika':
+      // A little embroidered skullcap with a gold band.
+      return (
+        <>
+          {v('cap', 44, 8, 32, 16, { backgroundColor: '#4A2F86', borderRadius: 3 * u, borderTopLeftRadius: 16 * u, borderTopRightRadius: 16 * u })}
+          {v('band', 43, 19, 34, 5, { backgroundColor: Colors.gold, borderRadius: 2 * u })}
+          {v('o1', 50, 13, 4, 4, { backgroundColor: Colors.gold })}
+          {v('o2', 58, 10.5, 4, 4, { backgroundColor: '#FFFFFF' })}
+          {v('o3', 66, 13, 4, 4, { backgroundColor: Colors.gold })}
+        </>
+      );
+    case 'flowers':
+      // A crown of steppe tulips.
+      return (
+        <>
+          {[
+            [38, 21, RED],
+            [46, 14, Colors.gold],
+            [55.5, 11, Colors.accent],
+            [65, 14, Colors.coral],
+            [73, 21, RED],
+          ].map(([x, y, c], i) => (
+            <View key={`f${i}`}>
+              {v('leaf', (x as number) + 4, (y as number) + 6, 6, 4, { backgroundColor: '#5FBF8A', transform: [{ rotate: '30deg' }] })}
+              {v('petal', x as number, y as number, 10, 10, { backgroundColor: c as string })}
+              {v('heart', (x as number) + 3.5, (y as number) + 3.5, 3, 3, { backgroundColor: '#FFF3C4' })}
+            </View>
+          ))}
+        </>
+      );
+    case 'kalpak':
+      // The white felt ақ қалпақ with its black brim turned up.
+      return (
+        <>
+          {v('top', 46, -8, 28, 28, { backgroundColor: '#FFF8EE', borderRadius: 2 * u, borderTopLeftRadius: 14 * u, borderTopRightRadius: 14 * u })}
+          {v('line', 59, -6, 2, 22, { backgroundColor: '#E8DCC8', borderRadius: 1 * u })}
+          {v('tassel', 57, -13, 6, 7, { backgroundColor: INK })}
+          {v('brim1', 40, 14, 20, 9, { backgroundColor: INK, borderRadius: 3 * u, transform: [{ rotate: '-10deg' }] })}
+          {v('brim2', 60, 14, 20, 9, { backgroundColor: INK, borderRadius: 3 * u, transform: [{ rotate: '10deg' }] })}
+          {v('ob1', 47, 17, 4, 3, { backgroundColor: Colors.gold })}
+          {v('ob2', 69, 17, 4, 3, { backgroundColor: Colors.gold })}
+        </>
+      );
+    case 'crown':
+      return (
+        <>
+          {v('p1', 46, 5, 9, 9, { backgroundColor: Colors.gold, borderRadius: 1.5 * u, transform: [{ rotate: '45deg' }] })}
+          {v('p2', 55.5, 1, 9, 9, { backgroundColor: Colors.gold, borderRadius: 1.5 * u, transform: [{ rotate: '45deg' }] })}
+          {v('p3', 65, 5, 9, 9, { backgroundColor: Colors.gold, borderRadius: 1.5 * u, transform: [{ rotate: '45deg' }] })}
+          {v('band', 44, 11, 32, 9, { backgroundColor: Colors.gold, borderRadius: 2 * u })}
+          {v('g1', 49, 14, 4, 4, { backgroundColor: Colors.sky })}
+          {v('g2', 58, 13.5, 4.5, 4.5, { backgroundColor: RED })}
+          {v('g3', 67, 14, 4, 4, { backgroundColor: Colors.sky })}
+        </>
+      );
+    case 'saukele':
+      // The tall bridal headdress, red with gold, an үкі on top and pendants down the sides.
+      return (
+        <>
+          {v('uki', 57, -33, 7, 12, { backgroundColor: '#FFFFFF', transform: [{ rotate: '12deg' }] })}
+          {v('cone', 50, -24, 20, 42, { backgroundColor: RED, borderRadius: 3 * u, borderTopLeftRadius: 10 * u, borderTopRightRadius: 10 * u })}
+          {v('b1', 51, -8, 18, 3, { backgroundColor: Colors.gold, borderRadius: 1 * u })}
+          {v('b2', 49, 12, 22, 6, { backgroundColor: Colors.gold, borderRadius: 2 * u })}
+          {v('d1', 58, -18, 4, 4, { backgroundColor: Colors.gold })}
+          {v('d2', 58, 1, 4, 4, { backgroundColor: '#FFFFFF' })}
+          {v('s1', 44, 16, 3, 15, { backgroundColor: Colors.gold, borderRadius: 1.5 * u })}
+          {v('s2', 73, 16, 3, 15, { backgroundColor: Colors.gold, borderRadius: 1.5 * u })}
+        </>
+      );
+    case 'bell':
+      return (
+        <>
+          {v('ribbon', 40, 59, 40, 6, { backgroundColor: RED, borderRadius: 3 * u })}
+          {v('bell', 55, 63, 10, 10, { backgroundColor: Colors.gold })}
+          {v('shine', 57, 65, 3, 3, { backgroundColor: '#FFF3C4' })}
+          {v('clapper', 58.5, 71.5, 3, 3, { backgroundColor: '#8A6239' })}
+        </>
+      );
+    case 'tumar':
+      // A triangular amulet on a cord, worn for luck.
+      return (
+        <>
+          {v('cord', 41, 59, 38, 3, { backgroundColor: '#5E3721', borderRadius: 1.5 * u })}
+          <View
+            key="tri"
+            style={box(53, 60, 14, 14, {
+              width: 0,
+              height: 0,
+              borderRadius: 0,
+              borderLeftWidth: 7 * u,
+              borderRightWidth: 7 * u,
+              borderTopWidth: 14 * u,
+              borderLeftColor: 'transparent',
+              borderRightColor: 'transparent',
+              borderTopColor: Colors.gold,
+            })}
+          />
+          {v('gem', 58, 63, 4, 4, { backgroundColor: RED })}
+          {v('bead1', 46, 60, 3, 3, { backgroundColor: Colors.sky })}
+          {v('bead2', 71, 60, 3, 3, { backgroundColor: Colors.sky })}
+        </>
+      );
+    case 'bow':
+      return (
+        <>
+          {v('l', 46, 58, 14, 11, { backgroundColor: Colors.accent, borderRadius: 4 * u, transform: [{ rotate: '-18deg' }] })}
+          {v('r', 60, 58, 14, 11, { backgroundColor: Colors.accent, borderRadius: 4 * u, transform: [{ rotate: '18deg' }] })}
+          {v('knot', 56.5, 59.5, 7, 8, { backgroundColor: '#EE74A2', borderRadius: 3 * u })}
+          {v('dot1', 50, 61, 2.5, 2.5, { backgroundColor: '#FFFFFF' })}
+          {v('dot2', 67, 61, 2.5, 2.5, { backgroundColor: '#FFFFFF' })}
+        </>
+      );
+    case 'glasses':
+      return (
+        <>
+          {v('l', 43, 28, 15, 15, { borderWidth: 2.2 * u, borderColor: INK })}
+          {v('r', 62.5, 28, 15, 15, { borderWidth: 2.2 * u, borderColor: INK })}
+          {v('bridge', 57.5, 34, 5.5, 2, { backgroundColor: INK, borderRadius: 1 * u })}
+          {v('g1', 46, 31, 3, 3, { backgroundColor: 'rgba(255, 255, 255, 0.7)' })}
+          {v('g2', 65.5, 31, 3, 3, { backgroundColor: 'rgba(255, 255, 255, 0.7)' })}
+        </>
+      );
+    case 'sunglasses':
+      return (
+        <>
+          {v('l', 42, 28, 17, 12, { backgroundColor: '#1E1A26', borderRadius: 5 * u })}
+          {v('r', 61, 28, 17, 12, { backgroundColor: '#1E1A26', borderRadius: 5 * u })}
+          {v('bridge', 58, 31, 4, 2, { backgroundColor: '#1E1A26', borderRadius: 1 * u })}
+          {v('g1', 45, 30, 6, 2.5, { backgroundColor: 'rgba(255, 255, 255, 0.55)' })}
+          {v('g2', 64, 30, 6, 2.5, { backgroundColor: 'rgba(255, 255, 255, 0.55)' })}
+        </>
+      );
+  }
+}
+
+// One extra on its own, for the wardrobe's tiles.
+export function PetExtraIcon({ id, size = 56 }: { id: PetExtraId; size?: number }) {
+  const [bx, by, bw, bh] = EXTRA_BOUNDS[id];
+  const u = (size * 0.82) / Math.max(bw, bh);
+  const ox = (size - bw * u) / 2 - bx * u;
+  const oy = (size - bh * u) / 2 - by * u;
+  const box: Box = (x, y, w, h, style = {}) => ({
+    position: 'absolute',
+    left: ox + x * u,
+    top: oy + y * u,
+    width: w * u,
+    height: h * u,
+    borderRadius: (Math.min(w, h) / 2) * u,
+    ...style,
+  });
+  return (
+    <View style={{ width: size, height: size }} pointerEvents="none">
+      <ExtraParts id={id} box={box} u={u} />
     </View>
   );
 }

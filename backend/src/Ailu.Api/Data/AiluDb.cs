@@ -82,6 +82,9 @@ public sealed class AiluDb(DbContextOptions<AiluDb> options) : DbContext(options
             e.Property(x => x.TimeZone).HasMaxLength(64);
             e.Property(x => x.PetKind).HasConversion<string>().HasMaxLength(10);
             e.Property(x => x.PetName).HasMaxLength(Pet.NameMaxLength);
+            e.Property(x => x.PetHead).HasMaxLength(PetExtras.IdMaxLength);
+            e.Property(x => x.PetNeck).HasMaxLength(PetExtras.IdMaxLength);
+            e.Property(x => x.PetFace).HasMaxLength(PetExtras.IdMaxLength);
             e.HasMany(x => x.Members).WithOne(m => m.Couple).HasForeignKey(m => m.CoupleId);
         });
 

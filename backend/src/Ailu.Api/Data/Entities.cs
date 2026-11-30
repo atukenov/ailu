@@ -87,6 +87,12 @@ public sealed class Couple
     public PetKind? PetKind { get; set; }
     public string? PetName { get; set; }
 
+    // The longest streak the couple has had, which wins the pet's extras (PetExtras), and what it wears.
+    public int PetBestDays { get; set; }
+    public string? PetHead { get; set; }
+    public string? PetNeck { get; set; }
+    public string? PetFace { get; set; }
+
     // The day the streak was last restored: the pet shows it is back until today counts.
     public DateOnly? StreakRestoredOn { get; set; }
 

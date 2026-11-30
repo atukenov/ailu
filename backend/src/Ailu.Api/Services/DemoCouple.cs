@@ -84,6 +84,7 @@ public sealed class DemoCouple(AiluDb db, DailyContentService content, ActivityS
             await nur.AwardAsync(couple, NurSource.Question, question.Id.ToString("N"), Nur.QuestionAnsweredByBoth, day, ct);
         }
         couple.StreakDays = HistoryDays;
+        couple.PetBestDays = HistoryDays;
         couple.StreakLastDay = today.AddDays(-1);
 
         db.Memories.Add(new Memory

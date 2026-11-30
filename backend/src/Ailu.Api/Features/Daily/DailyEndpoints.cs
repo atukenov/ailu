@@ -38,6 +38,9 @@ public sealed record RestoreGoogleClaim(string? PurchaseToken);
 // Kind is foal, camel or leopard. Name is optional: "" or null leaves the pet unnamed.
 public sealed record PetRequest(string? Kind, string? Name);
 
+// The extra to put on each slot; null or "" leaves the slot empty.
+public sealed record PetOutfitRequest(string? Head, string? Neck, string? Face);
+
 public static class DailyEndpoints
 {
     public static void Map(IEndpointRouteBuilder app)
@@ -54,6 +57,8 @@ public static class DailyEndpoints
         g.MapPost("/streak/restores/google", (RestoreGoogleClaim body, HttpContext http, AiluDb db, StreakService streaks, CancellationToken ct) =>
             ClaimRestore(StoreProvider.Google, body.PurchaseToken, "purchaseToken", http, db, streaks, ct));
         g.MapPut("/pet", SetPet);
+        g.MapGet("/pet/extras", PetWardrobe);
+        g.MapPut("/pet/extras", DressPet);
     }
 
     private static async Task<IResult> Today(HttpContext http, AiluDb db, DailyContentService content, StreakService streaks,
@@ -153,6 +158,43 @@ public static class DailyEndpoints
         scope.Couple.PetName = string.IsNullOrEmpty(name) ? null : name;
         await db.SaveChangesAsync(ct);
         return Results.Ok(await streaks.DtoAsync(scope.Couple, CoupleCalendar.Today(scope.Couple, clock), ct));
+    }
+
+    // The pet's wardrobe: every extra, which ones are won, and what the pet has on.
+    private static async Task<IResult> PetWardrobe(HttpContext http, AiluDb db, CancellationToken ct)
+    {
+        var scope = await CurrentUser.CoupleAsync(http.User, db, ct);
+        return scope is null ? Errors.NoCouple() : Results.Ok(PetExtras.Of(scope.Couple));
+    }
+
+    // Either partner dresses the pet, and both see it. Only won extras can be put on, each in its own slot.
+    private static async Task<IResult> DressPet(PetOutfitRequest body, HttpContext http, AiluDb db, CancellationToken ct)
+    {
+        var scope = await CurrentUser.CoupleAsync(http.User, db, ct);
+        if (scope is null) return Errors.NoCouple();
+        var c = scope.Couple;
+        if (c.PetKind is null) return Errors.Conflict("no_pet", "Сначала выберите питомца.");
+
+        var chosen = new List<string?>();
+        foreach (var (slot, id) in new[] { (PetSlot.Head, body.Head), (PetSlot.Neck, body.Neck), (PetSlot.Face, body.Face) })
+        {
+            if (string.IsNullOrEmpty(id))
+            {
+                chosen.Add(null);
+                continue;
+            }
+            var field = "pet" + slot;
+            if (PetExtras.Find(id) is not { } extra || extra.Slot != slot) return Errors.Validation(field, "Такой вещи нет.");
+            if (!PetExtras.IsUnlocked(extra, c.PetBestDays, c.Plan))
+                return extra.Premium
+                    ? Errors.Conflict("pet_extra_premium", "Эта вещь есть в Premium.")
+                    : Errors.Conflict("pet_extra_locked", $"Эта вещь откроется на {extra.UnlockDays}-й день серии.");
+            chosen.Add(id);
+        }
+
+        (c.PetHead, c.PetNeck, c.PetFace) = (chosen[0], chosen[1], chosen[2]);
+        await db.SaveChangesAsync(ct);
+        return Results.Ok(PetExtras.Of(c));
     }
 
     private static async Task<IResult> AcceptTask(Guid id, HttpContext http, AiluDb db, ActivityService activity,

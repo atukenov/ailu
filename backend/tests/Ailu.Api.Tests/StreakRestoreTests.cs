@@ -159,7 +159,7 @@ public class StreakRestoreTests
             (await a.PutAsJsonAsync("/v1/couple/pet", new { kind = "foal", name = new string('а', 25) })).StatusCode);
         var set = await a.PutAsJsonAsync("/v1/couple/pet", new { kind = "leopard", name = "  Барсик " });
         Assert.Equal(HttpStatusCode.OK, set.StatusCode);
-        Assert.Equal(new PetDto("leopard", "Барсик", 0, "asleep", 0, 3), (await set.Content.ReadFromJsonAsync<StreakDto>())!.Pet);
+        Assert.Equal(new PetDto("leopard", "Барсик", 0, "asleep", 0, 3, PetOutfitDto.None, 0), (await set.Content.ReadFromJsonAsync<StreakDto>())!.Pet);
 
         // The partner sees the same pet.
         Assert.Equal("leopard", (await b.GetFromJsonAsync<TodayDto>("/v1/couple/today"))!.Streak.Pet!.Kind);
@@ -168,27 +168,27 @@ public class StreakRestoreTests
             await scope.ServiceProvider.GetRequiredService<AiluDb>().Couples.ExecuteUpdateAsync(s => s
                 .SetProperty(c => c.StreakDays, 29)
                 .SetProperty(c => c.StreakLastDay, new DateOnly(2026, 9, 30)));
-        Assert.Equal(new PetDto("leopard", "Барсик", 2, "waiting", 29, 30),
+        Assert.Equal(new PetDto("leopard", "Барсик", 2, "waiting", 29, 30, PetOutfitDto.None, 0),
             (await a.GetFromJsonAsync<TodayDto>("/v1/couple/today"))!.Streak.Pet);
 
         var t = (await a.GetFromJsonAsync<TodayDto>("/v1/couple/today"))!;
         await a.PostAsync($"/v1/couple/tasks/{t.Task.Id}/accept", null);
         await b.PostAsync($"/v1/couple/tasks/{t.Task.Id}/accept", null);
-        Assert.Equal(new PetDto("leopard", "Барсик", 3, "happy", 30, 100),
+        Assert.Equal(new PetDto("leopard", "Барсик", 3, "happy", 30, 100, PetOutfitDto.None, 5),
             (await a.GetFromJsonAsync<TodayDto>("/v1/couple/today"))!.Streak.Pet);
 
         // Three days later (one forgiven) the streak is broken: the pet keeps its size and is sad.
         api.Clock.Advance(TimeSpan.FromDays(3));
         (a, b) = (await api.SignInAsync("+77010000001"), await api.SignInAsync("+77010000002"));
-        Assert.Equal(new PetDto("leopard", "Барсик", 3, "sad", 30, 100),
+        Assert.Equal(new PetDto("leopard", "Барсик", 3, "sad", 30, 100, PetOutfitDto.None, 5),
             (await a.GetFromJsonAsync<TodayDto>("/v1/couple/today"))!.Streak.Pet);
 
         var restored = (await (await a.PostAsync("/v1/couple/streak/restore", null)).Content.ReadFromJsonAsync<StreakDto>())!;
-        Assert.Equal(new PetDto("leopard", "Барсик", 3, "revived", 30, 100), restored.Pet);
+        Assert.Equal(new PetDto("leopard", "Барсик", 3, "revived", 30, 100, PetOutfitDto.None, 5), restored.Pet);
 
         // Renaming keeps the pet; an empty name clears it.
         var renamed = await b.PutAsJsonAsync("/v1/couple/pet", new { kind = "camel", name = "" });
-        Assert.Equal(new PetDto("camel", null, 3, "revived", 30, 100), (await renamed.Content.ReadFromJsonAsync<StreakDto>())!.Pet);
+        Assert.Equal(new PetDto("camel", null, 3, "revived", 30, 100, PetOutfitDto.None, 5), (await renamed.Content.ReadFromJsonAsync<StreakDto>())!.Pet);
     }
 
     [Theory]
