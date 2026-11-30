@@ -1,5 +1,7 @@
 import { tokens } from './tokens';
 import type {
+  RecipeState,
+  RecipeStates,
   Achievement,
   AchievementList,
   Ai,
@@ -229,6 +231,11 @@ export const api = {
   deleteListItem: (id: string, itemId: string) => request<SharedList>('DELETE', `/v1/couple/lists/${id}/items/${itemId}`),
   tickListItem: (id: string, itemId: string, on: boolean) =>
     request<SharedList>(on ? 'POST' : 'DELETE', `/v1/couple/lists/${id}/items/${itemId}/done`),
+
+  recipes: () => request<RecipeStates>('GET', '/v1/couple/recipes'),
+  saveRecipe: (id: string, on: boolean) => request<RecipeState>(on ? 'POST' : 'DELETE', `/v1/couple/recipes/${id}/saved`),
+  // One mark a day per recipe; off takes back today's mark.
+  cookRecipe: (id: string, on: boolean) => request<RecipeState>(on ? 'POST' : 'DELETE', `/v1/couple/recipes/${id}/cooked`),
 
   loveQuiz: () => request<LoveQuiz>('GET', '/v1/couple/love-quiz'),
   // One language per question, in question order.

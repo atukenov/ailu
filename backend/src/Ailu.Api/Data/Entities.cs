@@ -475,6 +475,26 @@ public sealed class SharedListRead
     public DateTimeOffset SeenAt { get; set; }
 }
 
+// A recipe the couple keeps in "Сохранённые". Shared: either partner saves it and either takes it back.
+public sealed class RecipeSave
+{
+    public Guid CoupleId { get; set; }
+    public required string RecipeId { get; set; }
+    public Guid SavedById { get; set; }
+    public DateTimeOffset SavedAt { get; set; }
+}
+
+// A day the couple cooked a recipe together. One mark per recipe per day, whoever of the two taps it.
+public sealed class RecipeCook
+{
+    public Guid Id { get; set; }
+    public Guid CoupleId { get; set; }
+    public required string RecipeId { get; set; }
+    public DateOnly CookedOn { get; set; }
+    public Guid MarkedById { get; set; }
+    public DateTimeOffset MarkedAt { get; set; }
+}
+
 // One taking of the love-languages quiz by the couple. It completes when both partners have answered;
 // until then neither sees the other's picks. Taking it again starts a new round, and the latest
 // completed one is the couple's result.

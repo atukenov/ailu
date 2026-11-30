@@ -316,6 +316,20 @@ export type SharedList = Omit<SharedListSummary, 'new'> & { itemLimit: number; i
 
 export type SharedLists = { items: SharedListSummary[]; plan: Plan; limit: number | null; total: number; canCreate: boolean };
 
+// Recipes to cook together. The texts are in src/recipes.ts; the server keeps which ones are open, saved
+// and cooked. lastCookedOn is yyyy-MM-dd; cookedToday lets the app take back a mistaken tap.
+export type RecipeState = {
+  id: string;
+  meal: 'breakfast' | 'lunch' | 'dinner';
+  open: boolean;
+  saved: boolean;
+  savedByMe: boolean;
+  cooked: number;
+  lastCookedOn: string | null;
+  cookedToday: boolean;
+};
+export type RecipeStates = { plan: Plan; freePerMeal: number; items: RecipeState[] };
+
 export type LoveLanguage = 'words' | 'time' | 'gifts' | 'service' | 'touch';
 
 // Options are languages in the order to show them; the texts are in the app's strings.
