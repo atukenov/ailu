@@ -12,13 +12,16 @@
 | Contact Info → Phone Number | да | да | нет | App Functionality |
 | Contact Info → Physical Address (доставка фотокниги) | да | да | нет | App Functionality |
 | User Content → Photos or Videos | да | да | нет | App Functionality |
-| User Content → Other User Content (ответы, воспоминания, цели, места, пожелание к AI-подборке) | да | да | нет | App Functionality |
+| User Content → Other User Content (ответы, воспоминания, цели, места, пожелание к AI-подборке, общие списки, отсчёты, текст предложения, имя питомца) | да | да | нет | App Functionality |
+| Other Data → Other Data Types (дата рождения, пол, в браке или нет; PR #51) | да | да | нет | App Functionality |
 | Sensitive Info (настроение) | да | да | нет | App Functionality |
 | Identifiers → User ID | да | да | нет | App Functionality |
 | Identifiers → Device ID (push-токен) | да | да | нет | App Functionality |
 | Purchases → Purchase History | да | да | нет | App Functionality |
 | Diagnostics → Crash Data, Performance Data | нет | | | Своих отчётов о сбоях пока нет; если подключим Sentry и т. п., добавить |
 | Location, Contacts, Browsing/Search History, Health, Financial Info, Usage Data | нет | | | |
+
+У Apple нет отдельных типов для даты рождения, пола и семейного положения, поэтому они в Other Data. Пол — не «Sensitive Info» в смысле Apple (там сексуальная ориентация, а не пол).
 
 Настроение отнесено к Sensitive Info осторожно: Apple определяет её через этническую принадлежность, взгляды и т. д., а настроение ближе к ним, чем к Health. Юрист может решить иначе.
 
@@ -37,8 +40,9 @@
 | Personal info → Address (доставка фотокниги) | да | нет* | по желанию | App functionality |
 | Personal info → User IDs | да | нет | обязательно | App functionality |
 | Photos and videos → Photos | да | нет | по желанию | App functionality |
-| Messages → Other in-app messages (ответы на вопрос дня) | да | нет | по желанию | App functionality |
-| App activity → Other user-generated content (воспоминания, цели) | да | нет | по желанию | App functionality |
+| Personal info → Other info (дата рождения, пол, в браке или нет; PR #51) | да | нет | обязательно | App functionality |
+| Messages → Other in-app messages (ответы на вопрос дня, текст предложения, «думаю о тебе») | да | нет | по желанию | App functionality |
+| App activity → Other user-generated content (воспоминания, цели, общие списки, отсчёты, имя питомца) | да | нет | по желанию | App functionality |
 | App activity → Other actions (задания, серия) | да | нет | обязательно | App functionality |
 | App info and performance | нет | | | |
 | Device or other IDs (push-токен) | да | нет* | по желанию | App functionality |
