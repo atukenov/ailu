@@ -10,7 +10,7 @@ import { Avatar, EmojiPicker, PlanTag } from '@/components/avatar';
 import { DeleteAccountButton } from '@/components/delete-account';
 import { LegalLinks } from '@/components/legal-links';
 import { PastCouples } from '@/components/past-couples';
-import { Button, Card, Chip, ErrorText, Screen, T } from '@/components/ui';
+import { Button, Card, Chip, ErrorText, Screen, T, TopBar } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useStrings } from '@/i18n';
 import { manageSubscription, restorePurchases, startTrial, useBilling } from '@/purchases';
@@ -108,6 +108,8 @@ export default function Profile() {
 
   return (
     <Screen>
+      {/* Profile opens as a sheet; a visible back makes the way out obvious on every platform. */}
+      <TopBar title={s.profile} onBack={() => router.back()} />
       <Card tone="pink" style={styles.who}>
         <View style={styles.avatars}>
           <Avatar name={user?.name ?? s.someone} emoji={user?.avatarEmoji} tone="pink" badgeLeft={!!couple.data?.partner?.name} onPress={() => setPicking((p) => !p)} />

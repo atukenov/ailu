@@ -109,7 +109,7 @@ function Tile({ achievement: a }: { achievement: Achievement }) {
       <Tap accessibilityRole="button" accessibilityLabel={`${a.title}. ${meta}`} style={styles.tileWrap}>
         <Card tone={earned ? tone : undefined} style={styles.tile}>
           <Badge icon={a.icon} tone={tone} earned={earned} />
-          <T variant="body" numberOfLines={2} style={styles.center}>
+          <T variant="small" numberOfLines={2} style={[styles.center, styles.title]}>
             {a.title}
           </T>
           <T
@@ -137,7 +137,7 @@ function LockedTile({ achievement: a }: { achievement: Achievement }) {
       <Card style={{ ...styles.tile, ...styles.lockedTile }}>
         <BlurTargetView ref={target} style={styles.lockedContent}>
           <Badge icon={a.icon} tone={ACHIEVEMENT_TONES[a.category]} earned={false} />
-          <T variant="body" numberOfLines={2} style={styles.center}>
+          <T variant="small" numberOfLines={2} style={[styles.center, styles.title]}>
             {a.title}
           </T>
           <T variant="small" style={styles.center}>
@@ -165,9 +165,9 @@ function LockedTile({ achievement: a }: { achievement: Achievement }) {
 
 const styles = StyleSheet.create({
   tabs: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.three },
-  tileWrap: { width: '47%', flexGrow: 1 },
-  tile: { alignItems: 'center', gap: Spacing.two, minHeight: 170 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
+  tileWrap: { width: '31%', flexGrow: 1 },
+  tile: { alignItems: 'center', gap: 6, minHeight: 140, padding: 10, paddingVertical: 14 },
   lockedTile: { overflow: 'hidden' },
   lockedContent: { alignItems: 'center', gap: Spacing.two },
   blur: { ...StyleSheet.absoluteFill, borderRadius: Radius.lg, overflow: 'hidden' },
@@ -180,4 +180,5 @@ const styles = StyleSheet.create({
   },
   lockText: { color: Tones.lavender.onColor, fontWeight: '700' },
   center: { textAlign: 'center' },
+  title: { color: Colors.text, fontWeight: '600' },
 });

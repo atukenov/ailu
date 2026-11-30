@@ -130,7 +130,7 @@ export default function Paywall() {
   return (
     <Screen>
       <View style={styles.hero}>
-        <Moon fill={reason === 'streak' ? 1 : 0.75} glow size={110} />
+        <Moon fill={reason === 'streak' ? 1 : 0.75} glow size={72} />
         <T variant="title" style={styles.center}>
           {title}
         </T>

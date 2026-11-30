@@ -453,6 +453,8 @@ export const ru = {
   navLists: 'Списки',
   navCountdowns: 'Отсчёт',
   navCountdownDays: (n: number) => `${n} дн.`,
+  navRecipes: 'Рецепты',
+  navPicks: 'AI-подборки',
   navPing: 'Думаю о тебе',
   // The round "+" in the corner of Today: hold and slide to an action, or tap and pick.
   quickTitle: 'Быстрые действия',

@@ -5,9 +5,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 
 import { api } from '@/api/client';
-import type { AiKind, Couple, DailyQuestion, DailyTask, Pet, PetKind, Phase, Plan, Streak, StreakRestore, Today } from '@/api/types';
+import type { Couple, DailyQuestion, DailyTask, Pet, PetKind, Phase, Plan, Streak, StreakRestore, Today } from '@/api/types';
 import { PlanTag } from '@/components/avatar';
-import { RecipeCard } from '@/components/recipes';
 import { InsightCard } from '@/components/insight';
 import { MoodCard } from '@/components/mood';
 import { ProposalMoment, ProposeCard } from '@/components/proposal';
@@ -15,7 +14,7 @@ import { Moon } from '@/components/moon';
 import { Pop, Pulse, Tap, tapFeedback } from '@/components/motion';
 import { PetFigure } from '@/components/pet';
 import { QuickActions } from '@/components/quick-actions';
-import { Button, Card, Centered, Chip, ErrorText, Field, ProgressBar, Screen, T } from '@/components/ui';
+import { Button, Card, Centered, ErrorText, Field, ProgressBar, Screen, T } from '@/components/ui';
 import { Colors, Radius, Spacing, Tones, type Tone } from '@/constants/theme';
 import { useStrings } from '@/i18n';
 import type { Strings } from '@/i18n/ru';
@@ -42,7 +41,7 @@ export default function TodayScreen() {
     registerForPush();
   }, []);
 
-  // The plan and the couple decide which cards show between others (upsells, AI picks); waiting for
+  // The plan and the couple decide which cards show between others (upsells); waiting for
   // them keeps those cards from popping in and shifting the screen after it appears.
   if (today.isPending || storage.isPending || couple.isPending) return <Centered />;
   if (today.isError)
@@ -78,14 +77,13 @@ export default function TodayScreen() {
             tintColor={Colors.accent}
           />
         }>
-        <Header me={user?.name ?? s.someone} partner={partnerName} couple={couple.data ?? null} plan={storage.data?.plan} />
+        <Header me={user?.name ?? s.someone} emoji={user?.avatarEmoji} partner={partnerName} couple={couple.data ?? null} plan={storage.data?.plan} />
         <ProposalMoment partnerName={partnerName} myGender={user?.gender} pollMs={POLL_MS} />
-        <QuickNav />
+        <QuickNav premium={storage.data?.plan === 'premium'} />
         <PhaseCard phase={today.data.phase} streak={today.data.streak.days} />
         {free && couple.data && today.data.streak.days >= 7 && (
           <StreakUpsell coupleId={couple.data.id} days={today.data.streak.days} />
         )}
-        <PetCard pet={today.data.streak.pet} />
         {today.data.streak.restore && <RestoreCard restore={today.data.streak.restore} streak={today.data.streak.days} />}
         {[today.data.task, ...today.data.moreTasks].map((task, i, tasks) => (
           <TaskCard
@@ -98,9 +96,8 @@ export default function TodayScreen() {
           />
         ))}
         <QuestionCard question={today.data.question} partnerName={partnerName} />
+        <PetCard pet={today.data.streak.pet} />
         <InsightCard date={today.data.date} />
-        <RecipeCard date={today.data.date} />
-        {storage.data && <PicksCard premium={storage.data.plan === 'premium'} />}
         <MoodCard partnerName={partnerName} pollMs={POLL_MS} />
         <ProposeCard pollMs={POLL_MS} />
         <LoveQuizNudge partnerName={partnerName} />
@@ -114,7 +111,7 @@ export default function TodayScreen() {
 
 // "Привет," sits small above the two names, so long names wrap to two lines at most instead of
 // pushing the greeting down to four; the screens the couple visits most sit as bright tiles below.
-function Header({ me, partner, couple, plan }: { me: string; partner: string; couple: Couple | null; plan?: Plan }) {
+function Header({ me, emoji, partner, couple, plan }: { me: string; emoji?: string | null; partner: string; couple: Couple | null; plan?: Plan }) {
   const s = useStrings();
   return (
     <View style={styles.header}>
@@ -153,31 +150,37 @@ function Header({ me, partner, couple, plan }: { me: string; partner: string; co
         }}
         scaleTo={0.88}
         style={styles.profileButton}>
-        <Text style={styles.profileGlyph}>≡</Text>
+        {/* Your own initial (or emoji) reads as "me, my settings" better than a menu glyph. */}
+        <LinearGradient colors={Tones.pink.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.profileFace}>
+          <Text style={[styles.profileGlyph, !emoji && { color: Tones.pink.onColor }]}>{emoji || me.trim().charAt(0).toUpperCase()}</Text>
+        </LinearGradient>
       </Tap>
     </View>
   );
 }
 
 type NavItem = {
-  href: '/memories' | '/goals' | '/achievements' | '/countdowns' | '/lists' | '/ping';
+  href: '/memories' | '/goals' | '/achievements' | '/recipes' | '/countdowns' | '/lists' | '/ping' | '/ai-picks';
   glyph: string;
   tone: Tone;
   label: (s: Strings) => string;
 };
 
-// Two rows of three: the couple's own things first, then the small everyday ones that used to sit on
-// Today itself (countdowns, lists, the "thinking of you" ping).
+// Two rows of four, so Today keeps only the daily loop and everything else is one tap away: the
+// couple's own things first, then the everyday ones (countdowns, lists with shopping and home to-dos,
+// the "thinking of you" ping, AI picks).
 const NAV: NavItem[][] = [
   [
     { href: '/memories', glyph: '✦', tone: 'pink', label: (s) => s.memories },
     { href: '/goals', glyph: '◎', tone: 'mint', label: (s) => s.navGoals },
     { href: '/achievements', glyph: '★', tone: 'gold', label: (s) => s.achievements },
+    { href: '/recipes', glyph: '♨', tone: 'coral', label: (s) => s.navRecipes },
   ],
   [
     { href: '/countdowns', glyph: '⧗', tone: 'sky', label: (s) => s.navCountdowns },
     { href: '/lists', glyph: '☰', tone: 'lavender', label: (s) => s.navLists },
-    { href: '/ping', glyph: '♥', tone: 'coral', label: (s) => s.navPing },
+    { href: '/ping', glyph: '♥', tone: 'pink', label: (s) => s.navPing },
+    { href: '/ai-picks', glyph: '✧', tone: 'gold', label: (s) => s.navPicks },
   ],
 ];
 
@@ -197,9 +200,10 @@ function useNavBadges(): Partial<Record<NavItem['href'], string>> {
   return badges;
 }
 
-function QuickNav() {
+function QuickNav({ premium }: { premium: boolean }) {
   const s = useStrings();
-  const badges = useNavBadges();
+  // AI picks are Premium: other plans see the tile with a lock, and it opens the paywall.
+  const badges = { ...useNavBadges(), ...(premium ? {} : { '/ai-picks': '🔒' }) };
   return (
     <View style={styles.navRows}>
       {NAV.map((row, r) => (
@@ -214,16 +218,17 @@ function QuickNav() {
                 accessibilityLabel={badge ? `${item.label(s)}, ${badge}` : item.label(s)}
                 onPress={() => {
                   tapFeedback();
-                  router.push(item.href);
+                  if (item.href === '/ai-picks' && !premium) openPaywall('ai');
+                  else router.push(item.href);
                 }}
                 style={styles.navItem}>
                 <LinearGradient colors={tone.wash} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.navTile, { borderColor: tone.border }]}>
-                  <Pop delay={200 + (r * 3 + i) * 90}>
+                  <Pop delay={200 + (r * 4 + i) * 60}>
                     <LinearGradient colors={tone.gradient} style={styles.navIcon}>
                       <Text style={[styles.navGlyph, { color: tone.onColor }]}>{item.glyph}</Text>
                     </LinearGradient>
                   </Pop>
-                  <Text style={styles.navLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+                  <Text style={styles.navLabel} numberOfLines={2}>
                     {item.label(s)}
                   </Text>
                 </LinearGradient>
@@ -254,17 +259,21 @@ function PhaseCard({ phase, streak }: { phase: Phase; streak: number }) {
   return (
     <Card tone="gold" style={styles.phaseCard}>
       <View style={styles.phaseRow}>
-        <Moon fill={moonFill(phase)} glow={phase.index === 5} size={88} />
+        <Moon fill={moonFill(phase)} glow={phase.index === 5} size={64} />
         <View style={styles.phaseText}>
           {phase.cycle > 1 && <T variant="label">{s.cycle(phase.cycle)}</T>}
-          <T variant="heading">{s.phases[phase.index]?.name ?? phase.name}</T>
+          <T variant="heading" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+            {s.phases[phase.index]?.name ?? phase.name}
+          </T>
           <T variant="small">{s.phases[phase.index]?.moon ?? phase.moon}</T>
-          <Pop delay={250}>
-            <Text style={styles.nur}>
-              {s.number(phase.earned)} <Text style={styles.nurUnit}>{s.nur}</Text>
-            </Text>
-          </Pop>
         </View>
+        <Pop delay={250}>
+          <Text style={styles.nur}>
+            {s.number(phase.earned)}
+            {'\n'}
+            <Text style={styles.nurUnit}>{s.nur}</Text>
+          </Text>
+        </Pop>
       </View>
       {phase.nextAt !== null && phase.nextName && (
         <View style={styles.next}>
@@ -305,7 +314,7 @@ function PetCard({ pet }: { pet: Pet | null }) {
       <View style={styles.petChoices}>
         {PET_KINDS.map((k) => (
           <View key={k} style={styles.petChoice}>
-            <PetFigure kind={k} stage={1} mood="happy" size={76} />
+            <PetFigure kind={k} stage={1} mood="happy" size={56} />
             <T variant="small">{s.petKinds[k]}</T>
           </View>
         ))}
@@ -389,34 +398,6 @@ function StreakUpsell({ coupleId, days }: { coupleId: string; days: number }) {
         }}
       />
       <Button title={s.notNow} variant="ghost" onPress={close} />
-    </Card>
-  );
-}
-
-const AI_KINDS: AiKind[] = ['date', 'home', 'film', 'music'];
-const AI_TONES: Record<AiKind, Tone> = { date: 'pink', home: 'gold', film: 'lavender', music: 'mint' };
-
-// The way into AI selections, as in the mockup's Today ("Музыка на вечер", "Фильм для вас", "Идеи для
-// свидания"). Selections are Premium; other plans see the same row and it opens the Premium paywall.
-function PicksCard({ premium }: { premium: boolean }) {
-  const s = useStrings();
-  const open = (kind: AiKind) =>
-    premium ? router.push({ pathname: '/ai-picks', params: { kind } }) : openPaywall('ai');
-  return (
-    <Card tone="sky">
-      <View style={styles.picksHead}>
-        <T variant="label">{s.aiPicks}</T>
-        {!premium && (
-          <LinearGradient colors={Tones.gold.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.premiumTag}>
-            <Text style={styles.premiumTagText}>Premium</Text>
-          </LinearGradient>
-        )}
-      </View>
-      <View style={styles.picks}>
-        {AI_KINDS.map((kind) => (
-          <Chip key={kind} label={s.aiKinds[kind]} tone={AI_TONES[kind]} onPress={() => open(kind)} />
-        ))}
-      </View>
     </Card>
   );
 }
@@ -632,43 +613,43 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.three },
   headerText: { flex: 1, gap: Spacing.one },
-  names: { fontSize: 30, lineHeight: 38 },
-  meta: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: Spacing.two, marginTop: Spacing.two },
+  names: { fontSize: 26, lineHeight: 32 },
+  meta: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: Spacing.two, marginTop: Spacing.one },
   together: {
     alignSelf: 'flex-start',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
     borderRadius: Radius.pill,
     backgroundColor: Tones.pink.wash[0],
     borderWidth: 1,
     borderColor: Tones.pink.border,
   },
-  togetherText: { color: Colors.accent, fontSize: 14, fontWeight: '600' },
-  profileButton: {
-    width: 44,
-    height: 44,
+  togetherText: { color: Colors.accent, fontSize: 13, fontWeight: '600' },
+  profileButton: { width: 42, height: 42, borderRadius: Radius.pill },
+  profileFace: {
+    flex: 1,
     borderRadius: Radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: Colors.surfaceStrong,
-    borderWidth: 1,
-    borderColor: Colors.border,
+    borderWidth: 2,
+    borderColor: 'rgba(255, 255, 255, 0.35)',
   },
-  profileGlyph: { color: Colors.text, fontSize: 22, lineHeight: 26 },
-  navRows: { gap: Spacing.two },
-  nav: { flexDirection: 'row', gap: Spacing.two },
+  profileGlyph: { color: Colors.text, fontSize: 18, lineHeight: 22, fontWeight: '800' },
+  navRows: { gap: 6 },
+  nav: { flexDirection: 'row', gap: 6 },
   navItem: { flex: 1 },
   navTile: {
     alignItems: 'center',
-    gap: Spacing.two,
-    paddingVertical: Spacing.three,
-    paddingHorizontal: Spacing.one,
+    gap: 5,
+    paddingTop: 10,
+    paddingBottom: 8,
+    paddingHorizontal: 2,
     borderRadius: Radius.md,
     borderWidth: 1,
   },
-  navIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  navGlyph: { fontSize: 20, lineHeight: 24, fontWeight: '700' },
-  navLabel: { color: Colors.text, fontSize: 11, fontWeight: '700', textAlign: 'center' },
+  navIcon: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  navGlyph: { fontSize: 16, lineHeight: 20, fontWeight: '700' },
+  navLabel: { color: Colors.text, fontSize: 10.5, lineHeight: 13, minHeight: 26, fontWeight: '700', letterSpacing: -0.2, textAlign: 'center' },
   navBadge: {
     position: 'absolute',
     top: -6,
@@ -683,18 +664,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   navBadgeText: { color: '#FFFFFF', fontSize: 11, lineHeight: 14, fontWeight: '800' },
-  phaseCard: { gap: Spacing.three },
-  phaseRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.four },
+  phaseCard: { gap: 10 },
+  phaseRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   phaseText: { flex: 1, gap: 2 },
-  nur: { color: Colors.gold, fontSize: 26, lineHeight: 32, fontWeight: '800' },
-  nurUnit: { fontSize: 16, fontWeight: '600' },
-  next: { gap: Spacing.two },
+  nur: { color: Colors.gold, fontSize: 24, lineHeight: 26, fontWeight: '800', textAlign: 'right' },
+  nurUnit: { fontSize: 13, lineHeight: 16, fontWeight: '600' },
+  next: { gap: 6 },
   streak: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.two,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
     borderRadius: Radius.pill,
   },
   streakOn: { backgroundColor: Tones.coral.wash[0], borderWidth: 1, borderColor: Tones.coral.border },
@@ -712,15 +693,15 @@ const styles = StyleSheet.create({
   },
   metaText: { color: Colors.text },
   answer: {
-    gap: Spacing.one,
-    padding: Spacing.three,
-    paddingLeft: Spacing.three + 6,
+    gap: 2,
+    padding: 12,
+    paddingLeft: 12 + 6,
     borderRadius: Radius.md,
     backgroundColor: Colors.surfaceStrong,
     overflow: 'hidden',
   },
   answerBar: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 4, backgroundColor: Colors.lavender },
-  answerInput: { minHeight: 96, paddingTop: Spacing.three, textAlignVertical: 'top', fontSize: 16 },
+  answerInput: { minHeight: 72, paddingTop: 12, textAlignVertical: 'top', fontSize: 16 },
   status: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingVertical: Spacing.two },
   statusDone: {
     paddingHorizontal: Spacing.three,
@@ -730,8 +711,4 @@ const styles = StyleSheet.create({
   statusIcon: { color: Colors.mint, fontSize: 18, fontWeight: '800' },
   statusText: { flex: 1 },
   waitingDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: Colors.lavender },
-  picksHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  premiumTag: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: Radius.pill },
-  premiumTagText: { color: Tones.gold.onColor, fontSize: 12, fontWeight: '800' },
-  picks: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
 });
