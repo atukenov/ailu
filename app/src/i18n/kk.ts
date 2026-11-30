@@ -456,14 +456,23 @@ export const kk: Strings = {
   quickCountdown: 'Жаңа санақ',
   quickList: 'Тізімге қосу',
   lists: 'Біздің тізімдер',
-  listsHint: 'Кешке арналған фильмдер, баратын жерлер және армандаған сыйлықтар. Екеуіңіз жазып, бірге белгілеңіз.',
+  listsHint: 'Сатып алатын заттар, үй шаруасы, кешкі фильмдер және сыйлықтар. Екеуіңіз жазып, бірге белгілеңіз.',
   newList: 'Жаңа тізім',
-  listKinds: { movies: 'Көретін фильмдер', places: 'Баратын жерлер', gifts: 'Тілек-сыйлықтар', custom: 'Өз тізіміңіз' } as Record<ListKind, string>,
+  listKinds: {
+    shopping: 'Сатып алу',
+    home: 'Үй шаруасы',
+    movies: 'Көретін фильмдер',
+    places: 'Баратын жерлер',
+    gifts: 'Тілек-сыйлықтар',
+    custom: 'Өз тізіміңіз',
+  } as Record<ListKind, string>,
   listKindHints: {
+    shopping: 'Азық-түлік пен үйге керек заттар. Дүкенде кім болса, сол белгілейді',
+    home: 'Тазалық, жөндеу, төлемдер. Кімнің ісі екені көрінеді',
     movies: 'Кештеріңізге арналған фильмдер мен сериалдар',
     places: 'Кафелер, таулар, қалалар — екеуіңіз барғыңыз келетін жерлер',
     gifts: 'Әрқайсыңыздың тілегі. Серіктесіңіз не сыйлайтыны тосын сый болып қалады',
-    custom: 'Рецепттер, кітаптар, сатып алатын заттар — кез келгені',
+    custom: 'Рецепттер, кітаптар — кез келгені',
   } as Record<ListKind, string>,
   listTitle: 'Атауы',
   listTitleOptional: 'Атауы (өзгертпесеңіз де болады)',
@@ -475,7 +484,36 @@ export const kk: Strings = {
   listEmpty: 'Әзірге бос. Алғашқы тармақты қосыңыз, серіктесіңіз оны бірден көреді.',
   listGiftsEmpty: 'Неге армандайтыныңызды жазыңыз. Серіктесіңіз оны сыйламақ болса, сол күнге дейін білмейсіз.',
   listAddPlaceholder: (kind: ListKind) =>
-    kind === 'movies' ? 'Фильм не сериал' : kind === 'places' ? 'Орын' : kind === 'gifts' ? 'Не қалайсыз?' : 'Жаңа тармақ',
+    kind === 'shopping'
+      ? 'Не сатып алу керек?'
+      : kind === 'home'
+        ? 'Не істеу керек?'
+        : kind === 'movies'
+          ? 'Фильм не сериал'
+          : kind === 'places'
+            ? 'Орын'
+            : kind === 'gifts'
+              ? 'Не қалайсыз?'
+              : 'Жаңа тармақ',
+  listQuantity: 'Қанша',
+  listQuantityPlaceholder: '2 дана',
+  listAssignMe: 'Мен',
+  listAssignAnyone: 'Кез келген',
+  listAssigneeMine: 'Сіздікі',
+  listFilterAll: 'Барлығы',
+  listFilterMine: 'Менікі',
+  listMineEmpty: 'Сізге іс жоқ. Демалыңыз 🙂',
+  listBoughtBy: (name: string, _gender?: Gender | null) => `${name} сатып алды`,
+  listBoughtByMe: 'Сіз сатып алдыңыз',
+  listDoneBy: (name: string, _gender?: Gender | null) => `${name} орындады`,
+  listDoneByMe: 'Сіз орындадыңыз',
+  listDoneSectionFor: (kind: ListKind) => (kind === 'shopping' ? 'Сатып алынды' : kind === 'home' ? 'Орындалды' : 'Белгіленгендер'),
+  listClearDone: 'Тазалау',
+  listMore: 'Тағы',
+  quickAddTitle: 'Тізімге қосу',
+  quickAddDone: (name: string) => `«${name}» тізіміне қосылды`,
+  quickAddOpen: 'Тізімді ашу',
+  quickAddAll: 'Барлық тізімдер',
   listNotePlaceholder: 'Жазба, сілтеме не мекенжай (міндетті емес)',
   listAdd: 'Қосу',
   listDoneSection: 'Белгіленгендер',

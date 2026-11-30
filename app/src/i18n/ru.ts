@@ -463,14 +463,23 @@ export const ru = {
   quickCountdown: 'Новый отсчёт',
   quickList: 'Добавить в список',
   lists: 'Наши списки',
-  listsHint: 'Фильмы на вечер, места, куда сходить, и подарки, о которых вы мечтаете. Пишите оба, отмечайте вместе.',
+  listsHint: 'Покупки, дела по дому, фильмы на вечер и подарки. Пишите оба, отмечайте вместе.',
   newList: 'Новый список',
-  listKinds: { movies: 'Посмотреть вместе', places: 'Куда сходить', gifts: 'Хочу в подарок', custom: 'Свой список' } as Record<ListKind, string>,
+  listKinds: {
+    shopping: 'Купить',
+    home: 'Дела по дому',
+    movies: 'Посмотреть вместе',
+    places: 'Куда сходить',
+    gifts: 'Хочу в подарок',
+    custom: 'Свой список',
+  } as Record<ListKind, string>,
   listKindHints: {
+    shopping: 'Продукты и всё для дома. Кто в магазине, тот и отмечает',
+    home: 'Уборка, ремонт, счета. Видно, чьё это дело',
     movies: 'Фильмы и сериалы на ваши вечера',
     places: 'Кафе, горы, города и всё, где хочется побывать вдвоём',
     gifts: 'Желания каждого. Что партнёр решит подарить, останется сюрпризом',
-    custom: 'Рецепты, книги, покупки — что угодно',
+    custom: 'Рецепты, книги — что угодно',
   } as Record<ListKind, string>,
   listTitle: 'Название',
   listTitleOptional: 'Название (можно оставить как есть)',
@@ -483,7 +492,40 @@ export const ru = {
   listEmpty: 'Пока пусто. Добавьте первый пункт, партнёр увидит его сразу.',
   listGiftsEmpty: 'Напишите, о чём мечтаете. Если партнёр решит это подарить, вы не узнаете до самого дня.',
   listAddPlaceholder: (kind: ListKind): string =>
-    kind === 'movies' ? 'Фильм или сериал' : kind === 'places' ? 'Место' : kind === 'gifts' ? 'Чего бы вам хотелось?' : 'Новый пункт',
+    kind === 'shopping'
+      ? 'Что купить?'
+      : kind === 'home'
+        ? 'Что сделать?'
+        : kind === 'movies'
+          ? 'Фильм или сериал'
+          : kind === 'places'
+            ? 'Место'
+            : kind === 'gifts'
+              ? 'Чего бы вам хотелось?'
+              : 'Новый пункт',
+  listQuantity: 'Сколько',
+  listQuantityPlaceholder: '2 шт',
+  // Whose chore it is on a home list.
+  listAssignMe: 'Я',
+  listAssignAnyone: 'Любой',
+  listAssigneeMine: 'Ваше',
+  listFilterAll: 'Все',
+  listFilterMine: 'Мои',
+  listMineEmpty: 'Ваших дел нет. Отдыхайте 🙂',
+  listBoughtBy: (name: string, gender?: Gender | null) =>
+    `${gender === 'female' ? 'Купила' : gender === 'male' ? 'Купил' : 'Купил(а)'} ${name}`,
+  listBoughtByMe: 'Вы купили',
+  listDoneBy: (name: string, gender?: Gender | null) =>
+    `${gender === 'female' ? 'Сделала' : gender === 'male' ? 'Сделал' : 'Сделал(а)'} ${name}`,
+  listDoneByMe: 'Вы сделали',
+  listDoneSectionFor: (kind: ListKind): string => (kind === 'shopping' ? 'Куплено' : kind === 'home' ? 'Сделано' : 'Отмечено'),
+  listClearDone: 'Очистить',
+  listMore: 'Ещё',
+  // The quick "add to list" sheet from the corner button on Today.
+  quickAddTitle: 'Добавить в список',
+  quickAddDone: (name: string) => `Добавлено в «${name}»`,
+  quickAddOpen: 'Открыть список',
+  quickAddAll: 'Все списки',
   listNotePlaceholder: 'Заметка, ссылка или адрес (необязательно)',
   listAdd: 'Добавить',
   listDoneSection: 'Отмечено',
