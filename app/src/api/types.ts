@@ -282,7 +282,9 @@ export type GoalInput = {
   steps: string[];
 };
 
-export type ListKind = 'movies' | 'places' | 'gifts' | 'custom';
+export type ListKind = 'movies' | 'places' | 'gifts' | 'custom' | 'shopping' | 'home';
+// Whose chore an item on a home list is; null means either partner.
+export type ListAssignee = 'me' | 'partner';
 // reserved: a gift wish the reader ticked for the partner; the partner still sees it open.
 export type ListItemState = 'open' | 'done' | 'reserved';
 
@@ -290,6 +292,9 @@ export type ListItem = {
   id: string;
   title: string;
   note: string | null;
+  // How much to buy, on a shopping list ("2 л").
+  quantity: string | null;
+  assignee: ListAssignee | null;
   state: ListItemState;
   addedByMe: boolean;
   doneByMe: boolean;
@@ -315,6 +320,20 @@ export type SharedListSummary = {
 export type SharedList = Omit<SharedListSummary, 'new'> & { itemLimit: number; items: ListItem[] };
 
 export type SharedLists = { items: SharedListSummary[]; plan: Plan; limit: number | null; total: number; canCreate: boolean };
+
+// Recipes to cook together. The texts are in src/recipes.ts; the server keeps which ones are open, saved
+// and cooked. lastCookedOn is yyyy-MM-dd; cookedToday lets the app take back a mistaken tap.
+export type RecipeState = {
+  id: string;
+  meal: 'breakfast' | 'lunch' | 'dinner';
+  open: boolean;
+  saved: boolean;
+  savedByMe: boolean;
+  cooked: number;
+  lastCookedOn: string | null;
+  cookedToday: boolean;
+};
+export type RecipeStates = { plan: Plan; freePerMeal: number; items: RecipeState[] };
 
 export type LoveLanguage = 'words' | 'time' | 'gifts' | 'service' | 'touch';
 

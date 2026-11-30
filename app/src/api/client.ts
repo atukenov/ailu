@@ -1,5 +1,7 @@
 import { tokens } from './tokens';
 import type {
+  RecipeState,
+  RecipeStates,
   Achievement,
   AchievementList,
   Ai,
@@ -22,6 +24,7 @@ import type {
   ListKind,
   SharedList,
   SharedLists,
+  ListAssignee,
   GoalInput,
   GoalList,
   Invitation,
@@ -125,6 +128,9 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   return json as T;
 }
 
+// assignee "anyone" hands a chore back to either partner.
+export type ListItemInput = { title?: string; note?: string; quantity?: string; assignee?: ListAssignee | 'anyone' };
+
 export const api = {
   requestCode: (phone: string) => request<{ phone: string; expiresInSeconds: number }>('POST', '/v1/auth/phone/request', { phone }),
   verifyCode: (phone: string, code: string) => request<TokenPair>('POST', '/v1/auth/phone/verify', { phone, code }),
@@ -222,13 +228,19 @@ export const api = {
   // An empty title brings back a ready-made list's own name.
   updateList: (id: string, input: { title?: string; emoji?: string }) => request<SharedList>('PATCH', `/v1/couple/lists/${id}`, input),
   removeList: (id: string) => request<void>('DELETE', `/v1/couple/lists/${id}`),
-  addListItem: (id: string, title: string, note?: string) =>
-    request<SharedList>('POST', `/v1/couple/lists/${id}/items`, { title, note }),
-  editListItem: (id: string, itemId: string, input: { title?: string; note?: string }) =>
+  addListItem: (id: string, input: ListItemInput) => request<SharedList>('POST', `/v1/couple/lists/${id}/items`, input),
+  editListItem: (id: string, itemId: string, input: Partial<ListItemInput>) =>
     request<SharedList>('PATCH', `/v1/couple/lists/${id}/items/${itemId}`, input),
   deleteListItem: (id: string, itemId: string) => request<SharedList>('DELETE', `/v1/couple/lists/${id}/items/${itemId}`),
+  // Takes every ticked item off the list (not on gift lists).
+  clearListDone: (id: string) => request<SharedList>('DELETE', `/v1/couple/lists/${id}/items/done`),
   tickListItem: (id: string, itemId: string, on: boolean) =>
     request<SharedList>(on ? 'POST' : 'DELETE', `/v1/couple/lists/${id}/items/${itemId}/done`),
+
+  recipes: () => request<RecipeStates>('GET', '/v1/couple/recipes'),
+  saveRecipe: (id: string, on: boolean) => request<RecipeState>(on ? 'POST' : 'DELETE', `/v1/couple/recipes/${id}/saved`),
+  // One mark a day per recipe; off takes back today's mark.
+  cookRecipe: (id: string, on: boolean) => request<RecipeState>(on ? 'POST' : 'DELETE', `/v1/couple/recipes/${id}/cooked`),
 
   loveQuiz: () => request<LoveQuiz>('GET', '/v1/couple/love-quiz'),
   // One language per question, in question order.

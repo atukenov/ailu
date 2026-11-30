@@ -7,6 +7,7 @@ import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native'
 import { api } from '@/api/client';
 import type { AiKind, Couple, DailyQuestion, DailyTask, Pet, PetKind, Phase, Plan, Streak, StreakRestore, Today } from '@/api/types';
 import { PlanTag } from '@/components/avatar';
+import { RecipeCard } from '@/components/recipes';
 import { InsightCard } from '@/components/insight';
 import { MoodCard } from '@/components/mood';
 import { ProposalMoment, ProposeCard } from '@/components/proposal';
@@ -70,6 +71,7 @@ export default function TodayScreen() {
                   queryClient.invalidateQueries({ queryKey: ['proposal'] }),
                   queryClient.invalidateQueries({ queryKey: ['pings'] }),
                   queryClient.invalidateQueries({ queryKey: ['countdowns'] }),
+                  queryClient.invalidateQueries({ queryKey: ['recipes'] }),
                 ]),
               )
             }
@@ -97,6 +99,7 @@ export default function TodayScreen() {
         <QuestionCard question={today.data.question} partnerName={partnerName} />
         <PetCard pet={today.data.streak.pet} />
         <InsightCard date={today.data.date} />
+        <RecipeCard date={today.data.date} />
         {storage.data && <PicksCard premium={storage.data.plan === 'premium'} />}
         <MoodCard partnerName={partnerName} pollMs={POLL_MS} />
         <ProposeCard pollMs={POLL_MS} />

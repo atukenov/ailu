@@ -34,7 +34,7 @@ const ACTIONS: Action[] = [
   { id: 'ping', glyph: '💗', tone: 'coral', label: (s) => s.quickPing },
   { id: 'memory', glyph: '📷', tone: 'pink', label: (s) => s.quickMemory },
   { id: 'countdown', glyph: '⏳', tone: 'sky', label: (s) => s.quickCountdown },
-  { id: 'list', glyph: '📝', tone: 'lavender', label: (s) => s.quickList },
+  { id: 'list', glyph: '🛒', tone: 'lavender', label: (s) => s.quickList },
 ];
 
 // Fanned out in a quarter circle up and to the left of the corner button: left first, straight up last.
@@ -110,7 +110,7 @@ export function QuickActions() {
     if (id === 'ping') ping.mutate();
     else if (id === 'memory') router.push('/memories/new');
     else if (id === 'countdown') router.push('/countdowns/edit');
-    else router.push('/lists');
+    else router.push('/lists/add');
   };
   // The responder is made once; it reaches the latest handlers through this ref.
   const handlers = useRef({ run, close, setMode });
