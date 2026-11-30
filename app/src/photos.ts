@@ -1,3 +1,4 @@
+import { File } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { Platform } from 'react-native';
@@ -34,8 +35,10 @@ export async function toUpload(photo: Picked): Promise<FormData> {
   if (Platform.OS === 'web') {
     form.append('file', await (await fetch(saved.uri)).blob(), 'photo.jpg');
   } else {
-    // React Native's FormData takes a file reference in this shape.
-    form.append('file', { uri: saved.uri, name: 'photo.jpg', type: 'image/jpeg' } as unknown as Blob);
+    // Expo replaces the global fetch with expo/fetch, which can't send React Native's
+    // { uri, name, type } form parts: it throws before any request leaves the phone. It sends
+    // anything that can give its bytes, and expo-file-system's File can.
+    form.append('file', new File(saved.uri) as unknown as Blob, 'photo.jpg');
   }
   return form;
 }
