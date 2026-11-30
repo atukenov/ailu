@@ -114,7 +114,7 @@ export default function PetScreen() {
         {s.petStages.map((label, i) => (
           <View key={label} style={styles.stage}>
             <View style={styles.stageFigure}>
-              <PetFigure kind={chosen} stage={i} mood="happy" size={64} />
+              <PetFigure kind={chosen} stage={i} mood="happy" size={80} />
             </View>
             <View style={styles.stageText}>
               <T variant="heading" style={i === stage ? undefined : { color: Colors.textSecondary }}>
@@ -146,6 +146,6 @@ const styles = StyleSheet.create({
   now: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
   nowText: { flex: 1, gap: Spacing.one },
   stage: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
-  stageFigure: { width: 64, height: 64 },
+  stageFigure: { width: 80, height: 80 },
   stageText: { flex: 1, gap: 2 },
 });
