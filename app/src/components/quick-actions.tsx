@@ -16,12 +16,12 @@ import type { Strings } from '@/i18n/ru';
 const BUTTON = 60;
 const OPTION = 54;
 // How far the options sit from the button, and how close the finger must come to pick one.
-const RADIUS = 132;
+const RADIUS = 150;
 const CATCH = 46;
 // A press this long opens the fan; a quick tap opens it too, to tap an option.
 const HOLD_MS = 260;
 
-type ActionId = 'ping' | 'memory' | 'countdown' | 'list';
+type ActionId = 'ping' | 'memory' | 'plan' | 'countdown' | 'list';
 
 type Action = {
   id: ActionId;
@@ -33,6 +33,7 @@ type Action = {
 const ACTIONS: Action[] = [
   { id: 'ping', glyph: '💗', tone: 'coral', label: (s) => s.quickPing },
   { id: 'memory', glyph: '📷', tone: 'pink', label: (s) => s.quickMemory },
+  { id: 'plan', glyph: '📅', tone: 'gold', label: (s) => s.quickPlan },
   { id: 'countdown', glyph: '⏳', tone: 'sky', label: (s) => s.quickCountdown },
   { id: 'list', glyph: '🛒', tone: 'lavender', label: (s) => s.quickList },
 ];
@@ -109,6 +110,7 @@ export function QuickActions() {
     close();
     if (id === 'ping') ping.mutate();
     else if (id === 'memory') router.push('/memories/new');
+    else if (id === 'plan') router.push('/calendar/edit');
     else if (id === 'countdown') router.push('/countdowns/edit');
     else router.push('/lists/add');
   };

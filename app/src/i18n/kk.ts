@@ -1,4 +1,4 @@
-import type { ListKind, Gender } from '@/api/types';
+import type { ListKind, Gender, PlanKind } from '@/api/types';
 import { toRoman, type Strings } from './ru';
 
 // Machine-drafted from the Russian; a native speaker should read it before the public launch.
@@ -1004,6 +1004,10 @@ export const kk: Strings = {
     plan_code_used: 'Бұл код қолданылып қойған.',
     plan_code_ended: 'Бұл промокодтың мерзімі аяқталды.',
     invalid_productId: 'Мұндай сыйлық жоқ.',
+    calendar_limit: 'Күнтізбедегі алдағы жоспарлар тарифіңіздің шегіне жетті.',
+    plan_not_found: 'Бұл жоспар табылмады: мүмкін, серіктесіңіз өшірген шығар.',
+    invalid_who: 'Бұл кімнің жоспары екенін таңдаңыз.',
+    invalid_endDate: 'Жоспар 1 күннен 14 күнге дейін созылады.',
   },
 
   countdowns: 'Кері санақ',
@@ -1056,6 +1060,100 @@ export const kk: Strings = {
       ? `Қанша күн болса да бірге күтіңіз. ${next} нұсқасында кері санақ шексіз.`
       : `Көбірек күнді бірге күтіңіз: ${next} нұсқасында бір мезгілде ${limit} санаққа дейін.`,
 
+  calendar: 'Күнтізбе',
+  navCalendar: 'Күнтізбе',
+  quickPlan: 'Жаңа жоспар',
+  calendarWeekdays: ['Дс', 'Сс', 'Ср', 'Бс', 'Жм', 'Сб', 'Жс'],
+  calendarMonth: (m: number, y: number) => `${y} ж. ${MONTHS_NOMINATIVE[m - 1]}`,
+  calendarDay: (iso: string) => {
+    const [y, m, d] = iso.split('-').map(Number);
+    const wd = ['жексенбі', 'дүйсенбі', 'сейсенбі', 'сәрсенбі', 'бейсенбі', 'жұма', 'сенбі'][new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
+    return `${d} ${MONTHS[m - 1]}, ${wd}`;
+  },
+  calendarShortDay: (iso: string) => {
+    const [y, m, d] = iso.split('-').map(Number);
+    const wd = ['жс', 'дс', 'сс', 'ср', 'бс', 'жм', 'сб'][new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
+    return `${d} ${MONTHS[m - 1]}, ${wd}`;
+  },
+  calendarUntil: (iso: string) => {
+    const [, m, d] = iso.split('-').map(Number);
+    return `${d} ${MONTHS[m - 1]} дейін`;
+  },
+  calendarToday: 'Бүгін',
+  calendarYou: 'Сіз',
+  calendarBoth: 'Бірге',
+  calendarAllDay: 'күні бойы',
+  calendarBothFree: 'Екеуіңіз де боссыз 💞',
+  calendarBusy: (names: string) => `Бос емес: ${names}`,
+  calendarPartnerBusy: (name: string) => `${name} бос емес, сіз боссыз`,
+  calendarMeBusy: (name: string) => `Сіз бос емессіз, ${name} бос`,
+  calendarBothBusy: 'Екеуіңіз де бос емессіз',
+  calendarTogether: 'Ортақ жоспарларыңыз бар',
+  calendarAddForDay: 'Осы күнге жоспар',
+  calendarEmptyDay: 'Бұл күнге жоспар жоқ.',
+  calendarFreeTitle: 'Екеуіңіз де боссыз',
+  calendarFreeHint: (days: string) => `${days}: ешкімнің жоспары жоқ. Кездесуге тамаша уақыт.`,
+  calendarFreeNone: 'Алдағы екі аптада екеуіңіз де бос күн жоқ. Бір-біріңізге уақыт табыңыз 💛',
+  calendarPlanDate: 'Кездесу жоспарлау',
+  calendarHowTo: 'Жоспарларыңызды белгілеңіз: жұмыс, достар, сапарлар. Серіктесіңіз қай күні бос емес екеніңізді көреді, ал сіз — оның күндерін.',
+  calendarEvents: {
+    birthday_me: 'Сіздің туған күніңіз 🎂',
+    birthday_partner: (name: string) => `Туған күн: ${name} 🎂`,
+    anniversary: (n: number) => `Ailu-да ${n} жыл 💞`,
+    milestone: (n: number) => `Бірге ${n} күн ✨`,
+    new_year: 'Жаңа жыл 🎄',
+    new_years_eve: 'Жаңа жыл қарсаңы 🥂',
+    valentine: 'Ғашықтар күні 💘',
+    womens_day: '8 Наурыз 🌷',
+    nauryz: 'Наурыз 🌱',
+    defenders_day: 'Отан қорғаушылар күні 🎖',
+  },
+  newPlan: 'Жаңа жоспар',
+  editPlan: 'Жоспар',
+  planWho: 'Кімнің жоспары',
+  planKind: 'Бұл не',
+  planKinds: {
+    work: 'Жұмыс',
+    friends: 'Достар',
+    family: 'Отбасы',
+    sport: 'Спорт',
+    trip: 'Сапар',
+    study: 'Оқу',
+    date: 'Кездесу',
+    other: 'Басқа',
+  } as Record<PlanKind, string>,
+  planPlaceholders: {
+    work: 'Астанаға іссапар',
+    friends: 'Достармен кездесу',
+    family: 'Ата-анамен кешкі ас',
+    sport: 'Футбол',
+    trip: 'Бурабайға сапар',
+    study: 'Емтихан',
+    date: 'Кино және кешкі ас',
+    other: 'Дәрігер 15:00-де',
+  } as Record<PlanKind, string>,
+  planTitleLabel: 'Атауы',
+  planDay: 'Күні',
+  planDays: 'Неше күн',
+  planDaysCount: (n: number) => `${n} күн`,
+  planTime: 'Уақыты',
+  planAllDay: 'Күні бойы',
+  planCreate: 'Күнтізбеге қосу',
+  planDelete: 'Жоспарды өшіру',
+  planDeleteConfirm: 'Жоспар екеуіңізден де жойылады. Өшіру керек пе?',
+  planGone: 'Бұл жоспар жоқ: мүмкін, серіктесіңіз өшірген шығар.',
+  planCountdowns: 'Санақтар',
+  calendarLimitTitle: (n: number, plan: string) =>
+    `${plan === 'plus' ? 'Plus-та' : 'Тегін нұсқада'} — алдағы ${n} жоспарға дейін`,
+  calendarLimitHint: (next: string, limit: number | null) =>
+    'Өткен жоспарлар орын босатады және күнтізбеде қалады. ' +
+    (limit == null ? `${next}-да жоспарлар шексіз.` : `${next}-та — ${limit} жоспарға дейін.`),
+  paywallCalendarTitle: 'Бүкіл айыңыз бір күнтізбеде',
+  paywallCalendarBody: (next: string, limit: number | null) =>
+    limit == null
+      ? `Қалағаныңызша жоспарлаңыз. ${next}-да күнтізбе шексіз.`
+      : `Алдағы күндерді көбірек жоспарлаңыз: ${next}-та ${limit} жоспарға дейін.`,
+
   widget: {
     daysTogether: () => 'күн біргеміз',
     streak: () => 'күн қатарынан',
@@ -1077,5 +1175,7 @@ export const kk: Strings = {
       days === 0 ? `${title}: бүгін!` : days === 1 ? `${title}: ертең` : `${title}: ${days} күн қалды`,
   },
 };
+
+const MONTHS_NOMINATIVE = ['Қаңтар', 'Ақпан', 'Наурыз', 'Сәуір', 'Мамыр', 'Маусым', 'Шілде', 'Тамыз', 'Қыркүйек', 'Қазан', 'Қараша', 'Желтоқсан'];
 
 const MONTHS = ['қаңтар', 'ақпан', 'наурыз', 'сәуір', 'мамыр', 'маусым', 'шілде', 'тамыз', 'қыркүйек', 'қазан', 'қараша', 'желтоқсан'];

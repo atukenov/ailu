@@ -1,4 +1,4 @@
-import type { AiBudget, AiKind, BookOrderStatus, CountdownKind, ListKind, Gender, LoveLanguage, PetExtraId, PetKind, PetMood, PetSlot, SpreadLayout } from '@/api/types';
+import type { AiBudget, PlanKind, AiKind, BookOrderStatus, CountdownKind, ListKind, Gender, LoveLanguage, PetExtraId, PetKind, PetMood, PetSlot, SpreadLayout } from '@/api/types';
 
 // Brand voice: warm and to the point, "вы" to the couple, never "ты" to one partner.
 export const ru = {
@@ -1033,6 +1033,10 @@ export const ru = {
     plan_code_used: 'Этот код уже использован.',
     plan_code_ended: 'Срок этого промокода закончился.',
     invalid_productId: 'Такого подарка нет.',
+    calendar_limit: 'Предстоящих планов в календаре уже максимум для вашего тарифа.',
+    plan_not_found: 'Этот план не найден: возможно, его удалил партнёр.',
+    invalid_who: 'Выберите, чей это план.',
+    invalid_endDate: 'План может длиться от 1 до 14 дней.',
   } as Record<string, string>,
 
   countdowns: 'Обратный отсчёт',
@@ -1085,6 +1089,102 @@ export const ru = {
     limit == null
       ? `Ждите вместе столько дней, сколько хотите. В ${next} отсчёты без ограничений.`
       : `Ждите вместе больше дней: в ${next} можно вести до ${limit} отсчётов сразу.`,
+
+  // The shared calendar: each partner's plans in their own colour, the days both are free, and the
+  // couple's dates (countdowns, birthdays, holidays) on the same grid.
+  calendar: 'Календарь',
+  navCalendar: 'Календарь',
+  quickPlan: 'Новый план',
+  calendarWeekdays: ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'],
+  calendarMonth: (m: number, y: number) => `${MONTHS_NOMINATIVE[m - 1]} ${y}`,
+  calendarDay: (iso: string) => {
+    const [y, m, d] = iso.split('-').map(Number);
+    const wd = ['воскресенье', 'понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота'][new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
+    return `${wd[0].toUpperCase()}${wd.slice(1)}, ${d} ${MONTHS[m - 1]}`;
+  },
+  calendarShortDay: (iso: string) => {
+    const [y, m, d] = iso.split('-').map(Number);
+    const wd = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'][new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
+    return `${wd}, ${d} ${MONTHS[m - 1]}`;
+  },
+  calendarUntil: (iso: string) => {
+    const [, m, d] = iso.split('-').map(Number);
+    return `до ${d} ${MONTHS[m - 1]}`;
+  },
+  calendarToday: 'Сегодня',
+  calendarYou: 'Вы',
+  calendarBoth: 'Вместе',
+  calendarAllDay: 'весь день',
+  calendarBothFree: 'Вы оба свободны 💞',
+  calendarBusy: (names: string) => `Заняты: ${names}`,
+  calendarPartnerBusy: (name: string) => `${name} занят(а), вы свободны`,
+  calendarMeBusy: (name: string) => `Вы заняты, ${name} свободен(на)`,
+  calendarBothBusy: 'Заняты оба',
+  calendarTogether: 'У вас общие планы',
+  calendarAddForDay: 'План на этот день',
+  calendarEmptyDay: 'На этот день планов нет.',
+  calendarFreeTitle: 'Свободны оба',
+  calendarFreeHint: (days: string) => `${days}: ни у кого нет планов. Самое время для свидания.`,
+  calendarFreeNone: 'В ближайшие две недели нет дня, свободного у обоих. Найдите время друг для друга 💛',
+  calendarPlanDate: 'Запланировать свидание',
+  calendarHowTo: 'Отмечайте свои планы: работа, друзья, поездки. Партнёр увидит, в какие дни вы заняты, а вы — его дни.',
+  calendarEvents: {
+    birthday_me: 'Ваш день рождения 🎂',
+    birthday_partner: (name: string) => `День рождения: ${name} 🎂`,
+    anniversary: (n: number) => `${n} ${plural(n, 'год', 'года', 'лет')} в Ailu 💞`,
+    milestone: (n: number) => `${n} дней вместе ✨`,
+    new_year: 'Новый год 🎄',
+    new_years_eve: 'Канун Нового года 🥂',
+    valentine: 'День влюблённых 💘',
+    womens_day: '8 Марта 🌷',
+    nauryz: 'Наурыз 🌱',
+    defenders_day: 'День защитника Отечества 🎖',
+  },
+  newPlan: 'Новый план',
+  editPlan: 'План',
+  planWho: 'Чей план',
+  planKind: 'Что это',
+  planKinds: {
+    work: 'Работа',
+    friends: 'Друзья',
+    family: 'Семья',
+    sport: 'Спорт',
+    trip: 'Поездка',
+    study: 'Учёба',
+    date: 'Свидание',
+    other: 'Другое',
+  } as Record<PlanKind, string>,
+  planPlaceholders: {
+    work: 'Командировка в Астану',
+    friends: 'Встреча с друзьями',
+    family: 'Ужин у родителей',
+    sport: 'Футбол',
+    trip: 'Поездка в Бурабай',
+    study: 'Экзамен',
+    date: 'Кино и ужин',
+    other: 'Врач в 15:00',
+  } as Record<PlanKind, string>,
+  planTitleLabel: 'Название',
+  planDay: 'День',
+  planDays: 'Сколько дней',
+  planDaysCount: (n: number) => `${n} ${plural(n, 'день', 'дня', 'дней')}`,
+  planTime: 'Время',
+  planAllDay: 'Весь день',
+  planCreate: 'Добавить в календарь',
+  planDelete: 'Удалить план',
+  planDeleteConfirm: 'План исчезнет у вас обоих. Удалить?',
+  planGone: 'Этого плана уже нет: возможно, его удалил партнёр.',
+  planCountdowns: 'Отсчёты',
+  calendarLimitTitle: (n: number, plan: string) =>
+    `${plan === 'plus' ? 'В Plus' : 'В бесплатной версии'} — до ${n} ${plural(n, 'предстоящего плана', 'предстоящих планов', 'предстоящих планов')}`,
+  calendarLimitHint: (next: string, limit: number | null) =>
+    'Прошедшие планы освобождают место и остаются в календаре. ' +
+    (limit == null ? `В ${next} планы без ограничений.` : `В ${next} — до ${limit} планов.`),
+  paywallCalendarTitle: 'Весь ваш месяц в одном календаре',
+  paywallCalendarBody: (next: string, limit: number | null) =>
+    limit == null
+      ? `Планируйте сколько угодно. В ${next} календарь без ограничений.`
+      : `Планируйте дальше вперёд: в ${next} до ${limit} предстоящих планов.`,
 
   // Home-screen widget. The widget runs outside the app, so it gets these texts ready-made.
   widget: {
