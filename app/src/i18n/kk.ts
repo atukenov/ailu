@@ -473,6 +473,8 @@ export const kk: Strings = {
   navLists: 'Тізімдер',
   navCountdowns: 'Санақ',
   navCountdownDays: (n: number) => `${n} күн`,
+  navRecipes: 'Рецепттер',
+  navPicks: 'AI топтама',
   navPing: 'Сені ойлаймын',
   quickTitle: 'Жылдам әрекеттер',
   quickHint: 'Басып тұрып, әрекетке қарай жылжытыңыз',

@@ -5,9 +5,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 
 import { api } from '@/api/client';
-import type { AiKind, Couple, DailyQuestion, DailyTask, Pet, PetKind, Phase, Plan, Streak, StreakRestore, Today } from '@/api/types';
+import type { Couple, DailyQuestion, DailyTask, Pet, PetKind, Phase, Plan, Streak, StreakRestore, Today } from '@/api/types';
 import { PlanTag } from '@/components/avatar';
-import { RecipeCard } from '@/components/recipes';
 import { InsightCard } from '@/components/insight';
 import { MoodCard } from '@/components/mood';
 import { ProposalMoment, ProposeCard } from '@/components/proposal';
@@ -15,7 +14,7 @@ import { Moon } from '@/components/moon';
 import { Pop, Pulse, Tap, tapFeedback } from '@/components/motion';
 import { PetFigure } from '@/components/pet';
 import { QuickActions } from '@/components/quick-actions';
-import { Button, Card, Centered, Chip, ErrorText, Field, ProgressBar, Screen, T } from '@/components/ui';
+import { Button, Card, Centered, ErrorText, Field, ProgressBar, Screen, T } from '@/components/ui';
 import { Colors, Radius, Spacing, Tones, type Tone } from '@/constants/theme';
 import { useStrings } from '@/i18n';
 import type { Strings } from '@/i18n/ru';
@@ -42,7 +41,7 @@ export default function TodayScreen() {
     registerForPush();
   }, []);
 
-  // The plan and the couple decide which cards show between others (upsells, AI picks); waiting for
+  // The plan and the couple decide which cards show between others (upsells); waiting for
   // them keeps those cards from popping in and shifting the screen after it appears.
   if (today.isPending || storage.isPending || couple.isPending) return <Centered />;
   if (today.isError)
@@ -80,7 +79,7 @@ export default function TodayScreen() {
         }>
         <Header me={user?.name ?? s.someone} emoji={user?.avatarEmoji} partner={partnerName} couple={couple.data ?? null} plan={storage.data?.plan} />
         <ProposalMoment partnerName={partnerName} myGender={user?.gender} pollMs={POLL_MS} />
-        <QuickNav />
+        <QuickNav premium={storage.data?.plan === 'premium'} />
         <PhaseCard phase={today.data.phase} streak={today.data.streak.days} />
         {free && couple.data && today.data.streak.days >= 7 && (
           <StreakUpsell coupleId={couple.data.id} days={today.data.streak.days} />
@@ -99,8 +98,6 @@ export default function TodayScreen() {
         <QuestionCard question={today.data.question} partnerName={partnerName} />
         <PetCard pet={today.data.streak.pet} />
         <InsightCard date={today.data.date} />
-        <RecipeCard date={today.data.date} />
-        {storage.data && <PicksCard premium={storage.data.plan === 'premium'} />}
         <MoodCard partnerName={partnerName} pollMs={POLL_MS} />
         <ProposeCard pollMs={POLL_MS} />
         <LoveQuizNudge partnerName={partnerName} />
@@ -163,24 +160,27 @@ function Header({ me, emoji, partner, couple, plan }: { me: string; emoji?: stri
 }
 
 type NavItem = {
-  href: '/memories' | '/goals' | '/achievements' | '/countdowns' | '/lists' | '/ping';
+  href: '/memories' | '/goals' | '/achievements' | '/recipes' | '/countdowns' | '/lists' | '/ping' | '/ai-picks';
   glyph: string;
   tone: Tone;
   label: (s: Strings) => string;
 };
 
-// Two rows of three: the couple's own things first, then the small everyday ones that used to sit on
-// Today itself (countdowns, lists, the "thinking of you" ping).
+// Two rows of four, so Today keeps only the daily loop and everything else is one tap away: the
+// couple's own things first, then the everyday ones (countdowns, lists with shopping and home to-dos,
+// the "thinking of you" ping, AI picks).
 const NAV: NavItem[][] = [
   [
     { href: '/memories', glyph: '✦', tone: 'pink', label: (s) => s.memories },
     { href: '/goals', glyph: '◎', tone: 'mint', label: (s) => s.navGoals },
     { href: '/achievements', glyph: '★', tone: 'gold', label: (s) => s.achievements },
+    { href: '/recipes', glyph: '♨', tone: 'coral', label: (s) => s.navRecipes },
   ],
   [
     { href: '/countdowns', glyph: '⧗', tone: 'sky', label: (s) => s.navCountdowns },
     { href: '/lists', glyph: '☰', tone: 'lavender', label: (s) => s.navLists },
-    { href: '/ping', glyph: '♥', tone: 'coral', label: (s) => s.navPing },
+    { href: '/ping', glyph: '♥', tone: 'pink', label: (s) => s.navPing },
+    { href: '/ai-picks', glyph: '✧', tone: 'gold', label: (s) => s.navPicks },
   ],
 ];
 
@@ -200,9 +200,10 @@ function useNavBadges(): Partial<Record<NavItem['href'], string>> {
   return badges;
 }
 
-function QuickNav() {
+function QuickNav({ premium }: { premium: boolean }) {
   const s = useStrings();
-  const badges = useNavBadges();
+  // AI picks are Premium: other plans see the tile with a lock, and it opens the paywall.
+  const badges = { ...useNavBadges(), ...(premium ? {} : { '/ai-picks': '🔒' }) };
   return (
     <View style={styles.navRows}>
       {NAV.map((row, r) => (
@@ -217,16 +218,17 @@ function QuickNav() {
                 accessibilityLabel={badge ? `${item.label(s)}, ${badge}` : item.label(s)}
                 onPress={() => {
                   tapFeedback();
-                  router.push(item.href);
+                  if (item.href === '/ai-picks' && !premium) openPaywall('ai');
+                  else router.push(item.href);
                 }}
                 style={styles.navItem}>
                 <LinearGradient colors={tone.wash} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.navTile, { borderColor: tone.border }]}>
-                  <Pop delay={200 + (r * 3 + i) * 90}>
+                  <Pop delay={200 + (r * 4 + i) * 60}>
                     <LinearGradient colors={tone.gradient} style={styles.navIcon}>
                       <Text style={[styles.navGlyph, { color: tone.onColor }]}>{item.glyph}</Text>
                     </LinearGradient>
                   </Pop>
-                  <Text style={styles.navLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+                  <Text style={styles.navLabel} numberOfLines={2}>
                     {item.label(s)}
                   </Text>
                 </LinearGradient>
@@ -396,34 +398,6 @@ function StreakUpsell({ coupleId, days }: { coupleId: string; days: number }) {
         }}
       />
       <Button title={s.notNow} variant="ghost" onPress={close} />
-    </Card>
-  );
-}
-
-const AI_KINDS: AiKind[] = ['date', 'home', 'film', 'music'];
-const AI_TONES: Record<AiKind, Tone> = { date: 'pink', home: 'gold', film: 'lavender', music: 'mint' };
-
-// The way into AI selections, as in the mockup's Today ("Музыка на вечер", "Фильм для вас", "Идеи для
-// свидания"). Selections are Premium; other plans see the same row and it opens the Premium paywall.
-function PicksCard({ premium }: { premium: boolean }) {
-  const s = useStrings();
-  const open = (kind: AiKind) =>
-    premium ? router.push({ pathname: '/ai-picks', params: { kind } }) : openPaywall('ai');
-  return (
-    <Card tone="sky">
-      <View style={styles.picksHead}>
-        <T variant="label">{s.aiPicks}</T>
-        {!premium && (
-          <LinearGradient colors={Tones.gold.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.premiumTag}>
-            <Text style={styles.premiumTagText}>Premium</Text>
-          </LinearGradient>
-        )}
-      </View>
-      <View style={styles.picks}>
-        {AI_KINDS.map((kind) => (
-          <Chip key={kind} label={s.aiKinds[kind]} tone={AI_TONES[kind]} onPress={() => open(kind)} />
-        ))}
-      </View>
     </Card>
   );
 }
@@ -661,20 +635,21 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255, 255, 255, 0.35)',
   },
   profileGlyph: { color: Colors.text, fontSize: 18, lineHeight: 22, fontWeight: '800' },
-  navRows: { gap: Spacing.two },
-  nav: { flexDirection: 'row', gap: Spacing.two },
+  navRows: { gap: 6 },
+  nav: { flexDirection: 'row', gap: 6 },
   navItem: { flex: 1 },
   navTile: {
     alignItems: 'center',
-    gap: 6,
-    paddingVertical: 10,
-    paddingHorizontal: Spacing.one,
+    gap: 5,
+    paddingTop: 10,
+    paddingBottom: 8,
+    paddingHorizontal: 2,
     borderRadius: Radius.md,
     borderWidth: 1,
   },
-  navIcon: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
-  navGlyph: { fontSize: 17, lineHeight: 21, fontWeight: '700' },
-  navLabel: { color: Colors.text, fontSize: 12, fontWeight: '700', textAlign: 'center' },
+  navIcon: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  navGlyph: { fontSize: 16, lineHeight: 20, fontWeight: '700' },
+  navLabel: { color: Colors.text, fontSize: 10.5, lineHeight: 13, minHeight: 26, fontWeight: '700', letterSpacing: -0.2, textAlign: 'center' },
   navBadge: {
     position: 'absolute',
     top: -6,
@@ -736,8 +711,4 @@ const styles = StyleSheet.create({
   statusIcon: { color: Colors.mint, fontSize: 18, fontWeight: '800' },
   statusText: { flex: 1 },
   waitingDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: Colors.lavender },
-  picksHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  premiumTag: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: Radius.pill },
-  premiumTagText: { color: Tones.gold.onColor, fontSize: 12, fontWeight: '800' },
-  picks: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
 });
