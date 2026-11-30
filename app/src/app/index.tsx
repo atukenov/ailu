@@ -76,14 +76,13 @@ export default function TodayScreen() {
             tintColor={Colors.accent}
           />
         }>
-        <Header me={user?.name ?? s.someone} partner={partnerName} couple={couple.data ?? null} plan={storage.data?.plan} />
+        <Header me={user?.name ?? s.someone} emoji={user?.avatarEmoji} partner={partnerName} couple={couple.data ?? null} plan={storage.data?.plan} />
         <ProposalMoment partnerName={partnerName} myGender={user?.gender} pollMs={POLL_MS} />
         <QuickNav />
         <PhaseCard phase={today.data.phase} streak={today.data.streak.days} />
         {free && couple.data && today.data.streak.days >= 7 && (
           <StreakUpsell coupleId={couple.data.id} days={today.data.streak.days} />
         )}
-        <PetCard pet={today.data.streak.pet} />
         {today.data.streak.restore && <RestoreCard restore={today.data.streak.restore} streak={today.data.streak.days} />}
         {[today.data.task, ...today.data.moreTasks].map((task, i, tasks) => (
           <TaskCard
@@ -96,6 +95,7 @@ export default function TodayScreen() {
           />
         ))}
         <QuestionCard question={today.data.question} partnerName={partnerName} />
+        <PetCard pet={today.data.streak.pet} />
         <InsightCard date={today.data.date} />
         {storage.data && <PicksCard premium={storage.data.plan === 'premium'} />}
         <MoodCard partnerName={partnerName} pollMs={POLL_MS} />
@@ -111,7 +111,7 @@ export default function TodayScreen() {
 
 // "Привет," sits small above the two names, so long names wrap to two lines at most instead of
 // pushing the greeting down to four; the screens the couple visits most sit as bright tiles below.
-function Header({ me, partner, couple, plan }: { me: string; partner: string; couple: Couple | null; plan?: Plan }) {
+function Header({ me, emoji, partner, couple, plan }: { me: string; emoji?: string | null; partner: string; couple: Couple | null; plan?: Plan }) {
   const s = useStrings();
   return (
     <View style={styles.header}>
@@ -150,7 +150,10 @@ function Header({ me, partner, couple, plan }: { me: string; partner: string; co
         }}
         scaleTo={0.88}
         style={styles.profileButton}>
-        <Text style={styles.profileGlyph}>≡</Text>
+        {/* Your own initial (or emoji) reads as "me, my settings" better than a menu glyph. */}
+        <LinearGradient colors={Tones.pink.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.profileFace}>
+          <Text style={[styles.profileGlyph, !emoji && { color: Tones.pink.onColor }]}>{emoji || me.trim().charAt(0).toUpperCase()}</Text>
+        </LinearGradient>
       </Tap>
     </View>
   );
@@ -251,17 +254,21 @@ function PhaseCard({ phase, streak }: { phase: Phase; streak: number }) {
   return (
     <Card tone="gold" style={styles.phaseCard}>
       <View style={styles.phaseRow}>
-        <Moon fill={moonFill(phase)} glow={phase.index === 5} size={88} />
+        <Moon fill={moonFill(phase)} glow={phase.index === 5} size={64} />
         <View style={styles.phaseText}>
           {phase.cycle > 1 && <T variant="label">{s.cycle(phase.cycle)}</T>}
-          <T variant="heading">{s.phases[phase.index]?.name ?? phase.name}</T>
+          <T variant="heading" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+            {s.phases[phase.index]?.name ?? phase.name}
+          </T>
           <T variant="small">{s.phases[phase.index]?.moon ?? phase.moon}</T>
-          <Pop delay={250}>
-            <Text style={styles.nur}>
-              {s.number(phase.earned)} <Text style={styles.nurUnit}>{s.nur}</Text>
-            </Text>
-          </Pop>
         </View>
+        <Pop delay={250}>
+          <Text style={styles.nur}>
+            {s.number(phase.earned)}
+            {'\n'}
+            <Text style={styles.nurUnit}>{s.nur}</Text>
+          </Text>
+        </Pop>
       </View>
       {phase.nextAt !== null && phase.nextName && (
         <View style={styles.next}>
@@ -302,7 +309,7 @@ function PetCard({ pet }: { pet: Pet | null }) {
       <View style={styles.petChoices}>
         {PET_KINDS.map((k) => (
           <View key={k} style={styles.petChoice}>
-            <PetFigure kind={k} stage={1} mood="happy" size={76} />
+            <PetFigure kind={k} stage={1} mood="happy" size={56} />
             <T variant="small">{s.petKinds[k]}</T>
           </View>
         ))}
@@ -629,43 +636,42 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.three },
   headerText: { flex: 1, gap: Spacing.one },
-  names: { fontSize: 30, lineHeight: 38 },
-  meta: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: Spacing.two, marginTop: Spacing.two },
+  names: { fontSize: 26, lineHeight: 32 },
+  meta: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: Spacing.two, marginTop: Spacing.one },
   together: {
     alignSelf: 'flex-start',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
     borderRadius: Radius.pill,
     backgroundColor: Tones.pink.wash[0],
     borderWidth: 1,
     borderColor: Tones.pink.border,
   },
-  togetherText: { color: Colors.accent, fontSize: 14, fontWeight: '600' },
-  profileButton: {
-    width: 44,
-    height: 44,
+  togetherText: { color: Colors.accent, fontSize: 13, fontWeight: '600' },
+  profileButton: { width: 42, height: 42, borderRadius: Radius.pill },
+  profileFace: {
+    flex: 1,
     borderRadius: Radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: Colors.surfaceStrong,
-    borderWidth: 1,
-    borderColor: Colors.border,
+    borderWidth: 2,
+    borderColor: 'rgba(255, 255, 255, 0.35)',
   },
-  profileGlyph: { color: Colors.text, fontSize: 22, lineHeight: 26 },
+  profileGlyph: { color: Colors.text, fontSize: 18, lineHeight: 22, fontWeight: '800' },
   navRows: { gap: Spacing.two },
   nav: { flexDirection: 'row', gap: Spacing.two },
   navItem: { flex: 1 },
   navTile: {
     alignItems: 'center',
-    gap: Spacing.two,
-    paddingVertical: Spacing.three,
+    gap: 6,
+    paddingVertical: 10,
     paddingHorizontal: Spacing.one,
     borderRadius: Radius.md,
     borderWidth: 1,
   },
-  navIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  navGlyph: { fontSize: 20, lineHeight: 24, fontWeight: '700' },
-  navLabel: { color: Colors.text, fontSize: 11, fontWeight: '700', textAlign: 'center' },
+  navIcon: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
+  navGlyph: { fontSize: 17, lineHeight: 21, fontWeight: '700' },
+  navLabel: { color: Colors.text, fontSize: 12, fontWeight: '700', textAlign: 'center' },
   navBadge: {
     position: 'absolute',
     top: -6,
@@ -680,18 +686,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   navBadgeText: { color: '#FFFFFF', fontSize: 11, lineHeight: 14, fontWeight: '800' },
-  phaseCard: { gap: Spacing.three },
-  phaseRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.four },
+  phaseCard: { gap: 10 },
+  phaseRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   phaseText: { flex: 1, gap: 2 },
-  nur: { color: Colors.gold, fontSize: 26, lineHeight: 32, fontWeight: '800' },
-  nurUnit: { fontSize: 16, fontWeight: '600' },
-  next: { gap: Spacing.two },
+  nur: { color: Colors.gold, fontSize: 24, lineHeight: 26, fontWeight: '800', textAlign: 'right' },
+  nurUnit: { fontSize: 13, lineHeight: 16, fontWeight: '600' },
+  next: { gap: 6 },
   streak: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.two,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
     borderRadius: Radius.pill,
   },
   streakOn: { backgroundColor: Tones.coral.wash[0], borderWidth: 1, borderColor: Tones.coral.border },
@@ -709,15 +715,15 @@ const styles = StyleSheet.create({
   },
   metaText: { color: Colors.text },
   answer: {
-    gap: Spacing.one,
-    padding: Spacing.three,
-    paddingLeft: Spacing.three + 6,
+    gap: 2,
+    padding: 12,
+    paddingLeft: 12 + 6,
     borderRadius: Radius.md,
     backgroundColor: Colors.surfaceStrong,
     overflow: 'hidden',
   },
   answerBar: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 4, backgroundColor: Colors.lavender },
-  answerInput: { minHeight: 96, paddingTop: Spacing.three, textAlignVertical: 'top', fontSize: 16 },
+  answerInput: { minHeight: 72, paddingTop: 12, textAlignVertical: 'top', fontSize: 16 },
   status: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingVertical: Spacing.two },
   statusDone: {
     paddingHorizontal: Spacing.three,
