@@ -80,6 +80,9 @@ public static class Plans
 
     public static int AiPicksPerMonth(CouplePlan plan) => plan == CouplePlan.Premium ? PremiumAiPicksPerMonth : 0;
 
+    // Chess between the partners is Premium only (Lev, 2026-12-01).
+    public static bool Chess(CouplePlan plan) => plan == CouplePlan.Premium;
+
     public static bool PersonalTasks(CouplePlan plan) => plan == CouplePlan.Premium;
 
     public static int PhotoLimit(CouplePlan plan) => plan switch

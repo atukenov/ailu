@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
@@ -12,11 +12,12 @@ import { Burst } from '@/components/motion';
 import { Colors, Radius, Spacing, Tones, type Tone } from '@/constants/theme';
 import { useStrings } from '@/i18n';
 import type { Strings } from '@/i18n/ru';
+import { openPaywall } from '@/upsells';
 
 const BUTTON = 60;
 const OPTION = 54;
 // How far the options sit from the button, and how close the finger must come to pick one.
-const RADIUS = 150;
+const RADIUS = 180;
 const CATCH = 46;
 // A press this long opens the fan; a quick tap opens it too, to tap an option.
 const HOLD_MS = 260;
@@ -24,7 +25,7 @@ const HOLD_MS = 260;
 // options sit inside their parent's bounds on both iOS and Android.
 const FAN = 2 * (RADIUS + OPTION);
 
-type ActionId = 'ping' | 'memory' | 'plan' | 'countdown' | 'list';
+type ActionId = 'ping' | 'memory' | 'plan' | 'countdown' | 'list' | 'chess';
 
 type Action = {
   id: ActionId;
@@ -39,6 +40,8 @@ const ACTIONS: Action[] = [
   { id: 'plan', glyph: '📅', tone: 'gold', label: (s) => s.quickPlan },
   { id: 'countdown', glyph: '⏳', tone: 'sky', label: (s) => s.quickCountdown },
   { id: 'list', glyph: '🛒', tone: 'lavender', label: (s) => s.quickList },
+  // Premium: other plans get the paywall.
+  { id: 'chess', glyph: '♞', tone: 'mint', label: (s) => s.quickChess },
 ];
 
 // Fanned out in a quarter circle up and to the left of the corner button: left first, straight up last.
@@ -78,6 +81,10 @@ export function QuickActions() {
   const openRef = useRef<'hold' | 'tap' | null>(null);
   const hoverRef = useRef<number | null>(null);
 
+  // A small ♞ on the button when the partner has moved and it's this person's turn.
+  const chess = useQuery({ queryKey: ['chess'], queryFn: api.chess, refetchInterval: 20_000 });
+  const myMove = chess.data?.game?.turn === 'me';
+
   const ping = useMutation({
     mutationFn: () => api.sendPing('thinking'),
     onSuccess: (state) => {
@@ -115,7 +122,12 @@ export function QuickActions() {
     else if (id === 'memory') router.push('/memories/new');
     else if (id === 'plan') router.push('/calendar/edit');
     else if (id === 'countdown') router.push('/countdowns/edit');
-    else router.push('/lists/add');
+    else if (id === 'chess') {
+      const c = chess.data;
+      // A game going on stays playable (or resignable) after Premium ends; the screen explains a missing partner.
+      if (c && !c.canPlay && !c.noPartner && c.game?.status !== 'active') openPaywall('chess');
+      else router.push('/chess');
+    } else router.push('/lists/add');
   };
   // The responder is made once; it reaches the latest handlers through this ref.
   const handlers = useRef({ run, close, setMode });
@@ -245,6 +257,11 @@ export function QuickActions() {
             <Animated.Text style={[styles.plus, turn]}>+</Animated.Text>
           </LinearGradient>
           {burst > 0 && <Burst key={burst} size={160} />}
+          {myMove && !open && (
+            <View pointerEvents="none" style={styles.chessDot} accessibilityLabel={s.chessYourTurn}>
+              <Text style={styles.chessDotText}>♞</Text>
+            </View>
+          )}
         </View>
       </View>
     </View>
@@ -295,7 +312,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  optionGlyph: { fontSize: 24, lineHeight: 28 },
+  optionGlyph: { fontSize: 24, lineHeight: 28, color: '#0B2A1C' },
+  chessDot: {
+    position: 'absolute',
+    top: -4,
+    right: -4,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: Colors.mint,
+    borderWidth: 2,
+    borderColor: Colors.background,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  chessDotText: { fontSize: 13, lineHeight: 16, color: '#0B2A1C', fontWeight: '700' },
   caption: {
     position: 'absolute',
     right: Spacing.four,
