@@ -18,6 +18,9 @@ import type {
   DailyQuestion,
   DailyTask,
   CalendarPlan,
+  ChessColorChoice,
+  ChessGame,
+  ChessState,
   CalendarRange,
   Countdown,
   CountdownInput,
@@ -153,6 +156,15 @@ export const api = {
   pings: () => request<PingState>('GET', '/v1/couple/pings'),
   sendPing: (kind: PingKind) => request<PingState>('POST', '/v1/couple/pings', { kind }),
   pingsSeen: () => request<PingState>('POST', '/v1/couple/pings/seen'),
+  chess: () => request<ChessState>('GET', '/v1/couple/chess'),
+  chessStart: (color: ChessColorChoice) => request<ChessGame>('POST', '/v1/couple/chess/games', { color }),
+  // ply: how many moves the board showed, so a move on a stale board is refused.
+  chessMove: (id: string, move: string, ply: number) =>
+    request<ChessState>('POST', `/v1/couple/chess/games/${id}/moves`, { move, ply }),
+  chessResign: (id: string) => request<ChessState>('POST', `/v1/couple/chess/games/${id}/resign`),
+  chessOfferDraw: (id: string) => request<ChessState>('POST', `/v1/couple/chess/games/${id}/draw`),
+  chessAnswerDraw: (id: string, accept: boolean) =>
+    request<ChessState>('POST', `/v1/couple/chess/games/${id}/draw/${accept ? 'accept' : 'decline'}`),
 
   couple: async (): Promise<Couple | null> => {
     try {

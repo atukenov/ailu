@@ -23,6 +23,7 @@ public sealed class AiluDb(DbContextOptions<AiluDb> options) : DbContext(options
     public DbSet<Ping> Pings => Set<Ping>();
     public DbSet<Countdown> Countdowns => Set<Countdown>();
     public DbSet<CalendarPlan> CalendarPlans => Set<CalendarPlan>();
+    public DbSet<ChessGame> ChessGames => Set<ChessGame>();
     public DbSet<Memory> Memories => Set<Memory>();
     public DbSet<MemoryPhoto> MemoryPhotos => Set<MemoryPhoto>();
     public DbSet<MemoryReaction> MemoryReactions => Set<MemoryReaction>();
@@ -100,6 +101,16 @@ public sealed class AiluDb(DbContextOptions<AiluDb> options) : DbContext(options
             e.HasOne<Couple>().WithMany().HasForeignKey(x => x.CoupleId);
             e.HasOne<User>().WithMany().HasForeignKey(x => x.CreatedById);
             e.HasOne<User>().WithMany().HasForeignKey(x => x.OwnerId);
+        });
+
+        b.Entity<ChessGame>(e =>
+        {
+            e.HasIndex(x => new { x.CoupleId, x.CreatedAt });
+            // One game going at a time per couple, even if both partners start one at the same moment.
+            e.HasIndex(x => x.CoupleId).IsUnique().HasFilter("\"Status\" = 'Active'").HasDatabaseName("IX_ChessGames_CoupleId_Active");
+            e.Property(x => x.Fen).HasMaxLength(100);
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(12);
+            e.HasOne<Couple>().WithMany().HasForeignKey(x => x.CoupleId);
         });
 
         b.Entity<PhoneCode>(e =>

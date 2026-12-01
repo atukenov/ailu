@@ -88,6 +88,7 @@ function Routes() {
           <Stack.Screen name="love-quiz" />
           <Stack.Screen name="pet" />
           <Stack.Screen name="ai-picks" />
+          <Stack.Screen name="chess" />
           <Stack.Screen name="timeline" />
           <Stack.Screen name="year-story" />
           <Stack.Screen name="achievements/index" />

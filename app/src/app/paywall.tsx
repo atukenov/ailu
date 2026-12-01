@@ -31,7 +31,7 @@ const tenge = (n: number) => `${String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\
 // without a reason, the paywall shows both.
 function tiersFor(reason: PaywallReason | undefined, plan: Storage['plan'] | undefined): Tier[] {
   if (reason === 'streak') return ['premium', 'plus'];
-  if (reason === 'ai' || reason === 'pet') return ['premium'];
+  if (reason === 'ai' || reason === 'pet' || reason === 'chess') return ['premium'];
   if (reason === 'photos' || reason === 'goals' || reason === 'countdowns' || reason === 'calendar' || reason === 'lists') return [biggerPlan(plan) ?? 'plus'];
   if (reason) return ['plus'];
   return ['plus', 'premium'];
@@ -87,6 +87,8 @@ function heading(s: Strings, reason: PaywallReason | undefined, storage: Storage
       return { title: s.paywallAiTitle, body: s.paywallAiBody };
     case 'pet':
       return { title: s.paywallPetTitle, body: s.paywallPetBody };
+    case 'chess':
+      return { title: s.paywallChessTitle, body: s.paywallChessBody };
   }
   return { title: s.paywallTitle, body: s.paywallBody };
 }

@@ -227,7 +227,7 @@ public sealed class CoupleActivity
 }
 
 // StreakRestore is kept for ledger rows written before restores became free (2026-11-29).
-public enum NurSource { Task, Question, Memory, Date, GoalStep, Achievement, Mood, LoveQuiz, StreakRestore }
+public enum NurSource { Task, Question, Memory, Date, GoalStep, Achievement, Mood, LoveQuiz, StreakRestore, Chess }
 
 // Append-only. The source of truth for every нұр the couple has; nothing updates or deletes rows.
 // Awards are positive; spending (a streak restore) is a negative row that lowers the balance only.
@@ -253,7 +253,7 @@ public sealed class Device
     public DateTimeOffset LastSeenAt { get; set; }
 }
 
-public enum PushKind { MorningTask, EveningAnswer, GoalReminder, Occasion, Proposal, ProposalAnswer, WakeUp, Countdown, CountdownAdded, SharedList, CalendarPlan }
+public enum PushKind { MorningTask, EveningAnswer, GoalReminder, Occasion, Proposal, ProposalAnswer, WakeUp, Countdown, CountdownAdded, SharedList, CalendarPlan, ChessInvite }
 
 public enum PingKind { Thinking, WakeUp }
 
@@ -849,4 +849,31 @@ public sealed class StreakRestorePurchase
     public bool Sandbox { get; set; }
     public DateTimeOffset PurchasedAt { get; set; }
     public DateTimeOffset? UsedAt { get; set; }
+}
+
+// How a chess game between the partners stands. Active until the board ends it (mate, stalemate, a dead
+// position, 50 moves, threefold repetition) or a player does (resigning, an accepted draw).
+public enum ChessStatus { Active, Checkmate, Stalemate, Insufficient, FiftyMoves, Repetition, Resigned, DrawAgreed }
+
+// A game of chess between the two partners, played a move at a time whenever each has a minute: Premium
+// (Lev, 2026-12-01). Moves holds every move in UCI form ("e2e4", "e7e8q"); the server replays them to check
+// each new move, and Fen caches the position they lead to. A couple has at most one game going at once.
+public sealed class ChessGame
+{
+    public Guid Id { get; set; }
+    public Guid CoupleId { get; set; }
+    public Guid StartedById { get; set; }
+    public Guid WhiteId { get; set; }
+    public Guid BlackId { get; set; }
+    public required string Fen { get; set; }
+    public List<string> Moves { get; set; } = [];
+    public ChessStatus Status { get; set; }
+    // Null while the game goes on and when it ends in a draw.
+    public Guid? WinnerId { get; set; }
+    // The partner who offered a draw the other hasn't answered yet. Any move withdraws it.
+    public Guid? DrawOfferById { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
+    // The last move, offer or result.
+    public DateTimeOffset UpdatedAt { get; set; }
+    public DateTimeOffset? FinishedAt { get; set; }
 }

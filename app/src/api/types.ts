@@ -712,3 +712,42 @@ export type PlanInput = {
   time: string | null;
   allDay?: boolean;
 };
+
+export type ChessColorChoice = 'white' | 'black' | 'random';
+
+export type ChessStatus =
+  | 'active'
+  | 'checkmate'
+  | 'stalemate'
+  | 'insufficient'
+  | 'fifty_moves'
+  | 'repetition'
+  | 'resigned'
+  | 'draw_agreed';
+
+// A game between the partners, seen from this person. Moves are UCI ("e2e4", "e7e8q").
+export type ChessGame = {
+  id: string;
+  myColor: 'white' | 'black';
+  fen: string;
+  moves: string[];
+  turn: 'me' | 'partner' | null;
+  inCheck: boolean;
+  status: ChessStatus;
+  result: 'win' | 'loss' | 'draw' | null;
+  drawOffer: 'me' | 'partner' | null;
+  startedByMe: boolean;
+  createdAt: string;
+  updatedAt: string;
+  finishedAt: string | null;
+};
+
+// Game: the one going on, or else the last finished one. canPlay: Premium and the partner is there.
+export type ChessState = {
+  game: ChessGame | null;
+  tally: { mine: number; partner: number; draws: number };
+  plan: Plan;
+  canPlay: boolean;
+  noPartner: boolean;
+  nurForGame: number;
+};
