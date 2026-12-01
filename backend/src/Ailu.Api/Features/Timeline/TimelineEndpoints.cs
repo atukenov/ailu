@@ -9,6 +9,7 @@ namespace Ailu.Api.Features.Timeline;
 public static class TimelineKind
 {
     public const string Start = "start";
+    public const string Joined = "joined";
     public const string DaysTogether = "days_together";
     public const string Anniversary = "anniversary";
     public const string Phase = "phase";
@@ -42,9 +43,6 @@ public static class TimelineEndpoints
     // 90 days and the day they began; nothing they made is locked, memories stay open in their own tab.
     public const int FreeDays = 90;
     private const int PageSize = 30;
-
-    // Days-together milestones before the yearly anniversaries take over.
-    public static readonly int[] DayMilestones = [100, 500, 1000];
 
     public static void Map(IEndpointRouteBuilder app)
     {
@@ -88,7 +86,7 @@ public static class TimelineEndpoints
         var next = ordered.Count > PageSize ? Cursor.Of(page[^1]) : null;
 
         var summary = new TimelineSummary(
-            Math.Max(today.DayNumber - CoupleCalendar.DayOf(couple, couple.StartedAt).DayNumber + 1, 1),
+            Together.Days(couple, today),
             events.Count(e => e.Kind == TimelineKind.Memory),
             events.Count(e => e.Kind == TimelineKind.GoalDone),
             couple.NurEarned);
@@ -99,12 +97,23 @@ public static class TimelineEndpoints
         PhotoUrls urls, CancellationToken ct)
     {
         var events = new List<TimelineEvent>();
-        var startDay = CoupleCalendar.DayOf(couple, couple.StartedAt);
-        events.Add(new(TimelineKind.Start, TimelineKind.Start, startDay, couple.StartedAt));
-
         // Milestones are dated at the start of their day, so anything else that day sits above them.
         DateTimeOffset Midnight(DateOnly d) => d.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
-        foreach (var n in DayMilestones)
+
+        // The story starts on the day the couple agreed on (Slug says first date or official), and joining
+        // Ailu is then a moment of its own; until they agree, it starts the day they paired.
+        var startDay = Together.Start(couple);
+        var joinedDay = CoupleCalendar.DayOf(couple, couple.StartedAt);
+        if (couple.TogetherKind is { } kind && startDay != joinedDay)
+        {
+            events.Add(new(TimelineKind.Start, TimelineKind.Start, startDay, Midnight(startDay), Slug: Together.KindName(kind)));
+            events.Add(new(TimelineKind.Joined, TimelineKind.Joined, joinedDay, couple.StartedAt));
+        }
+        else
+            events.Add(new(TimelineKind.Start, TimelineKind.Start, startDay, couple.StartedAt,
+                Slug: couple.TogetherKind is { } k ? Together.KindName(k) : null));
+
+        foreach (var n in Together.DayMilestones)
         {
             var d = startDay.AddDays(n - 1);
             if (d <= today) events.Add(new($"days:{n}", TimelineKind.DaysTogether, d, Midnight(d), Days: n));

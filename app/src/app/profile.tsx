@@ -124,6 +124,9 @@ export default function Profile() {
         <T variant="secondary" style={styles.whoText}>
           {user?.phone}
         </T>
+        {couple.data && (
+          <Button title={`♥ ${s.togetherRow(s.date(couple.data.togetherSince))} ›`} variant="ghost" onPress={() => router.push('/together')} />
+        )}
       </Card>
 
       {picking && (

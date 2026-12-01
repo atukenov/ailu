@@ -63,7 +63,7 @@ public static class WidgetEndpoints
 
         var streak = StreakService.StateOf(c);
         var phase = Phases.For(c.NurEarned);
-        var days = today.DayNumber - CoupleCalendar.DayOf(c, c.StartedAt).DayNumber + 1;
+        var days = Together.Days(c, today);
         var countdown = await CountdownEndpoints.NearestAsync(scope, db, today, ct);
 
         return Results.Ok(new WidgetDto(

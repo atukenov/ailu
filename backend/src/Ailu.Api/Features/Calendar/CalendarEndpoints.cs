@@ -49,8 +49,8 @@ public static class CalendarEndpoints
             .OrderBy(p => p.Date).ThenBy(p => p.Time).ThenBy(p => p.CreatedAt)
             .ToListAsync(ct);
         var countdowns = await db.Countdowns.AsNoTracking().Where(c => c.CoupleId == scope.Couple.Id).ToListAsync(ct);
-        var coupleStart = CoupleCalendar.DayOf(scope.Couple, scope.Couple.StartedAt);
-        var events = Domain.Calendar.Events(start, end, scope.Me.User?.BirthDate, scope.Partner?.User?.BirthDate, coupleStart, countdowns);
+        var events = Domain.Calendar.Events(start, end, scope.Me.User?.BirthDate, scope.Partner?.User?.BirthDate,
+            Together.Start(scope.Couple), countdowns, Together.Agreed(scope.Couple));
 
         var (limit, active) = await UsageAsync(scope, db, today, ct);
         return Results.Ok(new CalendarDto(start, end, today, plans.Select(p => ToDto(p, scope)).ToList(), events,

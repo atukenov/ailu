@@ -47,10 +47,10 @@ public sealed class YearStoryService(AiluDb db, TimeProvider clock)
             .ToListAsync(ct);
 
         var dates = new List<StoryDate>();
-        var startDay = CoupleCalendar.DayOf(couple, couple.StartedAt);
+        var startDay = Together.Start(couple);
         bool InYear(DateOnly d) => d >= from && d <= to;
         if (InYear(startDay)) dates.Add(new(StorySlideKind.Start, startDay, "start"));
-        foreach (var n in TimelineEndpoints.DayMilestones)
+        foreach (var n in Together.DayMilestones)
             if (InYear(startDay.AddDays(n - 1))) dates.Add(new(StorySlideKind.DaysTogether, startDay.AddDays(n - 1), $"days:{n}", Days: n));
         for (var y = 1; startDay.AddYears(y) <= to; y++)
             if (InYear(startDay.AddYears(y))) dates.Add(new(StorySlideKind.Anniversary, startDay.AddYears(y), $"years:{y}", Years: y));

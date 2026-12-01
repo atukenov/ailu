@@ -93,7 +93,7 @@ public static class AiPrompts
     private static void Profile(StringBuilder s, CoupleProfile c)
     {
         s.AppendLine($"Today: {c.Today:yyyy-MM-dd} ({Season(c.Today)}).");
-        s.AppendLine($"Together in the app for {c.DaysTogether} days.");
+        s.AppendLine($"Together for {c.DaysTogether} days.");
         if (c.LanguagesA.Count > 0 || c.LanguagesB.Count > 0)
             s.AppendLine($"Love languages (from their quiz): one partner leans to {Languages(c.LanguagesA)}, the other to {Languages(c.LanguagesB)}.");
         List(s, "Tasks they did lately", c.RecentTasks);

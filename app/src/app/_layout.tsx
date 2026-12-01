@@ -43,6 +43,8 @@ function Routes() {
   // Birthday, gender and married are asked once after the name; everything else waits for them.
   const known = named && profileDone(user);
   const paired = !!couple.data;
+  // "Since when are you together?" comes once after pairing; a server without it never asks.
+  const asked = couple.data?.togetherAsked ?? true;
 
   return (
     <>
@@ -64,8 +66,12 @@ function Routes() {
           <Stack.Screen name="archive/[coupleId]/index" />
           <Stack.Screen name="archive/[coupleId]/[id]" />
         </Stack.Protected>
-        <Stack.Protected guard={signedIn && known && paired}>
+        <Stack.Protected guard={signedIn && known && paired && !asked}>
+          <Stack.Screen name="together/setup" />
+        </Stack.Protected>
+        <Stack.Protected guard={signedIn && known && paired && asked}>
           <Stack.Screen name="index" />
+          <Stack.Screen name="together/index" />
           <Stack.Screen name="proposal" options={{ presentation: 'modal' }} />
           <Stack.Screen name="profile" options={{ presentation: 'modal' }} />
           <Stack.Screen name="memories/index" />

@@ -1,4 +1,4 @@
-import type { AiBudget, PlanKind, AiKind, BookOrderStatus, CountdownKind, ListKind, Gender, LoveLanguage, PetExtraId, PetKind, PetMood, PetSlot, SpreadLayout } from '@/api/types';
+import type { AiBudget, PlanKind, AiKind, TogetherKind, BookOrderStatus, CountdownKind, ListKind, Gender, LoveLanguage, PetExtraId, PetKind, PetMood, PetSlot, SpreadLayout } from '@/api/types';
 
 // Brand voice: warm and to the point, "вы" to the couple, never "ты" to one partner.
 export const ru = {
@@ -682,6 +682,47 @@ export const ru = {
   removeCancel: 'Не удалять',
 
   timeline: 'История отношений',
+
+  // Since when the couple is together: asked once after pairing, then the together screen.
+  togetherTitle: 'С какого дня вы вместе?',
+  togetherHint:
+    'Если вы вместе уже давно, укажите дату. Ailu будет считать дни вместе, годовщины и круглые даты от неё. Серия в приложении всё равно начнётся с нуля.',
+  togetherKindLabel: 'Что считаем началом',
+  togetherKinds: { first_date: 'Первое свидание', official: 'Начали встречаться' } as Record<TogetherKind, string>,
+  togetherDateWrong: 'Проверьте дату: она не может быть в будущем.',
+  togetherSkip: 'Считать с первого дня в Ailu',
+  togetherPartnerPicked: (name: string, gender?: Gender | null) =>
+    `${name} уже ${gender === 'female' ? 'указала' : gender === 'male' ? 'указал' : 'указал(а)'} дату`,
+  togetherConfirm: 'Да, так и есть',
+  togetherOwn: 'Или укажите свою дату:',
+  togetherWaiting: (name: string) => `Ждём, когда ${name} подтвердит. До этого дни считаются с первого дня в Ailu.`,
+  togetherDiffer: (name: string) => `Вы и ${name} указали разные даты. Выберите одну на двоих:`,
+  togetherYou: 'Вы',
+  togetherPickPartner: (name: string) => `Взять дату: ${name}`,
+  togetherScreen: 'Вместе',
+  togetherFirstDay: 'Первый день вместе',
+  togetherSpan: (y: number, m: number, d: number) =>
+    [
+      y > 0 && `${y} ${plural(y, 'год', 'года', 'лет')}`,
+      m > 0 && `${m} ${plural(m, 'месяц', 'месяца', 'месяцев')}`,
+      d > 0 && `${d} ${plural(d, 'день', 'дня', 'дней')}`,
+    ]
+      .filter(Boolean)
+      .join(' '),
+  togetherTotal: (n: number) => `Всего ${n.toLocaleString('ru-RU')} ${plural(n, 'день', 'дня', 'дней')} вместе`,
+  togetherSinceLine: (kind: string, date: string) => `${kind}: ${date}`,
+  togetherSinceApp: (date: string) => `Считаем с первого дня в Ailu: ${date}`,
+  togetherAhead: 'Впереди',
+  togetherInDays: (n: number) => (n === 0 ? 'сегодня!' : n === 1 ? 'завтра' : `через ${n.toLocaleString('ru-RU')} ${plural(n, 'день', 'дня', 'дней')}`),
+  togetherBefore: 'История до Ailu',
+  togetherAddMemory: 'Добавить воспоминание из прошлого',
+  togetherAddMemoryHint: 'Первое свидание, первая поездка: у воспоминания может быть любая дата, и оно встанет в историю на своё место.',
+  togetherChange: 'Изменить дату',
+  togetherStreakNote: 'Серия считает только дни в Ailu и идёт отдельно.',
+  togetherRow: (date: string) => `Вместе с ${date}`,
+  timelineStartKinds: { first_date: 'Первое свидание', official: 'Вы стали парой' } as Record<TogetherKind, string>,
+  timelineStartStory: 'Здесь начинается ваша история.',
+  timelineJoined: 'Вы пришли в Ailu',
   timelineSummary: (days: number, memories: number, nur: string) =>
     `${days} ${plural(days, 'день', 'дня', 'дней')} · ${memories} ${plural(memories, 'воспоминание', 'воспоминания', 'воспоминаний')} · ${nur} нұр`,
   timelineStart: 'Начало',
@@ -689,7 +730,7 @@ export const ru = {
   timelineDays: (n: number) => `${n} ${plural(n, 'день', 'дня', 'дней')} вместе`,
   timelineDaysBody: 'Маленький юбилей вашей пары.',
   timelineYears: (n: number) => `${n} ${plural(n, 'год', 'года', 'лет')} вместе`,
-  timelineYearsBody: 'Годовщина в Ailu. С праздником!',
+  timelineYearsBody: 'Ваша годовщина. С праздником!',
   timelinePhase: (name: string) => `Фаза «${name}»`,
   timelinePhaseBody: (moon: string) => `Ваша луна: ${moon.toLowerCase()}.`,
   timelineFirstTask: 'Первое общее задание',
@@ -1189,6 +1230,7 @@ export const ru = {
     birthday_me: 'Ваш день рождения 🎂',
     birthday_partner: (name: string) => `День рождения: ${name} 🎂`,
     anniversary: (n: number) => `${n} ${plural(n, 'год', 'года', 'лет')} в Ailu 💞`,
+    anniversaryTogether: (n: number) => `${n} ${plural(n, 'год', 'года', 'лет')} вместе 💞`,
     milestone: (n: number) => `${n} дней вместе ✨`,
     new_year: 'Новый год 🎄',
     new_years_eve: 'Канун Нового года 🥂',

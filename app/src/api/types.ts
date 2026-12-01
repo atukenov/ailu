@@ -34,8 +34,34 @@ export type Couple = {
   id: string;
   startedAt: string;
   status: 'Active' | 'Paused' | 'Ended';
+  // Counted from togetherSince: the day both partners agreed their story began, or the day they paired.
   daysTogether: number;
   partner: Partner | null;
+  togetherSince: string;
+  // This person has answered "since when are you together?"; until then the app asks once after pairing.
+  togetherAsked: boolean;
+};
+
+export type TogetherKind = 'first_date' | 'official';
+
+// One partner's answer. date null: count from the day you joined Ailu.
+export type TogetherAnswer = { date: string | null; kind: TogetherKind | null };
+
+export type TogetherNext = { count: number; date: string; daysLeft: number };
+
+// since is day 1 (agreed, or the day they paired while not agreed); days counts it as day 1. mine and
+// partner are null until that partner answered; nextMilestone is the next round day count, if any is left.
+export type TogetherState = {
+  since: string;
+  kind: TogetherKind | null;
+  agreed: boolean;
+  joinedOn: string;
+  days: number;
+  asked: boolean;
+  mine: TogetherAnswer | null;
+  partner: TogetherAnswer | null;
+  nextMilestone: TogetherNext | null;
+  nextAnniversary: TogetherNext;
 };
 
 export type Invitation = { id: string; phone: string; expiresAt: string };
@@ -355,6 +381,7 @@ export type LoveQuiz = {
 
 export type TimelineKind =
   | 'start'
+  | 'joined'
   | 'days_together'
   | 'anniversary'
   | 'phase'
@@ -676,8 +703,8 @@ export type CalendarPlan = {
   createdAt: string;
 };
 
-// A day other features put on the calendar. birthday: who is me/partner; anniversary: years in the app;
-// milestone: days together; holiday: slug; countdown: title, countdownId, countdownKind, years (yearly).
+// A day other features put on the calendar. birthday: who is me/partner; anniversary: years together
+// (slug "together" once the couple agreed their start, else years in the app); milestone: days together; holiday: slug; countdown: title, countdownId, countdownKind, years (yearly).
 export type CalendarEvent = {
   date: string;
   kind: 'birthday' | 'anniversary' | 'milestone' | 'holiday' | 'countdown';
