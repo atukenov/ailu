@@ -12,7 +12,10 @@ public sealed record InviteRequest(string Phone);
 public sealed record InvitationDto(Guid Id, string Phone, DateTimeOffset ExpiresAt);
 // Gender lets the app word things about the partner (он/она); the partner's birth date is never sent.
 public sealed record PartnerDto(Guid Id, string? Name, string? AvatarEmoji = null, string? Gender = null);
-public sealed record CoupleDto(Guid Id, DateTimeOffset StartedAt, string Status, int DaysTogether, PartnerDto? Partner);
+// DaysTogether counts from TogetherSince: the day both partners agreed their story began, or the day they
+// paired until then. TogetherAsked: this person has answered "since when are you together?".
+public sealed record CoupleDto(Guid Id, DateTimeOffset StartedAt, string Status, int DaysTogether, PartnerDto? Partner,
+    DateOnly TogetherSince, bool TogetherAsked);
 public sealed record PhaseDto(int Cycle, int Index, string Slug, string Name, string Moon, int Earned, int Balance,
     int PhaseStart, int? NextAt, string? NextName, double Fill);
 
@@ -113,7 +116,8 @@ public static class PairingEndpoints
         }
         await billing.AttachPayersAsync(couple, ct);
 
-        return Results.Ok(new CoupleDto(couple.Id, couple.StartedAt, couple.Status.ToString(), 1, new PartnerDto(inviter.Id, inviter.Name, inviter.AvatarEmoji, AuthEndpoints.GenderName(inviter.Gender))));
+        return Results.Ok(new CoupleDto(couple.Id, couple.StartedAt, couple.Status.ToString(), 1, new PartnerDto(inviter.Id, inviter.Name, inviter.AvatarEmoji, AuthEndpoints.GenderName(inviter.Gender)),
+            Together.Start(couple), false));
     }
 
     private static async Task<IResult> Get(HttpContext http, AiluDb db, TimeProvider clock, CancellationToken ct)
@@ -122,10 +126,11 @@ public static class PairingEndpoints
         if (scope is null) return Errors.NoCouple();
         var c = scope.Couple;
         // Both days in the couple's own time zone, or a late-evening pairing counts as two days.
-        var days = CoupleCalendar.Today(c, clock).DayNumber - CoupleCalendar.DayOf(c, c.StartedAt).DayNumber + 1;
+        var days = Together.Days(c, CoupleCalendar.Today(c, clock));
         var partner = scope.Partner?.User;
-        return Results.Ok(new CoupleDto(c.Id, c.StartedAt, c.Status.ToString(), Math.Max(days, 1),
-            partner is null ? null : new PartnerDto(partner.Id, partner.Name, partner.AvatarEmoji, AuthEndpoints.GenderName(partner.Gender))));
+        return Results.Ok(new CoupleDto(c.Id, c.StartedAt, c.Status.ToString(), days,
+            partner is null ? null : new PartnerDto(partner.Id, partner.Name, partner.AvatarEmoji, AuthEndpoints.GenderName(partner.Gender)),
+            Together.Start(c), scope.Me.TogetherAnsweredAt is not null));
     }
 
     private static async Task<IResult> GetPhase(HttpContext http, AiluDb db, CancellationToken ct)

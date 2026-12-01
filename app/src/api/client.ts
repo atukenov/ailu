@@ -14,6 +14,8 @@ import type {
   BookOrderInput,
   BookYears,
   Couple,
+  TogetherKind,
+  TogetherState,
   Gender,
   DailyQuestion,
   DailyTask,
@@ -177,6 +179,10 @@ export const api = {
   invite: (phone: string) => request<Invitation>('POST', '/v1/couple/invitations', { phone }),
   acceptInvitation: (code: string) => request<Couple>('POST', `/v1/couple/invitations/${encodeURIComponent(code)}/accept`),
   endCouple: () => request<void>('DELETE', '/v1/couple'),
+  together: () => request<TogetherState>('GET', '/v1/couple/together'),
+  setTogether: (date: string | null, kind: TogetherKind | null) =>
+    request<TogetherState>('PUT', '/v1/couple/together', { date, kind }),
+  acceptTogether: () => request<TogetherState>('POST', '/v1/couple/together/accept'),
 
   today: () => request<Today>('GET', '/v1/couple/today'),
   phase: () => request<Phase>('GET', '/v1/couple/phase'),

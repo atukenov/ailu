@@ -192,6 +192,7 @@ Ailu.Api.Features.Pings.PingEndpoints.Map(app);
 Ailu.Api.Features.Countdowns.CountdownEndpoints.Map(app);
 Ailu.Api.Features.Calendar.CalendarEndpoints.Map(app);
 Ailu.Api.Features.Chess.ChessEndpoints.Map(app);
+Ailu.Api.Features.Relationship.TogetherEndpoints.Map(app);
 WidgetEndpoints.Map(app);
 
 app.Run();

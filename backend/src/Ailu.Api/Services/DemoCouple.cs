@@ -37,14 +37,19 @@ public sealed class DemoCouple(AiluDb db, DailyContentService content, ActivityS
 
         var now = clock.GetUtcNow();
         var partner = new User { Id = Guid.NewGuid(), Name = "Айгерим", CreatedAt = now, MoodConsentAt = now };
+        // Together for a while before Ailu, and both said so: the counter runs from their first date.
+        var since = DateOnly.FromDateTime(now.UtcDateTime).AddDays(-1 * 365 - 97);
         var couple = new Couple
         {
             Id = Guid.NewGuid(), Status = CoupleStatus.Active, IsDemo = true, TimeZone = reviewer.TimeZone,
             StartedAt = now.AddDays(-HistoryDays - 11),
+            TogetherSince = since, TogetherKind = TogetherKind.FirstDate,
             Members =
             [
-                new CoupleMember { UserId = partner.Id, Role = MemberRole.A, JoinedAt = now },
-                new CoupleMember { UserId = reviewer.Id, Role = MemberRole.B, JoinedAt = now }
+                new CoupleMember { UserId = partner.Id, Role = MemberRole.A, JoinedAt = now,
+                    TogetherSince = since, TogetherKind = TogetherKind.FirstDate, TogetherAnsweredAt = now },
+                new CoupleMember { UserId = reviewer.Id, Role = MemberRole.B, JoinedAt = now,
+                    TogetherSince = since, TogetherKind = TogetherKind.FirstDate, TogetherAnsweredAt = now }
             ]
         };
         db.Users.Add(partner);

@@ -119,7 +119,10 @@ export function eventText(s: Strings, e: CalendarEvent, partnerName: string): { 
     case 'birthday':
       return { icon: '🎂', text: e.who === 'me' ? s.calendarEvents.birthday_me : s.calendarEvents.birthday_partner(partnerName) };
     case 'anniversary':
-      return { icon: '💞', text: s.calendarEvents.anniversary(e.years ?? 1) };
+      return {
+        icon: '💞',
+        text: e.slug === 'together' ? s.calendarEvents.anniversaryTogether(e.years ?? 1) : s.calendarEvents.anniversary(e.years ?? 1),
+      };
     case 'milestone':
       return { icon: '✨', text: s.calendarEvents.milestone(e.days ?? 100) };
     case 'countdown':

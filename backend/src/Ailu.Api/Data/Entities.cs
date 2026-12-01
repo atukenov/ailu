@@ -115,10 +115,19 @@ public sealed class Couple
     // The ready-made couple store reviewers sign in to (Auth:ReviewPhone). Its partner plays along.
     public bool IsDemo { get; set; }
 
+    // The day the couple's story began, which can be long before they joined Ailu: the day both partners
+    // agreed on (see Together). Null until they agree, and then the day they paired counts instead.
+    // The streak is unrelated and always starts at zero in the app.
+    public DateOnly? TogetherSince { get; set; }
+    public TogetherKind? TogetherKind { get; set; }
+
     public List<CoupleMember> Members { get; set; } = [];
 }
 
 public enum MemberRole { A, B }
+
+// What the couple counts from: their first date, or the day they became a couple officially.
+public enum TogetherKind { FirstDate, Official }
 
 public sealed class CoupleMember
 {
@@ -127,6 +136,12 @@ public sealed class CoupleMember
     public MemberRole Role { get; set; }
     public DateTimeOffset JoinedAt { get; set; }
     public DateTimeOffset? LeftAt { get; set; }
+
+    // This partner's answer to "since when are you together?". TogetherAnsweredAt is set once they answered,
+    // with TogetherSince null when they chose to count from the day they joined Ailu.
+    public DateOnly? TogetherSince { get; set; }
+    public TogetherKind? TogetherKind { get; set; }
+    public DateTimeOffset? TogetherAnsweredAt { get; set; }
 
     public Couple? Couple { get; set; }
     public User? User { get; set; }
@@ -253,7 +268,7 @@ public sealed class Device
     public DateTimeOffset LastSeenAt { get; set; }
 }
 
-public enum PushKind { MorningTask, EveningAnswer, GoalReminder, Occasion, Proposal, ProposalAnswer, WakeUp, Countdown, CountdownAdded, SharedList, CalendarPlan, ChessInvite }
+public enum PushKind { MorningTask, EveningAnswer, GoalReminder, Occasion, Proposal, ProposalAnswer, WakeUp, Countdown, CountdownAdded, SharedList, CalendarPlan, ChessInvite, TogetherDate }
 
 public enum PingKind { Thinking, WakeUp }
 

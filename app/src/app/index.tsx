@@ -126,8 +126,8 @@ function Header({ me, emoji, partner, couple, plan }: { me: string; emoji?: stri
         </T>
         <View style={styles.meta}>
           {couple && (
-            <Link href="/timeline" asChild>
-              <Pressable accessibilityRole="link" accessibilityLabel={s.timeline} hitSlop={8} style={styles.together}>
+            <Link href="/together" asChild>
+              <Pressable accessibilityRole="link" accessibilityLabel={s.togetherScreen} hitSlop={8} style={styles.together}>
                 <Text style={styles.togetherText}>
                   ♥ {s.daysTogether(couple.daysTogether)} ›
                 </Text>

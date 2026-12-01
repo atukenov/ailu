@@ -132,6 +132,7 @@ function Moment({ event, fade }: { event: TimelineEvent; fade: number }) {
 // Each kind of moment keeps its colour: memories pink, phases gold, goals mint, achievements coral.
 const TONES: Record<TimelineEvent['kind'], Tone> = {
   start: 'lavender',
+  joined: 'sky',
   days_together: 'pink',
   anniversary: 'pink',
   phase: 'gold',
@@ -145,7 +146,12 @@ const TONES: Record<TimelineEvent['kind'], Tone> = {
 function describe(s: Strings, e: TimelineEvent): { title: string; body: string | null; href?: Href } {
   switch (e.kind) {
     case 'start':
-      return { title: s.timelineStart, body: s.timelineStartBody };
+      // Once the couple agreed on their day, the story starts there and joining Ailu is a moment of its own.
+      if (e.slug === 'first_date' || e.slug === 'official')
+        return { title: s.timelineStartKinds[e.slug], body: s.timelineStartStory, href: '/together' };
+      return { title: s.timelineStart, body: s.timelineStartBody, href: '/together' };
+    case 'joined':
+      return { title: s.timelineJoined, body: s.timelineStartBody };
     case 'days_together':
       return { title: s.timelineDays(e.days ?? 0), body: s.timelineDaysBody };
     case 'anniversary':

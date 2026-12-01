@@ -31,8 +31,10 @@ public static class Calendar
 
     // Every day in [from, to] the couple's own dates fall on. Birthdays come as "me" or "partner" so the
     // app can name the person; the partner's year of birth is never sent.
+    // coupleStart is day 1 of the couple (Together.Start); `agreed` marks it as the day their story began
+    // rather than the day they joined Ailu, so the app can say "N years together" instead of "in Ailu".
     public static List<Event> Events(DateOnly from, DateOnly to, DateOnly? myBirth, DateOnly? partnerBirth, DateOnly coupleStart,
-        IEnumerable<Countdown> countdowns)
+        IEnumerable<Countdown> countdowns, bool agreed = false)
     {
         var events = new List<Event>();
         for (var year = from.Year; year <= to.Year; year++)
@@ -42,7 +44,7 @@ public static class Calendar
             if (myBirth is { } mine) Add(Anniversary(mine, year), d => new Event(d, "birthday", Who: "me"));
             if (partnerBirth is { } theirs) Add(Anniversary(theirs, year), d => new Event(d, "birthday", Who: "partner"));
             if (year > coupleStart.Year)
-                Add(Anniversary(coupleStart, year), d => new Event(d, "anniversary", Years: year - coupleStart.Year));
+                Add(Anniversary(coupleStart, year), d => new Event(d, "anniversary", agreed ? "together" : null, Years: year - coupleStart.Year));
             foreach (var c in countdowns)
             {
                 if (!c.Yearly) { if (year == c.Date.Year) Add(c.Date, d => CountdownEvent(c, d)); }
@@ -53,7 +55,7 @@ public static class Calendar
         // Day 100, 200, ... of the couple, counting the day they paired as day 1.
         var first = Math.Max(1, (from.DayNumber - coupleStart.DayNumber + 1 + MilestoneEvery - 1) / MilestoneEvery);
         for (var n = first * MilestoneEvery; coupleStart.AddDays(n - 1) <= to; n += MilestoneEvery)
-            Add(coupleStart.AddDays(n - 1), d => new Event(d, "milestone", Days: n));
+            Add(coupleStart.AddDays(n - 1), d => new Event(d, "milestone", agreed ? "together" : null, Days: n));
 
         return events.OrderBy(e => e.Date).ToList();
 

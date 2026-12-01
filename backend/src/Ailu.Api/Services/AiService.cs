@@ -114,7 +114,7 @@ public sealed class AiService(AiluDb db, IAiWriter writer, TimeProvider clock, I
         var goals = await db.Goals.Where(g => g.CoupleId == couple.Id && g.RemovedAt == null && g.CompletedAt == null)
             .Select(g => g.Category).Distinct().ToListAsync(ct);
 
-        return new CoupleProfile(today, Math.Max(1, today.DayNumber - CoupleCalendar.DayOf(couple, couple.StartedAt).DayNumber + 1),
+        return new CoupleProfile(today, Together.Days(couple, today),
             Top(0), Top(1), recent, goals.Select(g => g.ToString().ToLowerInvariant()).Order().ToList());
     }
 }

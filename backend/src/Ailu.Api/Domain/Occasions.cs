@@ -2,7 +2,8 @@ using Ailu.Api.Data;
 
 namespace Ailu.Api.Domain;
 
-// Pushes about dates: birthdays, the couple's anniversary in the app and the holidays couples in
+// Pushes about dates: birthdays, the couple's anniversary and day milestones (from the day they agreed
+// their story began, or the day they paired in the app until then) and the holidays couples in
 // Kazakhstan mark (14 February, 8 March, Nauryz, 7 May). The wording depends on gender: who the day is
 // for, "её"/"его" for the partner, and "первым"/"первой" for the person reading it. Kazakh has no
 // grammatical gender, so there only who gets which push changes.
@@ -16,7 +17,7 @@ public static class Occasions
     // How many days before a partner's birthday, and before 8 March and 7 May, the reminder comes.
     public const int BirthdayLead = 3, HolidayLead = 2;
 
-    public static Push? For(Person me, Person partner, DateOnly coupleStart, DateOnly day, bool kazakh)
+    public static Push? For(Person me, Person partner, DateOnly coupleStart, DateOnly day, bool kazakh, bool agreed = false)
     {
         var p = partner.Name ?? (kazakh ? "Серіктесіңіз" : "Партнёр");
         var t = new Texts(kazakh, me, partner, p);
@@ -25,7 +26,9 @@ public static class Occasions
         if (IsBirthday(partner.BirthDate, day)) return t.PartnerBirthday();
 
         var years = day.Year - coupleStart.Year;
-        if (years >= 1 && Anniversary(coupleStart, day.Year) == day) return t.Anniversary(years);
+        if (years >= 1 && Anniversary(coupleStart, day.Year) == day) return agreed ? t.TogetherYears(years) : t.Anniversary(years);
+        var days = day.DayNumber - coupleStart.DayNumber + 1;
+        if (Array.IndexOf(Together.DayMilestones, days) >= 0) return t.TogetherDays(days, agreed);
 
         if (day is { Month: 2, Day: 14 }) return t.Valentine();
         if (day is { Month: 3, Day: 8 })
@@ -77,6 +80,19 @@ public static class Occasions
             ? new("anniversary", "Ailu-дағы мерейтой 💞", $"Ailu-да жұп құрғаныңызға бүгін {years} жыл. Бәрі неден басталғанын еске алыңыз.")
             : new("anniversary", "Годовщина в Ailu 💞",
                 $"Сегодня {years} {Plural(years, "год", "года", "лет")} с того дня, как вы создали пару в Ailu. Вспомните, с чего всё начиналось.");
+
+        public Push TogetherYears(int years) => kk
+            ? new("anniversary", $"Бірге {years} жыл 💞", "Бүгін сіздердің күніңіз. Бәрі неден басталғанын бірге еске алыңыз.")
+            : new("anniversary", $"{years} {Plural(years, "год", "года", "лет")} вместе 💞",
+                "Сегодня ваш день. Вспомните вдвоём, с чего всё начиналось.");
+
+        public Push TogetherDays(int days, bool agreed) => kk
+            ? new("days_together", $"Бүгін бірге {days} күн 💞", agreed
+                ? "Әдемі сан. Оны бір-біріңізге жылы сөзбен атап өтіңіз."
+                : "Ailu-да бірге өткен әдемі сан. Оны бір-біріңізге жылы сөзбен атап өтіңіз.")
+            : new("days_together", $"Сегодня {days} {Plural(days, "день", "дня", "дней")} вместе 💞", agreed
+                ? "Красивое число. Отметьте его тёплым словом друг для друга."
+                : "Красивое число в Ailu. Отметьте его тёплым словом друг для друга.");
 
         public Push Valentine() => kk
             ? new("valentine", "Ғашықтар күні 💘", "Бүгін серіктесіңізді таң қалдырыңыз: қалтадағы кішкентай хаттың өзі көп нәрсе айтады.")

@@ -131,6 +131,7 @@ public sealed class AiluDb(DbContextOptions<AiluDb> options) : DbContext(options
             e.Property(x => x.PetHead).HasMaxLength(PetExtras.IdMaxLength);
             e.Property(x => x.PetNeck).HasMaxLength(PetExtras.IdMaxLength);
             e.Property(x => x.PetFace).HasMaxLength(PetExtras.IdMaxLength);
+            e.Property(x => x.TogetherKind).HasConversion<string>().HasMaxLength(10);
             e.HasMany(x => x.Members).WithOne(m => m.Couple).HasForeignKey(m => m.CoupleId);
         });
 
@@ -138,6 +139,7 @@ public sealed class AiluDb(DbContextOptions<AiluDb> options) : DbContext(options
         {
             e.HasKey(x => new { x.CoupleId, x.UserId });
             e.Property(x => x.Role).HasConversion<string>().HasMaxLength(1);
+            e.Property(x => x.TogetherKind).HasConversion<string>().HasMaxLength(10);
             // A person can be in at most one current couple.
             e.HasIndex(x => x.UserId).IsUnique().HasFilter("\"LeftAt\" IS NULL");
             e.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId);

@@ -742,6 +742,13 @@ namespace Ailu.Api.Data.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
 
+                    b.Property<string>("TogetherKind")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<DateOnly?>("TogetherSince")
+                        .HasColumnType("date");
+
                     b.HasKey("Id");
 
                     b.ToTable("Couples");
@@ -818,6 +825,16 @@ namespace Ailu.Api.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(1)
                         .HasColumnType("character varying(1)");
+
+                    b.Property<DateTimeOffset?>("TogetherAnsweredAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("TogetherKind")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<DateOnly?>("TogetherSince")
+                        .HasColumnType("date");
 
                     b.HasKey("CoupleId", "UserId");
 

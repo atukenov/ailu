@@ -56,7 +56,7 @@ public sealed class DailyPushJob(AiluDb db, DailyContentService content, PushOut
 
     private async Task MiddayAsync(Couple couple, DateOnly day, CancellationToken ct)
     {
-        var start = CoupleCalendar.DayOf(couple, couple.StartedAt);
+        var start = Together.Start(couple);
         // The couple's own day wins over a general one: one midday push at most.
         var countdown = (await db.Countdowns.AsNoTracking().Where(c => c.CoupleId == couple.Id).OrderBy(c => c.CreatedAt).ToListAsync(ct))
             .FirstOrDefault(c => Countdowns.NextDate(c, day) == day);
@@ -73,7 +73,7 @@ public sealed class DailyPushJob(AiluDb db, DailyContentService content, PushOut
                 continue;
             }
             if (await db.PushLog.AnyAsync(p => p.UserId == member.UserId && p.Date == day && p.Kind == PushKind.Countdown, ct)) continue;
-            var push = Occasions.For(Person(me), Person(partner), start, day, me.Locale == Locales.Kazakh);
+            var push = Occasions.For(Person(me), Person(partner), start, day, me.Locale == Locales.Kazakh, Together.Agreed(couple));
             if (push is not null) await SendOnceAsync(member, day, PushKind.Occasion, push.Title, push.Body, ct);
         }
     }
