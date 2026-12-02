@@ -6,7 +6,7 @@ import { RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { api } from '@/api/client';
 import type { RecipeStates } from '@/api/types';
 import { Pop, Tap, tapFeedback } from '@/components/motion';
-import { isOpen, MEAL_TONE, stateOf, useRecipeText } from '@/components/recipes';
+import { isOpen, MEAL_TONE, opensWith, stateOf, useLockedHint, useRecipeText } from '@/components/recipes';
 import { Card, Chip, ErrorText, Screen, T, TopBar } from '@/components/ui';
 import { Colors, Radius, Spacing, Tones } from '@/constants/theme';
 import { useStrings } from '@/i18n';
@@ -31,6 +31,7 @@ export default function Recipes() {
   const sorted = [...shown.filter((r) => isOpen(data, r.id)), ...shown.filter((r) => !isOpen(data, r.id))];
   const anyLocked = data && sorted.some((r) => !isOpen(data, r.id));
   const filters: Filter[] = [...MEALS, 'saved', 'all'];
+  const hint = useLockedHint(data);
   const label = (f: Filter) => (f === 'all' ? s.recipeAll : f === 'saved' ? s.recipeSaved : s.recipeMeals[f]);
 
   return (
@@ -62,8 +63,8 @@ export default function Recipes() {
       {anyLocked && data && (
         <Tap accessibilityRole="button" onPress={() => openPaywall('recipes')} scaleTo={0.97}>
           <Card tone="gold">
-            <T variant="secondary">{s.recipeLockedHint(data.freePerMeal)}</T>
-            <Text style={styles.more}>{s.goalLimitCta('Plus')} ›</Text>
+            <T variant="secondary">{hint.text}</T>
+            <Text style={styles.more}>{s.goalLimitCta(hint.next)} ›</Text>
           </Card>
         </Tap>
       )}
@@ -80,7 +81,7 @@ function RecipeRow({ recipe, data, index }: { recipe: Recipe; data: RecipeStates
   return (
     <Tap
       accessibilityRole="button"
-      accessibilityLabel={open ? text.title : `${text.title}, ${s.recipeLocked}`}
+      accessibilityLabel={open ? text.title : `${text.title}, ${s.recipeLocked(opensWith(data, recipe.id))}`}
       scaleTo={0.97}
       onPress={() => {
         tapFeedback();
@@ -102,7 +103,7 @@ function RecipeRow({ recipe, data, index }: { recipe: Recipe; data: RecipeStates
               {s.recipeMeals[recipe.meal]} · {s.recipeMinutes(recipe.minutes)}
               {recipe.national ? ` · ${s.recipeNational}` : ''}
             </T>
-            {!open && <T variant="small" style={styles.lockText}>{s.recipeLocked}</T>}
+            {!open && <T variant="small" style={styles.lockText}>{s.recipeLocked(opensWith(data, recipe.id))}</T>}
             {st && st.cooked > 0 && <T variant="small" style={{ color: Tones[tone].color }}>{s.recipeCookedTimes(st.cooked)}</T>}
           </View>
           {open ? (

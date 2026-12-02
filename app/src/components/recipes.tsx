@@ -8,6 +8,7 @@ import { Tap, tapFeedback } from '@/components/motion';
 import { Card, T } from '@/components/ui';
 import { Radius, Spacing, Tones, type Tone } from '@/constants/theme';
 import { useStrings } from '@/i18n';
+import { nextPlan, PLAN_NAMES, usePlans } from '@/plans';
 import { mealNow, recipeOfTheDay, type Meal, type Recipe, type RecipeText } from '@/recipes';
 import { useSession } from '@/session';
 
@@ -22,7 +23,22 @@ export function useRecipeText(recipe: Recipe): RecipeText {
 export function isOpen(states: RecipeStates | undefined, id: string): boolean {
   const st = states?.items.find((r) => r.id === id);
   if (st) return st.open;
-  return states ? states.plan !== 'free' : false;
+  return states ? states.plan === 'premium' : false;
+}
+
+// The plan that opens a locked recipe, for its label: the server says; an older server meant Plus.
+export function opensWith(states: RecipeStates | undefined, id: string): string {
+  return PLAN_NAMES[states?.items.find((r) => r.id === id)?.opensWith ?? 'plus'];
+}
+
+// Under the recipes: how many each meal has open on this plan, and on the next one.
+export function useLockedHint(states: RecipeStates | undefined): { text: string; next: string } {
+  const s = useStrings();
+  const plans = usePlans();
+  const plan = states?.plan ?? 'free';
+  const next = nextPlan(plan) ?? 'premium';
+  const n = states?.freePerMeal ?? plans[plan].recipesPerMeal ?? 0;
+  return { text: s.recipeLockedHint(plan, n, PLAN_NAMES[next], plans[next].recipesPerMeal), next: PLAN_NAMES[next] };
 }
 
 export function stateOf(states: RecipeStates | undefined, id: string): RecipeState | undefined {

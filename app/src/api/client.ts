@@ -10,6 +10,7 @@ import type {
   AiKind,
   AiPick,
   Billing,
+  PlanInfo,
   BookOrder,
   BookOrderInput,
   BookYears,
@@ -304,6 +305,7 @@ export const api = {
   saveIdea: (id: string, on: boolean) => request<AiItem>(on ? 'PUT' : 'DELETE', `/v1/couple/ai/items/${id}/saved`),
 
   billing: () => request<Billing>('GET', '/v1/billing'),
+  plans: () => request<PlanInfo[]>('GET', '/v1/plans'),
   claimApple: (transactionId: string) => request<Billing>('POST', '/v1/billing/apple', { transactionId }),
   claimGoogle: (purchaseToken: string) => request<Billing>('POST', '/v1/billing/google', { purchaseToken }),
   startTrial: () => request<Billing>('POST', '/v1/billing/trial'),

@@ -8,10 +8,13 @@ using Catalog = Ailu.Api.Domain.Recipes;
 namespace Ailu.Api.Features.Recipes;
 
 // CookedToday: one of the two marked it cooked on the couple's today, so the app can offer to take it back.
+// OpensWith: the cheapest plan that opens it (free, plus or premium), for the lock label.
 public sealed record RecipeDto(string Id, string Meal, bool Open, bool Saved, bool SavedByMe, int Cooked,
-    DateOnly? LastCookedOn, bool CookedToday);
+    DateOnly? LastCookedOn, bool CookedToday, string OpensWith);
 
-public sealed record RecipesDto(string Plan, int FreePerMeal, IReadOnlyList<RecipeDto> Items);
+// FreePerMeal: recipes open in each meal on the couple's plan (null without a limit; the name stays for
+// older app builds). NextPlan: the plan that opens more, if any.
+public sealed record RecipesDto(string Plan, int? FreePerMeal, string? NextPlan, IReadOnlyList<RecipeDto> Items);
 
 // Recipes a couple cooks together. The catalog and its texts are in the app; the server keeps which
 // recipes are open on the couple's plan, which ones they saved, and the days they cooked each one.
@@ -34,7 +37,7 @@ public static class RecipeEndpoints
         if (scope is null) return Errors.NoCouple();
         var items = await Load(scope, db, CoupleCalendar.Today(scope.Couple, clock), ct);
         return Results.Ok(new RecipesDto(scope.Couple.Plan.ToString().ToLowerInvariant(),
-            Catalog.All.Count(r => r.Free && r.Meal == Catalog.Breakfast), items));
+            Plans.RecipesPerMeal(scope.Couple.Plan), Plans.Next(scope.Couple.Plan)?.ToString().ToLowerInvariant(), items));
     }
 
     private static async Task<IResult> Save(string id, HttpContext http, AiluDb db, ActivityService activity,
@@ -119,10 +122,10 @@ public static class RecipeEndpoints
     private static async Task<IResult?> Check(string id, CoupleScope scope, AiluDb db, CancellationToken ct)
     {
         if (Catalog.Find(id) is not { } recipe) return NotFound();
-        if (recipe.Free || Catalog.AllOpen(scope.Couple.Plan)) return null;
+        if (Catalog.OpenOn(recipe, scope.Couple.Plan)) return null;
         var kept = await db.RecipeSaves.AnyAsync(x => x.CoupleId == scope.Couple.Id && x.RecipeId == id, ct) ||
                    await db.RecipeCooks.AnyAsync(x => x.CoupleId == scope.Couple.Id && x.RecipeId == id, ct);
-        return kept ? null : Errors.Forbidden("recipe_plan", "Этот рецепт открыт в Plus и Premium.");
+        return kept ? null : Errors.Forbidden("recipe_plan", $"Этот рецепт открывается с {Catalog.OpensWith(recipe)}.");
     }
 
     private static async Task<RecipeDto> One(string id, CoupleScope scope, AiluDb db, DateOnly today, CancellationToken ct) =>
@@ -137,14 +140,14 @@ public static class RecipeEndpoints
                 .Select(x => new { x.RecipeId, x.CookedOn }).ToListAsync(ct))
             .GroupBy(x => x.RecipeId)
             .ToDictionary(g => g.Key, g => (Count: g.Count(), Last: g.Max(x => x.CookedOn)));
-        var all = Catalog.AllOpen(scope.Couple.Plan);
 
         return Catalog.All.Select(r =>
         {
             var saved = saves.TryGetValue(r.Id, out var by);
             var cooked = cooks.TryGetValue(r.Id, out var c);
-            return new RecipeDto(r.Id, r.Meal, r.Free || all || saved || cooked, saved, saved && by == scope.UserId,
-                cooked ? c.Count : 0, cooked ? c.Last : null, cooked && c.Last == today);
+            return new RecipeDto(r.Id, r.Meal, Catalog.OpenOn(r, scope.Couple.Plan) || saved || cooked, saved, saved && by == scope.UserId,
+                cooked ? c.Count : 0, cooked ? c.Last : null, cooked && c.Last == today,
+                Catalog.OpensWith(r).ToString().ToLowerInvariant());
         }).ToList();
     }
 

@@ -13,6 +13,7 @@ import { Button, Card, Centered, Chip, ErrorText, ProgressBar, Screen, T, TopBar
 import { Colors, Radius, Spacing, Tones } from '@/constants/theme';
 import { isoToText } from '@/dates';
 import { useStrings } from '@/i18n';
+import { nextPlan, PLAN_NAMES, usePlans } from '@/plans';
 import { openPaywall } from '@/upsells';
 import { usePullRefresh } from '@/refresh';
 
@@ -25,6 +26,7 @@ export default function Achievements() {
   const s = useStrings();
   const [tab, setTab] = useState<(typeof TABS)[number]>('all');
   const [refreshing, refresh] = usePullRefresh();
+  const plans = usePlans();
   const list = useQuery({ queryKey: ['achievements'], queryFn: api.achievements, refetchInterval: POLL_MS });
   const couple = useQuery({ queryKey: ['couple'], queryFn: api.couple });
 
@@ -47,6 +49,8 @@ export default function Achievements() {
   if (list.isPending) return <Centered />;
   const data = list.data;
   const shown = (data?.items ?? []).filter((a) => tab === 'all' || a.category === tab);
+  // Locked ones open with the next plan up; the hint says how many each plan opens.
+  const next = PLAN_NAMES[nextPlan(data?.plan) ?? 'premium'];
   const lockedCount = (data?.items ?? []).filter((a) => a.state === 'locked').length;
 
   return (
@@ -85,9 +89,9 @@ export default function Achievements() {
 
       {lockedCount > 0 && (
         <Card tone="lavender">
-          <T variant="heading">{s.achievementsLockedTitle(lockedCount)}</T>
-          <T variant="secondary">{s.achievementsLockedHint}</T>
-          <Button title={s.goalLimitCta('Plus')} onPress={() => openPaywall('achievements')} />
+          <T variant="heading">{s.achievementsLockedTitle(lockedCount, next)}</T>
+          <T variant="secondary">{s.achievementsLockedHint(plans.free.achievements ?? 0, plans.plus.achievements ?? 0)}</T>
+          <Button title={s.goalLimitCta(next)} onPress={() => openPaywall('achievements')} />
         </Card>
       )}
     </Screen>
@@ -131,7 +135,7 @@ function LockedTile({ achievement: a }: { achievement: Achievement }) {
   return (
     <Tap
       accessibilityRole="button"
-      accessibilityLabel={`${s.achievementLockedShort}. ${s.goalLimitCta('Plus')}`}
+      accessibilityLabel={`${s.achievementLockedShort(PLAN_NAMES[a.tier])}. ${s.goalLimitCta(PLAN_NAMES[a.tier])}`}
       style={styles.tileWrap}
       onPress={() => openPaywall('achievements')}>
       <Card style={{ ...styles.tile, ...styles.lockedTile }}>
@@ -154,7 +158,7 @@ function LockedTile({ achievement: a }: { achievement: Achievement }) {
         <View style={styles.lockOverlay} pointerEvents="none">
           <View style={styles.lockPill}>
             <T variant="small" style={styles.lockText}>
-              🔒 {s.achievementLockedShort}
+              🔒 {PLAN_NAMES[a.tier]}
             </T>
           </View>
         </View>

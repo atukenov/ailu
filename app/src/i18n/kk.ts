@@ -1,5 +1,9 @@
-import type { ListKind, Gender, PlanKind } from '@/api/types';
-import { toRoman, type Strings } from './ru';
+import type { ListKind, Gender, Plan, PlanKind } from '@/api/types';
+import { toRoman, type PlanFeature, type Strings } from './ru';
+
+// Case endings after a plan's name follow its last sound: Plus-та / Plus-пен, Premium-да / Premium-мен.
+const da = (plan: string) => (plan === 'Plus' ? 'Plus-та' : `${plan}-да`);
+const men = (plan: string) => (plan === 'Plus' ? 'Plus-пен' : `${plan}-мен`);
 
 // Machine-drafted from the Russian; a native speaker should read it before the public launch.
 // Kazakh keeps the noun singular after a number ("5 күн"), so there is no plural helper.
@@ -235,7 +239,7 @@ export const kk: Strings = {
   loveQuizScales: 'Шкалалар бойынша сәйкестік',
   loveQuizTips: 'Осы аптаға идеялар',
   loveQuizNurEarned: (nur: number) => `Квиз үшін +${nur} нұр`,
-  loveQuizLocked: 'Квиз бен ортақ нәтиже Plus пен Premium-да ашық.',
+  loveQuizLocked: 'Тегін нұсқада квиз бір рет өтіледі, сіздер оны өтіп қойдыңыздар. Plus пен Premium-да қайта өтуге болады.',
   loveQuizUnlock: 'Plus-ты ашу',
   loveQuizYou: 'Сіз',
   loveQuizPartnerGone: 'Серіктестің жауаптары енді жоқ.',
@@ -369,33 +373,65 @@ export const kk: Strings = {
       ? `Барлық мақсаттарыңыз өзіңізде қалады. ${next} нұсқасында мақсат шексіз.`
       : `Барлық мақсаттарыңыз өзіңізде қалады. ${next} нұсқасында ${limit} мақсатқа дейін қоюға болады.`,
   paywallQuizTitle: 'Қамқорлық сіз үшін нені білдіреді',
-  paywallQuizBody: 'Махаббат тілдері квизі мен ортақ нәтижеңіз Plus-та ашық. Тапсырмалар сіздерге қарай таңдала бастайды.',
+  paywallQuizBody: 'Тегін нұсқада квизді бір рет өтуге болады. Plus пен Premium-да оны қалаған кезде қайта өтіп, қалай өзгергендеріңізді көресіздер.',
   paywallHistoryTitle: 'Бүкіл тарихыңыз',
-  paywallHistoryBody: 'Plus-пен жұптың тарихы алғашқы күннен бастап толық ашылады. Естеліктер мен фотолар кез келген тарифте өзіңізде қалады.',
+  paywallHistoryBody: (next: string, days: number | null) =>
+    `${days == null ? `${men(next)} жұптың тарихы алғашқы күннен бастап толық ашылады.` : `${men(next)} тарих ${days >= 365 ? 'соңғы бір жылды' : `соңғы ${days} күнді`} көрсетеді.`} Естеліктер мен фотолар кез келген тарифте өзіңізде қалады.`,
   paywallAchievementsTitle: 'Барлық жетістіктер',
-  paywallAchievementsBody: 'Бірге қарсы алған таң, пикник, концерттер, Наурыз, таулар және жаңа қалалар. Алған жетістіктеріңіз сізбен қалады.',
+  paywallAchievementsBody: (next: string, n: number | null) =>
+    `Бірге қарсы алған таң, пикник, концерттер, Наурыз, таулар және жаңа қалалар. ${n == null ? `${da(next)} барлық жетістіктер ашық.` : `${da(next)} ${n} жетістік ашық.`} Алған жетістіктеріңіз сізбен қалады.`,
   perMonth: '/ ай',
   perYear: '/ жыл',
   periodMonth: 'Бір айға',
   periodYear: 'Бір жылға',
   yearlySave: (percent: number) => `−${percent}%`,
   yearlyPerMonth: (price: string) => `Жылдық төлемде айына ${price}`,
-  plusFeatures: [
-    '50 орнына 150 фотоға дейін',
-    'Күніне үш тапсырма',
-    '3 орнына 10 ортақ мақсатқа дейін',
-    'Қарым-қатынастың толық тарихы',
-    'Махаббат тілдері квизі',
-  ],
   premiumIncludes: 'Plus-тың бәрі, сонымен қатар:',
-  premiumFeatures: [
-    '500 фотоға дейін',
-    'Шексіз мақсаттар',
-    'AI-дан кездесу идеялары мен топтамалар',
-    'Жұбыңызға арналған жеке тапсырмалар',
-    'Екеулеп шахмат',
-    'Қарым-қатынастың кеңейтілген статистикасы',
-  ],
+  planFeature: (key: PlanFeature, v: number | boolean | null): string | null => {
+    if (v === false || v === 0) return null;
+    const n = typeof v === 'number' ? v : 0;
+    switch (key) {
+      case 'photos': return `${n} фотоға дейін`;
+      case 'goals': return v == null ? 'Шексіз ортақ мақсаттар' : `${n} ортақ мақсатқа дейін`;
+      case 'calendarPlans': return v == null ? 'Күнтізбеде шексіз жоспар' : `Күнтізбеде ${n} жоспарға дейін`;
+      case 'countdowns': return v == null ? 'Шексіз кері санақ' : `${n} кері санаққа дейін`;
+      case 'lists': return v == null ? 'Шексіз ортақ тізім' : `${n} ортақ тізімге дейін`;
+      case 'tasksPerDay': return `Күніне ${n} тапсырма`;
+      case 'historyDays': return v == null ? 'Қарым-қатынастың толық тарихы' : n >= 365 ? 'Соңғы бір жылдың тарихы' : `Соңғы ${n} күннің тарихы`;
+      case 'recipesPerMeal': return v == null ? 'Барлық рецепттер' : `Әр асқа ${n} рецепт`;
+      case 'achievements': return v == null ? 'Барлық жетістіктер' : `${n} жетістік`;
+      case 'loveQuizzes': return v == null ? 'Махаббат тілдері квизі шексіз' : 'Махаббат тілдері квизі бір рет';
+      case 'aiPicksPerMonth': return `Айына AI-дан ${n} топтама`;
+      case 'personalTasks': return 'AI жазған жеке тапсырмалар';
+      case 'chess': return 'Екеулеп шахмат';
+      case 'premiumPetExtras': return 'Кішкентай досқа ерекше киімдер';
+    }
+  },
+  planCompareTitle: 'Тарифтерді салыстыру',
+  planCompareRows: {
+    photos: 'Фото',
+    goals: 'Ортақ мақсаттар',
+    calendarPlans: 'Күнтізбедегі жоспарлар',
+    countdowns: 'Кері санақтар',
+    lists: 'Ортақ тізімдер',
+    tasksPerDay: 'Күніне тапсырма',
+    historyDays: 'Тарих',
+    recipesPerMeal: 'Әр асқа рецепт',
+    achievements: 'Жетістіктер',
+    loveQuizzes: 'Махаббат тілдері квизі',
+    aiPicksPerMonth: 'Айына AI топтамасы',
+    personalTasks: 'AI тапсырмалары',
+    chess: 'Шахмат',
+    premiumPetExtras: 'Досқа киімдер',
+  },
+  planCompareValue: (key: PlanFeature, v: number | boolean | null) => {
+    if (v === true) return '✓';
+    if (v === false || v === 0) return '—';
+    if (v == null) return key === 'historyDays' ? 'толық' : '∞';
+    if (key === 'historyDays') return v >= 365 ? '1 жыл' : `${v} күн`;
+    if (key === 'loveQuizzes') return `${v} рет`;
+    return String(v);
+  },
   choosePlan: (plan: string) => `${plan} таңдау`,
   planActive: (plan: string) => `${plan} қосылды`,
   continueFree: 'Тегін нұсқамен жалғастыру',
@@ -460,8 +496,10 @@ export const kk: Strings = {
   recipeMinutes: (n: number) => (n >= 60 ? `${Math.floor(n / 60)} сағ${n % 60 ? ` ${n % 60} мин` : ''}` : `${n} мин`),
   recipeNational: 'Қазақ асы',
   recipeCookedTimes: (n: number) => `${n} рет пісірдіңіздер`,
-  recipeLocked: 'Plus-та',
-  recipeLockedHint: (n: number) => `Тегін нұсқада әр ас үшін ${n} рецепт ашық. Барлық рецепттер Plus пен Premium-да ашық.`,
+  recipeLocked: (plan: string) => `${da(plan)}`,
+  recipeLockedHint: (plan: Plan, n: number, next: string, nextN: number | null) =>
+    `${plan === 'free' ? 'Тегін нұсқада' : `${da(plan === 'plus' ? 'Plus' : 'Premium')}`} әр ас үшін ${n} рецепт ашық. ` +
+    (nextN == null ? `Барлық рецепттер ${da(next)} ашық.` : `${da(next)} — ${nextN}.`),
   recipeIngredients: 'Екі кісіге өнімдер',
   recipeSteps: 'Қалай пісіру керек',
   recipeTogether: 'Екеуіңізге',
@@ -476,7 +514,8 @@ export const kk: Strings = {
   recipeTodayOpen: 'Рецептті ашу',
   recipeTodayAll: 'Барлық рецепттер ›',
   paywallRecipesTitle: 'Екі кісіге барлық рецепт',
-  paywallRecipesBody: 'Манты, палау, фольгадағы балық және тағы он бестей таңғы, түскі, кешкі ас рецепттері Plus-та ашық.',
+  paywallRecipesBody: (next: string, n: number | null) =>
+    `Манты, палау, фольгадағы балық және басқа да таңғы, түскі, кешкі ас рецепттері. ${n == null ? `${da(next)} барлық рецепттер ашық.` : `${da(next)} әр асқа ${n} рецепт ашық.`}`,
   navLists: 'Тізімдер',
   navCountdowns: 'Санақ',
   navCountdownDays: (n: number) => `${n} күн`,
@@ -720,8 +759,10 @@ export const kk: Strings = {
   timelineAchievementBody: 'Жетістік алынды, +80 нұр.',
   timelineMemory: 'Естелік',
   timelineLocked: (n: number) => `Бұдан бұрын тағы ${n} оқиға`,
-  timelineLockedBody: (days: number) => `Тегін нұсқада тарих соңғы ${days} күнді көрсетеді. Plus оны толық ашады.`,
-  timelineLockedCta: 'Бүкіл тарихты ашу',
+  timelineLockedBody: (plan: Plan, days: number, next: string, nextDays: number | null) =>
+    `${plan === 'free' ? 'Тегін нұсқада' : `${da(plan === 'plus' ? 'Plus' : 'Premium')}`} тарих ${days >= 365 ? 'соңғы бір жылды' : `соңғы ${days} күнді`} көрсетеді. ` +
+    (nextDays == null ? `${next} оны толық ашады.` : `${da(next)} — ${nextDays >= 365 ? 'бір жыл' : `${nextDays} күн`}.`),
+  timelineLockedCta: 'Көбірек тарихты ашу',
   monthYear: (ym: string) => {
     const [y, m] = ym.split('-').map(Number);
     return `${y} жылғы ${MONTHS[m - 1]}`;
@@ -732,10 +773,11 @@ export const kk: Strings = {
   achievementCategories: { firsts: 'Алғашқы', events: 'Оқиғалар', travel: 'Саяхаттар' },
   achievementsProgress: (n: number, total: number) => `${total} ішінен ${n}`,
   achievementsHint: 'Жетістіктер қосымшадағы әрекет үшін емес, өмірде болған сәт үшін беріледі. Әрқайсысы +80 нұр әкеледі.',
-  achievementsLockedTitle: (n: number) => `Plus-та тағы ${n} жетістік`,
-  achievementsLockedHint: 'Алғашқы үш сәт әрдайым ашық. Қалғандары Plus не Premium-мен ашылады. Алған жетістіктеріңіз сізбен қалады.',
-  achievementLocked: 'Бұл жетістік Plus-пен ашылады. Алған жетістіктеріңіз сізбен қалады.',
-  achievementLockedShort: 'Plus-та',
+  achievementsLockedTitle: (n: number, plan: string) => `${da(plan)} тағы ${n} жетістік`,
+  achievementsLockedHint: (free: number, plus: number) =>
+    `Тегін нұсқада алғашқы ${free} ашық, Plus-та — ${plus}, Premium-да — барлығы. Алған жетістіктеріңіз сізбен қалады.`,
+  achievementLocked: (plan: string) => `Бұл жетістік ${men(plan)} ашылады. Алған жетістіктеріңіз сізбен қалады.`,
+  achievementLockedShort: (plan: string) => `${da(plan)}`,
   achievementConfirmShort: 'растаңыз',
   achievementDoneOn: (date: string) => `Орындалды: ${date}`,
   achievementHowTo: (name: string) => `Қашан болғанын белгілеңіз. ${name} растағанда, жетістік сіздікі болады.`,
@@ -976,7 +1018,7 @@ export const kk: Strings = {
     chess_draw_offered: 'Сіз тең ойынды ұсынып қойдыңыз.',
     chess_no_draw_offer: 'Серіктесіңіз тең ойын ұсынған жоқ.',
     invalid_move: 'Бұлай жүруге болмайды.',
-    recipe_plan: 'Бұл рецепт Plus пен Premium-да ашық.',
+    recipe_plan: 'Бұл рецепт жоғары тарифте ашылады.',
     recipe_not_found: 'Мұндай рецепт жоқ.',
     list_limit: 'Тарифіңіз бойынша жаңа тізім құру мүмкін емес. Керегі жоғын өшіріңіз не жоғарырақ тарифті ашыңыз.',
     list_full: 'Бір тізімде 200 тармаққа дейін. Артығын өшіріңіз не жаңа тізім бастаңыз.',
@@ -1058,10 +1100,10 @@ export const kk: Strings = {
     trial_used: 'Жұбыңыз сынақ кезеңін пайдаланып қойған.',
     store_unavailable: 'Дүкенмен байланысу мүмкін болмады. Сәлден кейін қайталап көріңіз.',
     purchases_unavailable: 'Жазылымды App Store немесе Google Play-дегі қолданбада рәсімдеуге болады.',
-    quiz_plan: 'Махаббат тілдері квизі Plus пен Premium-да ашық.',
+    quiz_plan: 'Тегін нұсқада квиз бір рет өтіледі. Plus пен Premium-да — шексіз.',
     quiz_answered: 'Сіз квизден өтіп қойдыңыз. Серіктесіңіз өткенде нәтиже ашылады.',
     invalid_answers: 'Квиздің барлық сұрағына жауап беріңіз.',
-    achievement_locked: 'Бұл жетістік Plus-пен ашылады.',
+    achievement_locked: 'Бұл жетістік жоғары тарифте ашылады.',
     achievement_not_found: 'Мұндай жетістік жоқ.',
     achievement_earned: 'Бұл жетістік сіздікі, оны болдырмау мүмкін емес.',
     achievement_marked: 'Серіктесіңіз бұл жетістікті жаңа ғана белгіледі. Оны растаңыз.',
@@ -1242,11 +1284,11 @@ export const kk: Strings = {
     `${plan === 'plus' ? 'Plus-та' : 'Тегін нұсқада'} — алдағы ${n} жоспарға дейін`,
   calendarLimitHint: (next: string, limit: number | null) =>
     'Өткен жоспарлар орын босатады және күнтізбеде қалады. ' +
-    (limit == null ? `${next}-да жоспарлар шексіз.` : `${next}-та — ${limit} жоспарға дейін.`),
+    (limit == null ? `${da(next)} жоспарлар шексіз.` : `${next}-та — ${limit} жоспарға дейін.`),
   paywallCalendarTitle: 'Бүкіл айыңыз бір күнтізбеде',
   paywallCalendarBody: (next: string, limit: number | null) =>
     limit == null
-      ? `Қалағаныңызша жоспарлаңыз. ${next}-да күнтізбе шексіз.`
+      ? `Қалағаныңызша жоспарлаңыз. ${da(next)} күнтізбе шексіз.`
       : `Алдағы күндерді көбірек жоспарлаңыз: ${next}-та ${limit} жоспарға дейін.`,
 
   widget: {

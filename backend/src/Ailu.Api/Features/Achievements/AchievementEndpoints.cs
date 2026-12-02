@@ -102,8 +102,8 @@ public static class AchievementEndpoints
         if (row is null)
         {
             // A plan that lapsed later doesn't take back what was marked under it: only a new mark checks the plan.
-            if (scope.Couple.Plan < achievement.Tier)
-                return Errors.Forbidden("achievement_locked", "Это достижение открывается с подпиской Plus.");
+            if (scope.Couple.Plan < TierOf(achievement))
+                return Errors.Forbidden("achievement_locked", $"Это достижение открывается с подпиской {TierOf(achievement)}.");
             row = new CoupleAchievement
             {
                 CoupleId = scope.Couple.Id, AchievementId = achievement.Id, MarkedById = scope.UserId, MarkedAt = now,
@@ -161,9 +161,9 @@ public static class AchievementEndpoints
         var state =
             row?.EarnedAt is not null ? AchievementState.Earned :
             row is not null ? (row.MarkedById == scope.UserId ? AchievementState.WaitingForPartner : AchievementState.ConfirmNeeded) :
-            scope.Couple.Plan < a.Tier ? AchievementState.Locked :
+            scope.Couple.Plan < TierOf(a) ? AchievementState.Locked :
             AchievementState.Open;
-        return new AchievementDto(a.Slug, a.Category.ToString().ToLowerInvariant(), PlanName(a.Tier), a.Icon,
+        return new AchievementDto(a.Slug, a.Category.ToString().ToLowerInvariant(), PlanName(TierOf(a)), a.Icon,
             a.TitleIn(locale), a.BodyIn(locale), state, row?.HappenedOn.ToString("yyyy-MM-dd"),
             row?.MemoryId, row?.EarnedAt, Nur.AchievementEarned);
     }
@@ -172,6 +172,11 @@ public static class AchievementEndpoints
     private static string? Locale(CoupleScope scope) => scope.Me.User?.Locale;
 
     private static string PlanName(CouplePlan plan) => plan.ToString().ToLowerInvariant();
+
+    // The cheapest plan that opens an achievement: each plan opens the first ones of the collection, as many
+    // as the plans table says (Free 3, Plus 12, Premium all). The seeded Tier column is no longer read.
+    public static CouplePlan TierOf(Achievement a) =>
+        Plans.Lowest(l => l.Achievements is not int n || a.Position <= n);
 
     private static bool TryCategory(string value, out AchievementCategory category) =>
         Enum.TryParse(value, ignoreCase: true, out category) && Enum.IsDefined(category) && !int.TryParse(value, out _);

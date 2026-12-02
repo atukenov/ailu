@@ -367,8 +367,11 @@ export type RecipeState = {
   cooked: number;
   lastCookedOn: string | null;
   cookedToday: boolean;
+  // The cheapest plan that opens it, for the lock label. Older servers leave it out.
+  opensWith?: Plan;
 };
-export type RecipeStates = { plan: Plan; freePerMeal: number; items: RecipeState[] };
+// freePerMeal: recipes open in each meal on the couple's plan, null without a limit. nextPlan opens more.
+export type RecipeStates = { plan: Plan; freePerMeal: number | null; nextPlan?: Plan | null; items: RecipeState[] };
 
 export type LoveLanguage = 'words' | 'time' | 'gifts' | 'service' | 'touch';
 
@@ -378,7 +381,8 @@ export type LoveQuizQuestion = { id: number; options: LoveLanguage[] };
 export type LoveQuizScores = { scores: Record<LoveLanguage, number>; top: LoveLanguage[] };
 
 export type LoveQuiz = {
-  // Whether the plan lets the couple take it (Plus and up). A result taken earlier stays visible.
+  // Whether this person can answer now: Free couples finish one round, paid ones any number. A round the
+  // partner started can always be finished. A result taken earlier stays visible.
   available: boolean;
   nur: number;
   questions: LoveQuizQuestion[];
@@ -421,8 +425,9 @@ export type TimelineEvent = {
   icon: string | null;
 };
 
-// Newest first. On the free plan `hidden` counts the older moments and `freeDays` is how far back a free
-// couple sees; both are null on a paid plan. The couple's start is always the last item.
+// Newest first. On a plan with a history limit (Free 90 days, Plus a year) `hidden` counts the older moments
+// and `freeDays` is how far back this plan sees; both are null without a limit. The couple's start is always
+// the last item.
 export type TimelinePage = {
   summary: { daysTogether: number; memories: number; goalsDone: number; nurEarned: number };
   items: TimelineEvent[];
@@ -432,6 +437,27 @@ export type TimelinePage = {
 };
 
 export type Plan = 'free' | 'plus' | 'premium';
+
+// What one plan allows, from GET /v1/plans (the server's plans table). null means no limit.
+export type PlanLimits = {
+  photos: number;
+  storageBytes: number;
+  goals: number | null;
+  calendarPlans: number | null;
+  countdowns: number | null;
+  lists: number | null;
+  itemsPerList: number;
+  tasksPerDay: number;
+  historyDays: number | null;
+  recipesPerMeal: number | null;
+  achievements: number | null;
+  loveQuizzes: number | null;
+  aiPicksPerMonth: number;
+  personalTasks: boolean;
+  chess: boolean;
+  premiumPetExtras: boolean;
+};
+export type PlanInfo = { plan: Plan; limits: PlanLimits };
 
 export type AchievementCategory = 'firsts' | 'events' | 'travel';
 export type AchievementState = 'locked' | 'open' | 'waiting_for_partner' | 'confirm_needed' | 'earned';
