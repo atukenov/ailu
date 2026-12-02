@@ -303,58 +303,68 @@ function StreakToday({ streak, date, partnerName }: { streak: Streak; date: stri
   const me = done || !!streak.meToday;
   const partner = done || !!streak.partnerToday;
   const days = streak.days;
+  const label = `${days > 0 ? s.streak(days) : ''} ${s.streakTodayA11y(done)}`.trim();
+
+  // Counted: the whole row lights up in the flame's colours, with a glow and a big tick.
+  if (done)
+    return (
+      <View accessible accessibilityLabel={label} style={styles.streakGlow}>
+        <LinearGradient colors={['#FF9B7B', '#FFC46B']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.streakLit}>
+          <Pulse from={0.92} to={1.15} duration={900}>
+            <Text style={styles.flameBig}>🔥</Text>
+          </Pulse>
+          <View style={styles.streakLitText}>
+            <Text numberOfLines={1} style={styles.streakLitDays}>
+              {s.streak(days)}
+            </Text>
+            <Text numberOfLines={1} style={styles.streakLitSub}>
+              {s.streakTodayDone}
+            </Text>
+          </View>
+          <Pop delay={150}>
+            <View style={styles.tick}>
+              <Text style={styles.tickMark}>✓</Text>
+            </View>
+          </Pop>
+        </LinearGradient>
+      </View>
+    );
+
+  // Not yet: grey and quiet, with the day split in two halves that fill as each partner does their part.
+  const myTurn = !me && partner;
   const hint = me ? s.streakHintPartner : partner ? s.streakHintMe : days > 0 ? s.streakHintBoth : s.streakZero;
   return (
-    <View
-      accessible
-      accessibilityLabel={`${days > 0 ? s.streak(days) : ''} ${s.streakTodayA11y(done)}`.trim()}
-      style={[styles.streak, done ? styles.streakOn : styles.streakOff]}>
+    <View accessible accessibilityLabel={label} style={styles.streakOff}>
       <View style={styles.streakRow}>
-        {done ? (
-          <Pulse from={0.9} to={1.12} duration={900}>
-            <Text style={styles.flame}>🔥</Text>
-          </Pulse>
-        ) : (
+        <View style={styles.flameOff}>
           <Text style={[styles.flame, styles.flameDim]}>{days > 0 ? '🔥' : '🌙'}</Text>
-        )}
-        <T
-          variant="small"
-          numberOfLines={1}
-          style={[styles.streakText, { color: done ? Colors.coral : days > 0 ? Colors.text : Colors.textSecondary }]}>
+        </View>
+        <T variant="small" numberOfLines={1} style={styles.streakOffDays}>
           {days > 0 ? s.streak(days) : s.streakTodayNotYet}
         </T>
-        {done ? (
-          <View style={[styles.todayBadge, styles.todayDone]}>
-            <Text style={[styles.todayBadgeText, { color: Tones.mint.onColor }]}>✓ {s.streakTodayDone}</Text>
+        {days > 0 && (
+          <View style={styles.todayNotYet}>
+            <Text style={styles.todayNotYetText}>{s.streakTodayNotYet}</Text>
           </View>
-        ) : (
-          days > 0 && (
-            <View style={[styles.todayBadge, styles.todayNotYet]}>
-              <Text style={[styles.todayBadgeText, { color: Colors.textSecondary }]}>{s.streakTodayNotYet}</Text>
-            </View>
-          )
         )}
       </View>
-      {!done && (
-        <>
-          <View style={styles.streakWho}>
-            <WhoChip name={s.streakYou} done={me} />
-            <WhoChip name={partnerName} done={partner} />
-          </View>
-          <T variant="small" style={styles.streakHint}>
-            {hint}
-          </T>
-        </>
-      )}
+      <View style={styles.halves}>
+        <Half name={s.streakYou} done={me} />
+        <Half name={partnerName} done={partner} />
+      </View>
+      <T variant="small" style={myTurn ? styles.streakHintTurn : styles.streakHint}>
+        {hint}
+      </T>
     </View>
   );
 }
 
-function WhoChip({ name, done }: { name: string; done: boolean }) {
+// One partner's half of today: grey and dashed until they did something shared, then filled mint with a tick.
+function Half({ name, done }: { name: string; done: boolean }) {
   return (
-    <View style={[styles.who, done ? styles.whoDone : styles.whoWaiting]}>
-      <Text style={[styles.whoMark, { color: done ? Colors.mint : Colors.textMuted }]}>{done ? '✓' : '○'}</Text>
-      <Text numberOfLines={1} style={[styles.whoName, { color: done ? Colors.text : Colors.textSecondary }]}>
+    <View style={[styles.half, done ? styles.halfDone : styles.halfWaiting]}>
+      <Text style={[styles.halfMark, { color: done ? Tones.mint.onColor : Colors.textMuted }]}>{done ? '✓' : '…'}</Text>
+      <Text numberOfLines={1} style={[styles.halfName, { color: done ? Tones.mint.onColor : Colors.textMuted }]}>
         {name}
       </Text>
     </View>
@@ -732,38 +742,76 @@ const styles = StyleSheet.create({
   nur: { color: Colors.gold, fontSize: 24, lineHeight: 26, fontWeight: '800', textAlign: 'right' },
   nurUnit: { fontSize: 13, lineHeight: 16, fontWeight: '600' },
   next: { gap: 6 },
-  streak: {
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
+  streakGlow: {
     borderRadius: 18,
-    borderWidth: 1,
+    shadowColor: '#FF9B7B',
+    shadowOpacity: 0.55,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 6,
   },
-  streakRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
-  streakOn: { backgroundColor: Tones.coral.wash[0], borderColor: Tones.coral.border },
-  streakOff: { backgroundColor: Colors.surface, borderColor: Colors.border, borderStyle: 'dashed' },
-  streakText: { flex: 1, fontWeight: '600' },
-  flameDim: { opacity: 0.35 },
-  todayBadge: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: Radius.pill },
-  todayDone: { backgroundColor: Colors.mint },
-  todayNotYet: { backgroundColor: Colors.surfaceStrong },
-  todayBadgeText: { fontSize: 12, lineHeight: 16, fontWeight: '700' },
-  streakWho: { flexDirection: 'row', gap: 6 },
-  who: {
-    flexShrink: 1,
+  streakLit: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 18,
+  },
+  flameBig: { fontSize: 24, lineHeight: 30 },
+  streakLitText: { flex: 1 },
+  streakLitDays: { color: '#2E1A04', fontSize: 16, lineHeight: 20, fontWeight: '800' },
+  streakLitSub: { color: 'rgba(46, 26, 4, 0.75)', fontSize: 12, lineHeight: 16, fontWeight: '700' },
+  tick: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tickMark: { color: '#E0603C', fontSize: 17, lineHeight: 20, fontWeight: '900' },
+  streakOff: {
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: 'rgba(255, 255, 255, 0.22)',
+    backgroundColor: 'rgba(255, 255, 255, 0.04)',
+  },
+  streakRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  flameOff: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  flameDim: { opacity: 0.3 },
+  streakOffDays: { flex: 1, fontWeight: '700', color: Colors.textMuted },
+  todayNotYet: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: Radius.pill, backgroundColor: 'rgba(255, 255, 255, 0.08)' },
+  todayNotYetText: { color: Colors.textMuted, fontSize: 12, lineHeight: 16, fontWeight: '700' },
+  halves: { flexDirection: 'row', gap: 6 },
+  half: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
     gap: 4,
-    paddingHorizontal: 9,
-    paddingVertical: 3,
+    paddingVertical: 5,
+    paddingHorizontal: 8,
     borderRadius: Radius.pill,
     borderWidth: 1,
   },
-  whoDone: { backgroundColor: 'rgba(126, 224, 176, 0.14)', borderColor: 'rgba(126, 224, 176, 0.45)' },
-  whoWaiting: { borderColor: Colors.border },
-  whoMark: { fontSize: 12, lineHeight: 16, fontWeight: '800' },
-  whoName: { fontSize: 12, lineHeight: 16, fontWeight: '600', flexShrink: 1 },
-  streakHint: { color: Colors.textSecondary },
+  halfDone: { backgroundColor: Colors.mint, borderColor: Colors.mint },
+  halfWaiting: { borderColor: 'rgba(255, 255, 255, 0.18)', borderStyle: 'dashed' },
+  halfMark: { fontSize: 12, lineHeight: 16, fontWeight: '900' },
+  halfName: { fontSize: 12, lineHeight: 16, fontWeight: '700', flexShrink: 1 },
+  streakHint: { color: Colors.textMuted },
+  streakHintTurn: { color: Colors.accent, fontWeight: '700' },
   petChoices: { flexDirection: 'row', justifyContent: 'space-around' },
   petChoice: { alignItems: 'center', gap: Spacing.one },
   flame: { fontSize: 16, lineHeight: 20 },
