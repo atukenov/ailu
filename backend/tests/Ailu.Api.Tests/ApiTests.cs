@@ -307,6 +307,30 @@ public class DailyLoopTests
         Assert.Equal(1, await Day(both: true));  // second miss in a week starts over
     }
 
+    [Fact]
+    public async Task Today_says_who_has_done_their_part()
+    {
+        await using var api = await ApiFactory.StartAsync();
+        var (a, b) = await api.PairAsync();
+        var t = (await a.GetFromJsonAsync<TodayDto>("/v1/couple/today"))!;
+        Assert.False(t.Streak.MeToday);
+        Assert.False(t.Streak.PartnerToday);
+
+        await a.PostAsync($"/v1/couple/tasks/{t.Task.Id}/accept", null);
+        var forA = (await a.GetFromJsonAsync<TodayDto>("/v1/couple/today"))!.Streak;
+        var forB = (await b.GetFromJsonAsync<TodayDto>("/v1/couple/today"))!.Streak;
+        Assert.True(forA.MeToday);
+        Assert.False(forA.PartnerToday);
+        Assert.False(forB.MeToday);
+        Assert.True(forB.PartnerToday);
+        Assert.NotEqual(t.Date, forA.LastDay);
+
+        await b.PostAsJsonAsync($"/v1/couple/questions/{t.Question.Id}/answer", new { text = "да" });
+        var both = (await b.GetFromJsonAsync<TodayDto>("/v1/couple/today"))!.Streak;
+        Assert.True(both.MeToday && both.PartnerToday);
+        Assert.Equal(t.Date, both.LastDay);
+    }
+
     private static async Task<T> Post<T>(HttpClient c, string url, object? body = null)
     {
         var res = body is null ? await c.PostAsync(url, null) : await c.PostAsJsonAsync(url, body);

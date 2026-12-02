@@ -82,7 +82,7 @@ export default function TodayScreen() {
         <Header me={user?.name ?? s.someone} emoji={user?.avatarEmoji} partner={partnerName} couple={couple.data ?? null} plan={storage.data?.plan} />
         <ProposalMoment partnerName={partnerName} myGender={user?.gender} pollMs={POLL_MS} />
         <QuickNav premium={storage.data?.plan === 'premium'} />
-        <PhaseCard phase={today.data.phase} streak={today.data.streak.days} />
+        <PhaseCard phase={today.data.phase} streak={today.data.streak} date={today.data.date} partnerName={partnerName} />
         {free && couple.data && today.data.streak.days >= 7 && (
           <StreakUpsell coupleId={couple.data.id} days={today.data.streak.days} />
         )}
@@ -261,7 +261,7 @@ function moonFill(p: Phase) {
   return p.index >= 4 ? 1 : (p.index + p.fill) / 4;
 }
 
-function PhaseCard({ phase, streak }: { phase: Phase; streak: number }) {
+function PhaseCard({ phase, streak, date, partnerName }: { phase: Phase; streak: Streak; date: string; partnerName: string }) {
   const s = useStrings();
   return (
     <Card tone="gold" style={styles.phaseCard}>
@@ -290,19 +290,74 @@ function PhaseCard({ phase, streak }: { phase: Phase; streak: number }) {
           </T>
         </View>
       )}
-      <View style={[styles.streak, streak > 0 ? styles.streakOn : styles.streakOff]}>
-        {streak > 0 ? (
+      <StreakToday streak={streak} date={date} partnerName={partnerName} />
+    </Card>
+  );
+}
+
+// Today at a glance: the day counts once both partners did something shared. Counted: a lit, pulsing flame
+// and a green tick. Not yet: a dim flame, who has done their part, and what is still missing.
+function StreakToday({ streak, date, partnerName }: { streak: Streak; date: string; partnerName: string }) {
+  const s = useStrings();
+  const done = streak.lastDay === date;
+  const me = done || !!streak.meToday;
+  const partner = done || !!streak.partnerToday;
+  const days = streak.days;
+  const hint = me ? s.streakHintPartner : partner ? s.streakHintMe : days > 0 ? s.streakHintBoth : s.streakZero;
+  return (
+    <View
+      accessible
+      accessibilityLabel={`${days > 0 ? s.streak(days) : ''} ${s.streakTodayA11y(done)}`.trim()}
+      style={[styles.streak, done ? styles.streakOn : styles.streakOff]}>
+      <View style={styles.streakRow}>
+        {done ? (
           <Pulse from={0.9} to={1.12} duration={900}>
             <Text style={styles.flame}>🔥</Text>
           </Pulse>
         ) : (
-          <Text style={styles.flame}>🌙</Text>
+          <Text style={[styles.flame, styles.flameDim]}>{days > 0 ? '🔥' : '🌙'}</Text>
         )}
-        <T variant="small" style={[styles.streakText, { color: streak > 0 ? Colors.coral : Colors.textSecondary }]}>
-          {streak > 0 ? s.streak(streak) : s.streakZero}
+        <T
+          variant="small"
+          numberOfLines={1}
+          style={[styles.streakText, { color: done ? Colors.coral : days > 0 ? Colors.text : Colors.textSecondary }]}>
+          {days > 0 ? s.streak(days) : s.streakTodayNotYet}
         </T>
+        {done ? (
+          <View style={[styles.todayBadge, styles.todayDone]}>
+            <Text style={[styles.todayBadgeText, { color: Tones.mint.onColor }]}>✓ {s.streakTodayDone}</Text>
+          </View>
+        ) : (
+          days > 0 && (
+            <View style={[styles.todayBadge, styles.todayNotYet]}>
+              <Text style={[styles.todayBadgeText, { color: Colors.textSecondary }]}>{s.streakTodayNotYet}</Text>
+            </View>
+          )
+        )}
       </View>
-    </Card>
+      {!done && (
+        <>
+          <View style={styles.streakWho}>
+            <WhoChip name={s.streakYou} done={me} />
+            <WhoChip name={partnerName} done={partner} />
+          </View>
+          <T variant="small" style={styles.streakHint}>
+            {hint}
+          </T>
+        </>
+      )}
+    </View>
+  );
+}
+
+function WhoChip({ name, done }: { name: string; done: boolean }) {
+  return (
+    <View style={[styles.who, done ? styles.whoDone : styles.whoWaiting]}>
+      <Text style={[styles.whoMark, { color: done ? Colors.mint : Colors.textMuted }]}>{done ? '✓' : '○'}</Text>
+      <Text numberOfLines={1} style={[styles.whoName, { color: done ? Colors.text : Colors.textSecondary }]}>
+        {name}
+      </Text>
+    </View>
   );
 }
 
@@ -678,16 +733,37 @@ const styles = StyleSheet.create({
   nurUnit: { fontSize: 13, lineHeight: 16, fontWeight: '600' },
   next: { gap: 6 },
   streak: {
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 18,
+    borderWidth: 1,
+  },
+  streakRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  streakOn: { backgroundColor: Tones.coral.wash[0], borderColor: Tones.coral.border },
+  streakOff: { backgroundColor: Colors.surface, borderColor: Colors.border, borderStyle: 'dashed' },
+  streakText: { flex: 1, fontWeight: '600' },
+  flameDim: { opacity: 0.35 },
+  todayBadge: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: Radius.pill },
+  todayDone: { backgroundColor: Colors.mint },
+  todayNotYet: { backgroundColor: Colors.surfaceStrong },
+  todayBadgeText: { fontSize: 12, lineHeight: 16, fontWeight: '700' },
+  streakWho: { flexDirection: 'row', gap: 6 },
+  who: {
+    flexShrink: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.two,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    gap: 4,
+    paddingHorizontal: 9,
+    paddingVertical: 3,
     borderRadius: Radius.pill,
+    borderWidth: 1,
   },
-  streakOn: { backgroundColor: Tones.coral.wash[0], borderWidth: 1, borderColor: Tones.coral.border },
-  streakOff: { backgroundColor: Colors.surface },
-  streakText: { flex: 1, fontWeight: '600' },
+  whoDone: { backgroundColor: 'rgba(126, 224, 176, 0.14)', borderColor: 'rgba(126, 224, 176, 0.45)' },
+  whoWaiting: { borderColor: Colors.border },
+  whoMark: { fontSize: 12, lineHeight: 16, fontWeight: '800' },
+  whoName: { fontSize: 12, lineHeight: 16, fontWeight: '600', flexShrink: 1 },
+  streakHint: { color: Colors.textSecondary },
   petChoices: { flexDirection: 'row', justifyContent: 'space-around' },
   petChoice: { alignItems: 'center', gap: Spacing.one },
   flame: { fontSize: 16, lineHeight: 20 },

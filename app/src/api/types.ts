@@ -165,7 +165,16 @@ export type PetOutfit = { head: PetExtraId | null; neck: PetExtraId | null; face
 export type PetExtra = { id: PetExtraId; slot: PetSlot; unlockAt: number | null; premium: boolean; unlocked: boolean };
 export type PetWardrobe = { bestDays: number; plan: 'free' | 'plus' | 'premium'; wears: PetOutfit; items: PetExtra[] };
 
-export type Streak = { days: number; lastDay: string | null; restore: StreakRestore | null; pet: Pet | null };
+// meToday / partnerToday: whether this person, and their partner, did something shared today. Today counts
+// toward the streak once both have; then lastDay is today.
+export type Streak = {
+  days: number;
+  lastDay: string | null;
+  restore: StreakRestore | null;
+  pet: Pet | null;
+  meToday?: boolean;
+  partnerToday?: boolean;
+};
 
 // `task` is the task of the day; `moreTasks` are the ones a paid couple asked for after it, and
 // `tasksPerDay` is how many the plan allows, the task of the day included.
