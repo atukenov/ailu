@@ -45,12 +45,15 @@ public class CalendarTests
         Assert.Null(work.Time);
         await Created(await Add(a, "Ужин у мамы", "2026-10-10", "both", "family", time: "19:30"));
         await Created(await Add(b, "Девичник", "2026-10-10", "me", "friends"));
-        await Created(await Add(b, "Забрать его из аэропорта", "2026-10-07", "partner"));
+        await Created(await Add(a, "Прилёт домой", "2026-10-07"));
+        // A partner adds only their own plans and shared ones; the partner's plans are theirs to add.
+        Assert.Equal("invalid_who", await Code(await Add(b, "Забрать его из аэропорта", "2026-10-07", "partner")));
 
         var seen = await Month(b);
         Assert.Equal(new DateOnly(2026, 10, 1), seen.Today);
-        Assert.Equal(["Командировка в Астану", "Забрать его из аэропорта", "Ужин у мамы", "Девичник"], seen.Plans.Select(p => p.Title));
+        Assert.Equal(["Командировка в Астану", "Прилёт домой", "Ужин у мамы", "Девичник"], seen.Plans.Select(p => p.Title));
         Assert.Equal(["partner", "partner", "both", "me"], seen.Plans.Select(p => p.Who));
+        Assert.Equal([false, false, true, true], seen.Plans.Select(p => p.CanEdit));
         Assert.Equal("19:30", seen.Plans[2].Time);
         Assert.Equal(new DateOnly(2026, 10, 7), seen.Plans[0].EndDate);
         Assert.Equal(4, seen.Used);
@@ -79,23 +82,47 @@ public class CalendarTests
     }
 
     [Fact]
-    public async Task Either_partner_can_move_change_or_remove_a_plan()
+    public async Task Either_partner_can_move_change_or_remove_a_shared_plan()
     {
         await using var api = await ApiFactory.StartAsync();
         var (a, b) = await api.PairAsync();
         var trip = await Created(await Add(a, "Алматы", "2026-10-05", "both", "trip", "2026-10-07", "08:00"));
 
         // Moving keeps the length; all day clears the time.
-        var res = await b.PatchAsJsonAsync($"/v1/couple/calendar/plans/{trip.Id}", new { date = "2026-10-12", allDay = true, who = "me" });
+        var res = await b.PatchAsJsonAsync($"/v1/couple/calendar/plans/{trip.Id}", new { date = "2026-10-12", allDay = true });
         var moved = (await res.Content.ReadFromJsonAsync<CalendarPlanDto>())!;
         Assert.Equal(new DateOnly(2026, 10, 14), moved.EndDate);
         Assert.Null(moved.Time);
-        Assert.Equal("me", moved.Who);
-        Assert.Equal("partner", (await Month(a)).Plans.Single().Who);
+        Assert.Equal("both", moved.Who);
 
         Assert.Equal(HttpStatusCode.NoContent, (await a.DeleteAsync($"/v1/couple/calendar/plans/{trip.Id}")).StatusCode);
         Assert.Empty((await Month(b)).Plans);
         Assert.Equal(HttpStatusCode.NotFound, (await a.DeleteAsync($"/v1/couple/calendar/plans/{trip.Id}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Only_the_owner_changes_or_removes_their_own_plan()
+    {
+        await using var api = await ApiFactory.StartAsync();
+        var (a, b) = await api.PairAsync();
+        var work = await Created(await Add(a, "Командировка", "2026-10-05", "me", "work"));
+        var url = $"/v1/couple/calendar/plans/{work.Id}";
+
+        var edit = await b.PatchAsJsonAsync(url, new { title = "Отменить" });
+        Assert.Equal(HttpStatusCode.Forbidden, edit.StatusCode);
+        Assert.Equal("plan_not_yours", await Code(edit));
+        var del = await b.DeleteAsync(url);
+        Assert.Equal(HttpStatusCode.Forbidden, del.StatusCode);
+        Assert.Equal("plan_not_yours", await Code(del));
+        Assert.False((await Month(b)).Plans.Single().CanEdit);
+        Assert.Equal("Командировка", (await Month(a)).Plans.Single().Title);
+
+        // The owner can't hand it to the partner, but can make it shared; then both can change it.
+        Assert.Equal("invalid_who", await Code(await a.PatchAsJsonAsync(url, new { who = "partner" })));
+        Assert.Equal(HttpStatusCode.OK, (await a.PatchAsJsonAsync(url, new { who = "both" })).StatusCode);
+        Assert.True((await Month(b)).Plans.Single().CanEdit);
+        Assert.Equal(HttpStatusCode.OK, (await b.PatchAsJsonAsync(url, new { title = "Командировка вдвоём" })).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await b.DeleteAsync(url)).StatusCode);
     }
 
     [Fact]
@@ -114,12 +141,13 @@ public class CalendarTests
 
         // Once tomorrow's plan is behind them it still takes its slot, like a finished goal.
         api.Clock.Advance(TimeSpan.FromDays(2));
-        a = await api.SignInAsync("+77010000001"); // the first access token has expired by now
+        a = await api.SignInAsync("+77010000001"); // the first access tokens have expired by now
+        b = await api.SignInAsync("+77010000002");
         Assert.Equal("calendar_limit", await Code(await Add(a, "Ещё один", "2026-10-25")));
         Assert.Equal(10, (await Month(a)).Used);
 
         // Removing a plan still ahead frees one.
-        Assert.Equal(HttpStatusCode.NoContent, (await a.DeleteAsync($"/v1/couple/calendar/plans/{later.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await b.DeleteAsync($"/v1/couple/calendar/plans/{later.Id}")).StatusCode);
         await Created(await Add(a, "Ещё один", "2026-10-25"));
         Assert.False((await Month(a)).CanCreate);
 
@@ -160,7 +188,7 @@ public class CalendarTests
 
         Assert.Equal(HttpStatusCode.OK, (await a.PatchAsJsonAsync($"/v1/couple/calendar/plans/{trip.Id}", new { title = "Поездка в горы" })).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await a.DeleteAsync($"/v1/couple/calendar/plans/{trip.Id}")).StatusCode);
-        Assert.Equal(HttpStatusCode.NoContent, (await a.DeleteAsync($"/v1/couple/calendar/plans/{today.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await b.DeleteAsync($"/v1/couple/calendar/plans/{today.Id}")).StatusCode);
         Assert.Equal(["Ужин"], (await Month(b)).Plans.Select(p => p.Title));
     }
 

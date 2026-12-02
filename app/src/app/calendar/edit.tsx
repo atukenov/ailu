@@ -20,8 +20,9 @@ const MAX_DAYS = 14;
 // Every half hour from 7:00 to 23:30; the whole day comes first.
 const TIMES = Array.from({ length: 34 }, (_, i) => `${String(7 + Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`);
 
-// Adds a plan, or changes one when opened with its id. Either partner can change or remove any plan still
-// ahead; a past one (its last day is over) opens read-only and stays on the calendar, like a reached goal.
+// Adds a plan, or changes one when opened with its id. Each partner adds and changes only their own plans,
+// and both change shared ones; the partner's plan opens read-only. A past one (its last day is over) opens
+// read-only too and stays on the calendar, like a reached goal.
 export default function EditPlan() {
   const s = useStrings();
   const { id, date } = useLocalSearchParams<{ id?: string; date?: string }>();
@@ -57,7 +58,7 @@ function Form({ existing, busyPlans }: { existing?: CalendarPlan; busyPlans: Cal
   const params = useLocalSearchParams<{ date?: string; kind?: PlanKind; who?: PlanWho }>();
   const today = localToday();
 
-  const [who, setWho] = useState<PlanWho>(existing?.who ?? params.who ?? 'me');
+  const [who, setWho] = useState<PlanWho>(existing?.who ?? (params.who === 'both' ? 'both' : 'me'));
   const [kind, setKind] = useState<PlanKind>(existing?.kind ?? params.kind ?? 'other');
   const [title, setTitle] = useState(existing?.title ?? '');
   const [date, setDate] = useState(existing?.date ?? (params.date && params.date >= today ? params.date : today));
@@ -93,7 +94,10 @@ function Form({ existing, busyPlans }: { existing?: CalendarPlan; busyPlans: Cal
     ]);
   };
 
-  const locked = !!existing && (existing.past === true || existing.endDate < today);
+  const past = !!existing && (existing.past === true || existing.endDate < today);
+  // The partner's own plan is theirs to change (older servers don't send canEdit).
+  const theirs = !!existing && !past && (existing.canEdit === false || existing.who === 'partner');
+  const locked = past || theirs;
   const tone = people.toneOf(who);
   // A plan already in the past keeps its day on the strip.
   const first = existing && existing.date < today ? existing.date : today;
@@ -101,10 +105,10 @@ function Form({ existing, busyPlans }: { existing?: CalendarPlan; busyPlans: Cal
 
   return (
     <Screen>
-      <TopBar title={locked ? s.pastPlan : existing ? s.editPlan : s.newPlan} onBack={() => router.back()} />
+      <TopBar title={past ? s.pastPlan : theirs ? s.partnerPlan : existing ? s.editPlan : s.newPlan} onBack={() => router.back()} />
       {locked && (
-        <Card tone="gold">
-          <T variant="secondary">🔒 {s.planPastKept}</T>
+        <Card tone={past ? 'gold' : people.partner.tone}>
+          <T variant="secondary">🔒 {past ? s.planPastKept : s.planPartnerOnly}</T>
         </Card>
       )}
 
@@ -113,7 +117,8 @@ function Form({ existing, busyPlans }: { existing?: CalendarPlan; busyPlans: Cal
       <View style={styles.group}>
         <T variant="label">{s.planWho}</T>
         <View style={styles.whoRow}>
-          {(['me', 'partner', 'both'] as PlanWho[]).map((w) => {
+          {/* A plan is added for oneself or for both; the partner adds their own. */}
+          {(locked ? (['me', 'partner', 'both'] as PlanWho[]) : (['me', 'both'] as PlanWho[])).map((w) => {
             const t = Tones[people.toneOf(w)];
             const on = w === who;
             return (
