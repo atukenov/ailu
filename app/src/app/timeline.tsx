@@ -10,6 +10,7 @@ import { Tap } from '@/components/motion';
 import { Button, Card, Centered, ErrorText, Screen, T, TopBar } from '@/components/ui';
 import { BackgroundGradient, Colors, Spacing, Tones, type Tone } from '@/constants/theme';
 import { useStrings, type Strings } from '@/i18n';
+import { nextPlan, PLAN_NAMES, PLAN_ORDER, usePlans } from '@/plans';
 import { openPaywall } from '@/upsells';
 import { usePullRefresh } from '@/refresh';
 
@@ -17,6 +18,7 @@ import { usePullRefresh } from '@/refresh';
 export default function Timeline() {
   const s = useStrings();
   const [refreshing, refresh] = usePullRefresh();
+  const plans = usePlans();
   const list = useInfiniteQuery({
     queryKey: ['timeline'],
     queryFn: ({ pageParam }) => api.timeline(pageParam),
@@ -32,6 +34,9 @@ export default function Timeline() {
 
   // On the free plan the older moments sit between the last 90 days and the day the couple began.
   const locked = !list.hasNextPage && last?.hidden ? { count: last.hidden, days: last.freeDays ?? 0 } : null;
+  // The plan that shows this many days, and the one above it.
+  const plan = PLAN_ORDER.find((p) => plans[p].historyDays === locked?.days) ?? 'free';
+  const next = nextPlan(plan) ?? 'premium';
   const startAt = locked ? items.findIndex((e) => e.kind === 'start') : -1;
   const recent = startAt >= 0 ? items.slice(0, startAt) : items;
   const tail = startAt >= 0 ? items.slice(startAt) : [];
@@ -61,7 +66,7 @@ export default function Timeline() {
           <Row fade={recent.length} tone="gold">
             <Card tone="gold">
               <T variant="heading">{s.timelineLocked(locked.count)}</T>
-              <T variant="secondary">{s.timelineLockedBody(locked.days)}</T>
+              <T variant="secondary">{s.timelineLockedBody(plan, locked.days, PLAN_NAMES[next], plans[next].historyDays)}</T>
               <Button title={s.timelineLockedCta} variant="ghost" onPress={() => openPaywall('history')} />
             </Card>
           </Row>

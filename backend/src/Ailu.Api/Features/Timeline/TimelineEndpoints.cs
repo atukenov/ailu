@@ -30,8 +30,9 @@ public sealed record TimelineEvent(string Id, string Kind, DateOnly Date, DateTi
 
 public sealed record TimelineSummary(int DaysTogether, int Memories, int GoalsDone, int NurEarned);
 
-// Newest first. On the free plan `Hidden` counts the older moments kept for paid couples, and `FreeDays`
-// says how far back a free couple sees; both are null on a paid plan. The start of the couple always shows.
+// Newest first. On a plan with a history limit (Free 90 days, Plus a year) `Hidden` counts the older moments
+// kept for a bigger plan, and `FreeDays` says how far back this plan sees (the name stays for older app builds);
+// both are null without a limit. The start of the couple always shows.
 public sealed record TimelinePage(TimelineSummary Summary, IReadOnlyList<TimelineEvent> Items, string? NextCursor,
     int? Hidden, int? FreeDays);
 
@@ -39,9 +40,8 @@ public sealed record TimelinePage(TimelineSummary Summary, IReadOnlyList<Timelin
 // built from the records the couple already has, so it needs no table of its own and can't drift from them.
 public static class TimelineEndpoints
 {
-    // "Полная история отношений" is a Plus feature (monetization doc). Free couples see their last
-    // 90 days and the day they began; nothing they made is locked, memories stay open in their own tab.
-    public const int FreeDays = 90;
+    // How far back each plan sees is in the plans table (Free 90 days, Plus a year, Premium everything).
+    // Nothing the couple made is locked: memories stay open in their own tab, and the day they began shows.
     private const int PageSize = 30;
 
     public static void Map(IEndpointRouteBuilder app)
@@ -70,9 +70,10 @@ public static class TimelineEndpoints
             .ThenByDescending(e => e.Id, StringComparer.Ordinal).ToList();
 
         int? hidden = null;
-        if (couple.Plan == CouplePlan.Free)
+        var days = Plans.HistoryDays(couple.Plan);
+        if (days is int shown)
         {
-            var from = today.AddDays(-(FreeDays - 1));
+            var from = today.AddDays(-(shown - 1));
             bool Visible(TimelineEvent e) => e.Kind == TimelineKind.Start || e.Date >= from;
             hidden = ordered.Count(e => !Visible(e));
             ordered = ordered.Where(Visible).ToList();
@@ -90,7 +91,7 @@ public static class TimelineEndpoints
             events.Count(e => e.Kind == TimelineKind.Memory),
             events.Count(e => e.Kind == TimelineKind.GoalDone),
             couple.NurEarned);
-        return Results.Ok(new TimelinePage(summary, page, next, hidden, hidden is null ? null : FreeDays));
+        return Results.Ok(new TimelinePage(summary, page, next, hidden, hidden is null ? null : days));
     }
 
     private static async Task<List<TimelineEvent>> BuildAsync(Couple couple, DateOnly today, string? locale, AiluDb db,

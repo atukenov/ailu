@@ -63,14 +63,21 @@ public class LoveQuizTests
     }
 
     [Fact]
-    public async Task Free_couples_see_the_quiz_but_need_Plus_to_take_it()
+    public async Task Free_couples_take_the_quiz_once_and_need_Plus_to_take_it_again()
     {
         await using var api = await ApiFactory.StartAsync();
-        var (a, _) = await api.PairAsync();
+        var (a, b) = await api.PairAsync();
 
         var quiz = await Get(a);
-        Assert.False(quiz.Available);
+        Assert.True(quiz.Available);
         Assert.Equal(12, quiz.Questions.Count);
+        await Answer(a, Leaning(LoveQuiz.Words));
+        Assert.True((await Get(b)).Available); // the partner can always finish the round
+        await Answer(b, Leaning(LoveQuiz.Time));
+
+        var after = await Get(a);
+        Assert.False(after.Available);
+        Assert.NotNull(after.Result);
         var res = await Submit(a, Leaning(LoveQuiz.Words));
         Assert.Equal(HttpStatusCode.Forbidden, res.StatusCode);
         Assert.Contains("quiz_plan", await res.Content.ReadAsStringAsync());

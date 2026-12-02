@@ -45,7 +45,7 @@ public static class PetExtras
     public static PetExtra? Find(string? id) => All.FirstOrDefault(e => e.Id == id);
 
     public static bool IsUnlocked(PetExtra e, int bestDays, CouplePlan plan) =>
-        e.Premium ? plan == CouplePlan.Premium : bestDays >= e.UnlockDays;
+        e.Premium ? Plans.PremiumPetExtras(plan) : bestDays >= e.UnlockDays;
 
     public static int UnlockedCount(int bestDays, CouplePlan plan) => All.Count(e => IsUnlocked(e, bestDays, plan));
 

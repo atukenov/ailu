@@ -47,8 +47,6 @@ public static class LoveQuizEndpoints
     {
         var scope = await CurrentUser.CoupleAsync(http.User, db, ct);
         if (scope is null) return Errors.NoCouple();
-        if (!Plans.LoveQuiz(scope.Couple.Plan))
-            return Errors.Forbidden("quiz_plan", "Квиз о языках любви открыт в Plus и Premium.");
         if (!Quiz.Valid(body.Answers))
             return Errors.Validation("answers", "Ответьте на все вопросы квиза.");
 
@@ -63,6 +61,9 @@ public static class LoveQuizEndpoints
             .SingleOrDefaultAsync(r => r.CoupleId == scope.Couple.Id && r.CompletedAt == null, ct);
         if (round is null)
         {
+            // Only a new round checks the plan's limit; one the partner already started can always be finished.
+            if (!await CanStartAsync(scope, db, ct))
+                return Errors.Forbidden("quiz_plan", "Бесплатно квиз можно пройти один раз. В Plus и Premium — сколько угодно.");
             round = new LoveQuizRound { Id = Guid.NewGuid(), CoupleId = scope.Couple.Id, StartedAt = now };
             db.LoveQuizRounds.Add(round);
         }
@@ -110,8 +111,15 @@ public static class LoveQuizEndpoints
             ScoresOf(done.Answers.SingleOrDefault(a => a.UserId == scope.UserId)),
             ScoresOf(done.Answers.SingleOrDefault(a => a.UserId != scope.UserId)),
             done.NurAwarded);
-        return new LoveQuizDto(Plans.LoveQuiz(scope.Couple.Plan), Nur.LoveQuizByBoth, questions, round, result);
+        // Available: this person can answer now, in the open round or a new one.
+        var available = open is not null || await CanStartAsync(scope, db, ct);
+        return new LoveQuizDto(available, Nur.LoveQuizByBoth, questions, round, result);
     }
+
+    // Rounds the couple finished count against the plan's limit (Free 1, paid without a limit).
+    private static async Task<bool> CanStartAsync(CoupleScope scope, AiluDb db, CancellationToken ct) =>
+        Plans.LoveQuizLimit(scope.Couple.Plan) is not int limit ||
+        await db.LoveQuizRounds.CountAsync(r => r.CoupleId == scope.Couple.Id && r.CompletedAt != null, ct) < limit;
 
     private static LoveQuizScoresDto? ScoresOf(LoveQuizAnswer? answer)
     {

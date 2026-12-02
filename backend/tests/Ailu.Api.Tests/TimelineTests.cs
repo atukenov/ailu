@@ -50,7 +50,7 @@ public class TimelineTests
         Assert.Equal(new DateOnly(2026, 10, 1), start.Date);
         Assert.Equal(new TimelineSummary(1, 0, 0, 0), page.Summary);
         Assert.Equal(0, page.Hidden);
-        Assert.Equal(TimelineEndpoints.FreeDays, page.FreeDays);
+        Assert.Equal(Plans.HistoryDays(CouplePlan.Free), page.FreeDays);
         Assert.Null(page.NextCursor);
     }
 
@@ -112,7 +112,7 @@ public class TimelineTests
     }
 
     [Fact]
-    public async Task Free_couples_see_their_last_90_days_and_the_start_paid_couples_see_everything()
+    public async Task Free_couples_see_90_days_Plus_a_year_and_Premium_everything()
     {
         await using var api = await ApiFactory.StartAsync();
         var (a, _) = await api.PairAsync();
@@ -131,11 +131,21 @@ public class TimelineTests
 
         await SetPlan(api, CouplePlan.Plus);
         var plus = await Timeline(a);
-        Assert.Null(plus.Hidden);
-        Assert.Null(plus.FreeDays);
+        Assert.Equal(0, plus.Hidden);
+        Assert.Equal(365, plus.FreeDays);
         Assert.Equal([TimelineKind.Memory, TimelineKind.DaysTogether, TimelineKind.Memory, TimelineKind.Start],
             plus.Items.Select(e => e.Kind));
         Assert.Equal("Давно", plus.Items[2].Title);
+
+        // A year on, Plus no longer shows October; Premium shows everything.
+        api.Clock.Advance(TimeSpan.FromDays(300));
+        a = await api.SignInAsync("+77010000001");
+        Assert.Equal(1, (await Timeline(a)).Hidden);
+        await SetPlan(api, CouplePlan.Premium);
+        var premium = await Timeline(a);
+        Assert.Null(premium.Hidden);
+        Assert.Null(premium.FreeDays);
+        Assert.Contains(premium.Items, e => e.Title == "Давно");
     }
 
     [Fact]

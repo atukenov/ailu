@@ -153,7 +153,7 @@ public class TogetherTests
         using (var scope = api.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AiluDb>();
-            await db.Couples.ExecuteUpdateAsync(s => s.SetProperty(c => c.Plan, CouplePlan.Plus));
+            await db.Couples.ExecuteUpdateAsync(s => s.SetProperty(c => c.Plan, CouplePlan.Premium));
         }
 
         var page = (await a.GetFromJsonAsync<TimelinePage>("/v1/couple/timeline"))!;

@@ -11,6 +11,7 @@ import { Button, Card, Centered, ErrorText, Field, Screen, T, TopBar } from '@/c
 import { Colors, Spacing } from '@/constants/theme';
 import { isoToText, todayText, toIso } from '@/dates';
 import { useStrings } from '@/i18n';
+import { PLAN_NAMES } from '@/plans';
 import { openPaywall } from '@/upsells';
 
 const POLL_MS = 30_000;
@@ -85,8 +86,8 @@ export default function AchievementScreen() {
 
       {a.state === 'locked' && (
         <Card tone="lavender">
-          <T variant="secondary">{s.achievementLocked}</T>
-          <Button title={s.goalLimitCta('Plus')} onPress={() => openPaywall('achievements')} />
+          <T variant="secondary">{s.achievementLocked(PLAN_NAMES[a.tier])}</T>
+          <Button title={s.goalLimitCta(PLAN_NAMES[a.tier])} onPress={() => openPaywall('achievements')} />
         </Card>
       )}
 

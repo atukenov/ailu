@@ -5,15 +5,17 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 
 import { api } from '@/api/client';
-import type { Storage } from '@/api/types';
+import type { Plan, PlanLimits, Storage } from '@/api/types';
 import { LegalLinks } from '@/components/legal-links';
 import { Moon } from '@/components/moon';
 import { Tap, tapFeedback } from '@/components/motion';
 import { Button, Card, ErrorText, Screen, T } from '@/components/ui';
 import { Colors, Radius, Spacing, Tones, type Tone } from '@/constants/theme';
 import { useStrings, type Strings } from '@/i18n';
+import type { PlanFeature } from '@/i18n/ru';
+import { nextPlan, PLAN_NAMES, PLAN_ORDER, usePlans } from '@/plans';
 import { purchase, restorePurchases, useBilling, type Period, type Tier } from '@/purchases';
-import { biggerPlan, type PaywallReason } from '@/upsells';
+import { type PaywallReason } from '@/upsells';
 
 const NAMES: Record<Tier, string> = { plus: 'Plus', premium: 'Premium' };
 // Plus is the couple's pink; Premium is the moon's gold.
@@ -26,63 +28,64 @@ const MONTHLY_KZT: Record<Tier, number> = { plus: 1490, premium: 2490 };
 
 const tenge = (n: number) => `${String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} ₸`;
 
-// Each soft moment offers Plus; only day 7 of the streak offers Premium right away (monetization
-// doc). A Plus couple out of photo room is offered Premium, and AI selections are Premium only. Opened
-// without a reason, the paywall shows both.
+// The rows of the plans table, in the order the paywall lists them.
+const FEATURES: PlanFeature[] = [
+  'photos', 'goals', 'calendarPlans', 'countdowns', 'lists', 'tasksPerDay', 'historyDays', 'recipesPerMeal',
+  'achievements', 'loveQuizzes', 'aiPicksPerMonth', 'personalTasks', 'chess', 'premiumPetExtras',
+];
+
+// What a plan's card lists: every row where it gives more than the plan below it.
+function featuresOf(s: Strings, plans: Record<Plan, PlanLimits>, tier: Tier): string[] {
+  const below = plans[tier === 'premium' ? 'plus' : 'free'];
+  return FEATURES.filter((k) => plans[tier][k] !== below[k])
+    .map((k) => s.planFeature(k, plans[tier][k]))
+    .filter((f): f is string => f !== null);
+}
+
+// Each plan gives more of every feature, so a limit offers the next plan up; only day 7 of the streak offers
+// Premium first (monetization doc). AI selections, chess and the pet's Premium outfits are Premium only.
+// Opened without a reason, the paywall shows both.
 function tiersFor(reason: PaywallReason | undefined, plan: Storage['plan'] | undefined): Tier[] {
   if (reason === 'streak') return ['premium', 'plus'];
   if (reason === 'ai' || reason === 'pet' || reason === 'chess') return ['premium'];
-  if (reason === 'photos' || reason === 'goals' || reason === 'countdowns' || reason === 'calendar' || reason === 'lists') return [biggerPlan(plan) ?? 'plus'];
-  if (reason) return ['plus'];
+  if (reason === 'task' || reason === 'quiz') return ['plus'];
+  if (reason) return [nextPlan(plan) ?? 'premium'];
   return ['plus', 'premium'];
 }
 
-function heading(s: Strings, reason: PaywallReason | undefined, storage: Storage | undefined) {
+function heading(s: Strings, reason: PaywallReason | undefined, storage: Storage | undefined, plans: Record<Plan, PlanLimits>) {
+  // The plan a limit points to and what it allows, from the plans table.
+  const next = nextPlan(storage?.plan) ?? 'premium';
+  const name = PLAN_NAMES[next];
+  const up = plans[next];
   switch (reason) {
     // At a full photo limit this is the limit screen: it says plainly that nothing saved goes anywhere.
     case 'photos':
       if (storage?.photoLimit == null) break;
       return {
         title: s.photoLimitTitle(storage.photoLimit),
-        // The next plan's limits, as the server sets them: Plus 150, Premium 500.
-        body: storage.plan === 'plus' ? s.photoLimitBody('Premium', 500) : s.photoLimitBody('Plus', 150),
+        body: s.photoLimitBody(name, up.photos),
       };
     case 'task':
       return { title: s.paywallTaskTitle, body: s.paywallTaskBody };
     case 'streak':
       return { title: s.paywallStreakTitle, body: s.streakUpsellBody };
     case 'goals':
-      // Goals the next plan allows, as the server sets them: Plus 10, Premium without a limit.
-      return {
-        title: s.paywallGoalsTitle,
-        body: storage?.plan === 'plus' ? s.paywallGoalsBody('Premium', null) : s.paywallGoalsBody('Plus', 10),
-      };
+      return { title: s.paywallGoalsTitle, body: s.paywallGoalsBody(name, up.goals) };
     case 'countdowns':
-      // Countdowns the next plan allows, as the server sets them: Plus 10, Premium without a limit.
-      return {
-        title: s.paywallCountdownsTitle,
-        body: storage?.plan === 'plus' ? s.paywallCountdownsBody('Premium', null) : s.paywallCountdownsBody('Plus', 10),
-      };
+      return { title: s.paywallCountdownsTitle, body: s.paywallCountdownsBody(name, up.countdowns) };
     case 'calendar':
-      // Plans ahead the next plan allows, as the server sets them: Plus 50, Premium without a limit.
-      return {
-        title: s.paywallCalendarTitle,
-        body: storage?.plan === 'plus' ? s.paywallCalendarBody('Premium', null) : s.paywallCalendarBody('Plus', 50),
-      };
+      return { title: s.paywallCalendarTitle, body: s.paywallCalendarBody(name, up.calendarPlans) };
     case 'lists':
-      // Lists the next plan allows, as the server sets them: Plus 10, Premium without a limit.
-      return {
-        title: s.paywallListsTitle,
-        body: storage?.plan === 'plus' ? s.paywallListsBody('Premium', null) : s.paywallListsBody('Plus', 10),
-      };
+      return { title: s.paywallListsTitle, body: s.paywallListsBody(name, up.lists) };
     case 'recipes':
-      return { title: s.paywallRecipesTitle, body: s.paywallRecipesBody };
+      return { title: s.paywallRecipesTitle, body: s.paywallRecipesBody(name, up.recipesPerMeal) };
     case 'quiz':
       return { title: s.paywallQuizTitle, body: s.paywallQuizBody };
     case 'history':
-      return { title: s.paywallHistoryTitle, body: s.paywallHistoryBody };
+      return { title: s.paywallHistoryTitle, body: s.paywallHistoryBody(name, up.historyDays) };
     case 'achievements':
-      return { title: s.paywallAchievementsTitle, body: s.paywallAchievementsBody };
+      return { title: s.paywallAchievementsTitle, body: s.paywallAchievementsBody(name, up.achievements) };
     case 'ai':
       return { title: s.paywallAiTitle, body: s.paywallAiBody };
     case 'pet':
@@ -99,6 +102,7 @@ export default function Paywall() {
   const { reason } = useLocalSearchParams<{ reason?: PaywallReason }>();
   const storage = useQuery({ queryKey: ['storage'], queryFn: api.storage });
   const billing = useBilling();
+  const plans = usePlans();
   const [period, setPeriod] = useState<Period>('year');
 
   const priceOf = (tier: Tier, p: Period) =>
@@ -132,7 +136,7 @@ export default function Paywall() {
   });
   const native = Platform.OS === 'ios' || Platform.OS === 'android';
 
-  const { title, body } = heading(s, reason, storage.data);
+  const { title, body } = heading(s, reason, storage.data, plans);
   const tiers = tiersFor(reason, storage.data?.plan);
   const current = storage.data?.plan;
 
@@ -199,7 +203,7 @@ export default function Paywall() {
             </T>
           )}
           <View style={styles.features}>
-            {(tier === 'plus' ? s.plusFeatures : s.premiumFeatures).map((f) => (
+            {featuresOf(s, plans, tier).map((f) => (
               <View key={f} style={styles.feature}>
                 <Text style={[styles.tick, { color: Tones[TONES[tier]].color }]}>✓</Text>
                 <T variant="body" style={styles.flex}>
@@ -225,6 +229,7 @@ export default function Paywall() {
       ))}
 
       <ErrorText error={buy.error} />
+      <Compare plans={plans} current={current} />
       <Button title={s.continueFree} variant="ghost" onPress={() => router.back()} />
       <Button title={s.paywallHaveCode} variant="ghost" onPress={() => router.replace('/redeem')} />
       {native && (
@@ -244,7 +249,48 @@ export default function Paywall() {
   );
 }
 
+// Free, Plus and Premium side by side, one row per feature, from the plans table. The couple's plan is marked.
+function Compare({ plans, current }: { plans: Record<Plan, PlanLimits>; current: Plan | undefined }) {
+  const s = useStrings();
+  return (
+    <Card>
+      <T variant="heading">{s.planCompareTitle}</T>
+      <View style={styles.row}>
+        <View style={styles.label} />
+        {PLAN_ORDER.map((p) => (
+          <Text key={p} style={[styles.head, current === p && styles.mine, p !== 'free' && { color: Tones[TONES[p]].color }]}>
+            {PLAN_NAMES[p]}
+          </Text>
+        ))}
+      </View>
+      {FEATURES.map((k) => (
+        <View key={k} style={styles.row}>
+          <T variant="small" style={styles.label}>
+            {s.planCompareRows[k]}
+          </T>
+          {PLAN_ORDER.map((p) => (
+            <Text key={p} style={[styles.cell, current === p && styles.mine]}>
+              {s.planCompareValue(k, plans[p][k])}
+            </Text>
+          ))}
+        </View>
+      ))}
+    </Card>
+  );
+}
+
 const styles = StyleSheet.create({
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 6,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: Colors.border,
+  },
+  label: { flex: 1.6, paddingRight: Spacing.two },
+  head: { flex: 1, textAlign: 'center', fontSize: 13, fontWeight: '800', color: Colors.textSecondary },
+  cell: { flex: 1, textAlign: 'center', fontSize: 14, fontWeight: '600', color: Colors.text },
+  mine: { backgroundColor: Colors.border, borderRadius: Radius.pill, overflow: 'hidden' },
   hero: { alignItems: 'center', gap: Spacing.three, paddingTop: Spacing.four },
   center: { textAlign: 'center' },
   terms: { textAlign: 'center', color: Colors.textSecondary },

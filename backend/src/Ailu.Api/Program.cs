@@ -177,6 +177,7 @@ AchievementEndpoints.Map(app);
 YearStoryEndpoints.Map(app);
 AiEndpoints.Map(app);
 BillingEndpoints.Map(app);
+PlanEndpoints.Map(app);
 GiftEndpoints.Map(app);
 Ailu.Api.Features.Proposals.ProposalEndpoints.Map(app);
 Ailu.Api.Features.Pings.PingEndpoints.Map(app);

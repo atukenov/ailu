@@ -57,7 +57,15 @@ public class AchievementTests
         Assert.Equal(HttpStatusCode.Forbidden, locked.StatusCode);
         Assert.Contains("achievement_locked", await locked.Content.ReadAsStringAsync());
 
+        // Plus opens the first twelve; the rest (from the first trip on) are Premium.
         await SetPlan(api, CouplePlan.Plus);
+        var plus = (await a.GetFromJsonAsync<AchievementList>(Url))!;
+        Assert.Equal(12, plus.Items.Count(x => x.State == AchievementState.Open));
+        Assert.Equal("premium", plus.Items.Single(x => x.Slug == "first-trip").Tier);
+        Assert.Equal(AchievementState.WaitingForPartner, (await Ok(await Mark(a, "theatre"))).State);
+        Assert.Equal(HttpStatusCode.Forbidden, (await Mark(a, "first-trip")).StatusCode);
+
+        await SetPlan(api, CouplePlan.Premium);
         Assert.Equal(AchievementState.WaitingForPartner, (await Ok(await Mark(a, "first-trip"))).State);
     }
 
@@ -91,7 +99,7 @@ public class AchievementTests
     {
         await using var api = await ApiFactory.StartAsync();
         var (a, b) = await api.PairAsync();
-        await SetPlan(api, CouplePlan.Plus);
+        await SetPlan(api, CouplePlan.Premium);
         await Ok(await Mark(a, "mountains"));
         await Ok(await Mark(a, "abroad"));
         await Ok(await Mark(b, "mountains"));
@@ -99,7 +107,7 @@ public class AchievementTests
         var refused = await a.DeleteAsync($"{Url}/mountains/done");
         Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
 
-        // Back on Free: the earned one stays, and the one marked under Plus can still be confirmed.
+        // Back on Free: the earned one stays, and the one marked under Premium can still be confirmed.
         await SetPlan(api, CouplePlan.Free);
         var list = (await a.GetFromJsonAsync<AchievementList>(Url))!;
         Assert.Equal(AchievementState.Earned, list.Items.Single(x => x.Slug == "mountains").State);
@@ -182,9 +190,9 @@ public class AchievementTests
         {
             Assert.All(new[] { x.Title, x.Body, x.TitleKk, x.BodyKk, x.Icon }, t => Assert.False(string.IsNullOrWhiteSpace(t)));
         });
-        // Free gets exactly the first three; everything after them is a Plus teaser.
-        var byPosition = Seed.Achievements.OrderBy(x => x.Position).ToList();
-        Assert.All(byPosition.Take(3), x => Assert.Equal(CouplePlan.Free, x.Tier));
-        Assert.All(byPosition.Skip(3), x => Assert.NotEqual(CouplePlan.Free, x.Tier));
+        // Free gets the first three, Plus the first twelve, Premium all of them.
+        var tiers = Seed.Achievements.OrderBy(x => x.Position).Select(AchievementEndpoints.TierOf).ToList();
+        Assert.Equal(Enumerable.Repeat(CouplePlan.Free, 3).Concat(Enumerable.Repeat(CouplePlan.Plus, 9))
+            .Concat(Enumerable.Repeat(CouplePlan.Premium, Seed.Achievements.Length - 12)), tiers);
     }
 }

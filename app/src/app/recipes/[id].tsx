@@ -7,7 +7,7 @@ import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { api } from '@/api/client';
 import type { RecipeState, RecipeStates } from '@/api/types';
 import { Burst, Pop, tapFeedback } from '@/components/motion';
-import { isOpen, MEAL_TONE, stateOf, useRecipeText } from '@/components/recipes';
+import { isOpen, MEAL_TONE, opensWith, stateOf, useLockedHint, useRecipeText } from '@/components/recipes';
 import { Button, Card, Centered, ErrorText, RoundButton, Screen, T, TopBar } from '@/components/ui';
 import { Colors, Radius, Spacing, Tones } from '@/constants/theme';
 import { useStrings } from '@/i18n';
@@ -38,6 +38,7 @@ function RecipeView({ recipe, data, error }: { recipe: Recipe; data: RecipeState
   const tone = MEAL_TONE[recipe.meal];
   const st = stateOf(data, recipe.id);
   const open = isOpen(data, recipe.id);
+  const hint = useLockedHint(data);
   // Ticked ingredients stay on this screen only: a shopping or "got it out" list while cooking.
   const [have, setHave] = useState<Set<number>>(() => new Set());
   const [burst, setBurst] = useState(0);
@@ -116,8 +117,8 @@ function RecipeView({ recipe, data, error }: { recipe: Recipe; data: RecipeState
       {!open ? (
         <Card tone="gold">
           <T variant="heading">{s.paywallRecipesTitle}</T>
-          <T variant="secondary">{s.recipeLockedHint(data?.freePerMeal ?? 3)}</T>
-          <Button title={s.goalLimitCta('Plus')} onPress={() => openPaywall('recipes')} />
+          <T variant="secondary">{hint.text}</T>
+          <Button title={s.goalLimitCta(opensWith(data, recipe.id))} onPress={() => openPaywall('recipes')} />
         </Card>
       ) : (
         <>

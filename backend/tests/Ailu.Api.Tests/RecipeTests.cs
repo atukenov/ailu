@@ -30,18 +30,23 @@ public class RecipeTests
     }
 
     [Fact]
-    public void The_catalog_has_three_free_recipes_for_each_meal()
+    public void Each_plan_opens_the_first_recipes_of_every_meal()
     {
         Assert.Equal(Catalog.All.Count, Catalog.All.Select(r => r.Id).Distinct().Count());
         foreach (var meal in new[] { Catalog.Breakfast, Catalog.Lunch, Catalog.Dinner })
         {
-            Assert.Equal(3, Catalog.All.Count(r => r.Meal == meal && r.Free));
-            Assert.Equal(8, Catalog.All.Count(r => r.Meal == meal));
+            var inMeal = Catalog.All.Where(r => r.Meal == meal).ToList();
+            Assert.Equal(8, inMeal.Count);
+            Assert.Equal(3, inMeal.Count(r => Catalog.OpenOn(r, CouplePlan.Free)));
+            Assert.Equal(6, inMeal.Count(r => Catalog.OpenOn(r, CouplePlan.Plus)));
+            Assert.Equal(8, inMeal.Count(r => Catalog.OpenOn(r, CouplePlan.Premium)));
+            Assert.Equal([CouplePlan.Free, CouplePlan.Free, CouplePlan.Free, CouplePlan.Plus, CouplePlan.Plus,
+                CouplePlan.Plus, CouplePlan.Premium, CouplePlan.Premium], inMeal.Select(Catalog.OpensWith));
         }
     }
 
     [Fact]
-    public async Task Free_couples_get_three_recipes_a_meal_and_paid_ones_all()
+    public async Task Free_opens_three_recipes_a_meal_Plus_six_and_Premium_all()
     {
         await using var api = await ApiFactory.StartAsync();
         var (a, _) = await api.PairAsync();
@@ -61,7 +66,20 @@ public class RecipeTests
         Assert.Equal(HttpStatusCode.NotFound, (await a.PostAsync("/v1/couple/recipes/pizza-hut/saved", null)).StatusCode);
 
         await SetPlan(api, CouplePlan.Plus);
-        Assert.All((await All(a)).Items, r => Assert.True(r.Open));
+        var plus = await All(a);
+        Assert.Equal(6, plus.FreePerMeal);
+        Assert.Equal("premium", plus.NextPlan);
+        Assert.Equal(18, plus.Items.Count(r => r.Open));
+        Assert.True(plus.Items.Single(r => r.Id == "plov").Open); // 5th dinner
+        Assert.False(plus.Items.Single(r => r.Id == "chicken-skewers").Open); // 8th dinner
+        var premiumOnly = await a.PostAsync("/v1/couple/recipes/chicken-skewers/saved", null);
+        Assert.Equal(HttpStatusCode.Forbidden, premiumOnly.StatusCode);
+
+        await SetPlan(api, CouplePlan.Premium);
+        var premium = await All(a);
+        Assert.Null(premium.FreePerMeal);
+        Assert.Null(premium.NextPlan);
+        Assert.All(premium.Items, r => Assert.True(r.Open));
     }
 
     [Fact]

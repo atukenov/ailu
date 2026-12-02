@@ -1,4 +1,4 @@
-import type { AiBudget, PlanKind, AiKind, TogetherKind, CountdownKind, ListKind, Gender, LoveLanguage, PetExtraId, PetKind, PetMood, PetSlot } from '@/api/types';
+import type { AiBudget, Plan, PlanKind, PlanLimits, AiKind, TogetherKind, CountdownKind, ListKind, Gender, LoveLanguage, PetExtraId, PetKind, PetMood, PetSlot } from '@/api/types';
 
 // Brand voice: warm and to the point, "вы" to the couple, never "ты" to one partner.
 export const ru = {
@@ -236,7 +236,7 @@ export const ru = {
   loveQuizScales: 'Совпадение по шкалам',
   loveQuizTips: 'Идеи на эту неделю',
   loveQuizNurEarned: (nur: number) => `+${nur} нұр за квиз`,
-  loveQuizLocked: 'Квиз и совместный результат открыты в Plus и Premium.',
+  loveQuizLocked: 'Бесплатно квиз проходится один раз, и вы его уже прошли. В Plus и Premium его можно проходить снова.',
   loveQuizUnlock: 'Открыть Plus',
   loveQuizYou: 'Вы',
   loveQuizPartnerGone: 'Ответов партнёра больше нет.',
@@ -371,33 +371,67 @@ export const ru = {
       ? `Все ваши цели остаются с вами. В ${next} цели без ограничений.`
       : `Все ваши цели остаются с вами. В ${next} можно поставить до ${limit} ${plural(limit, 'цели', 'целей', 'целей')}.`,
   paywallQuizTitle: 'Что для вас значит забота',
-  paywallQuizBody: 'Квиз о языках любви и ваш общий результат открыты в Plus. Задания начнут подбираться под вас.',
+  paywallQuizBody: 'Бесплатно квиз проходится один раз. В Plus и Premium его можно проходить снова, когда захочется, и смотреть, как вы меняетесь.',
   paywallHistoryTitle: 'Вся ваша история',
-  paywallHistoryBody: 'С Plus история пары открыта целиком, с первого дня. Воспоминания и фото остаются у вас при любом тарифе.',
-  paywallAchievementsTitle: 'Все достижения',
-  paywallAchievementsBody: 'Рассвет вдвоём, пикник, концерты, Наурыз, горы и новые города. Всё, что вы уже получили, остаётся с вами.',
+  paywallHistoryBody: (next: string, days: number | null) =>
+    `${days == null ? `С ${next} история пары открыта целиком, с первого дня.` : `С ${next} история показывает ${days >= 365 ? 'последний год' : `последние ${days} ${plural(days, 'день', 'дня', 'дней')}`}.`} Воспоминания и фото остаются у вас при любом тарифе.`,
+  paywallAchievementsTitle: 'Больше достижений',
+  paywallAchievementsBody: (next: string, n: number | null) =>
+    `Рассвет вдвоём, пикник, концерты, Наурыз, горы и новые города. ${n == null ? `В ${next} открыты все достижения.` : `В ${next} открыто ${n} ${plural(n, 'достижение', 'достижения', 'достижений')}.`} Всё, что вы уже получили, остаётся с вами.`,
   perMonth: '/ мес',
   perYear: '/ год',
   periodMonth: 'На месяц',
   periodYear: 'На год',
   yearlySave: (percent: number) => `−${percent}%`,
   yearlyPerMonth: (price: string) => `${price} в месяц при оплате за год`,
-  plusFeatures: [
-    'До 150 фотографий вместо 50',
-    'Три задания в день',
-    'До 10 общих целей вместо 3',
-    'Полная история отношений',
-    'Квиз о языках любви',
-  ],
   premiumIncludes: 'Всё из Plus, а также:',
-  premiumFeatures: [
-    'До 500 фотографий',
-    'Цели без ограничений',
-    'Идеи для свиданий и подборки от AI',
-    'Персональные задания для вашей пары',
-    'Шахматы вдвоём',
-    'Расширенная статистика отношений',
-  ],
+  // One line on a plan's card in the paywall, from the plans table; null where the plan has none of it.
+  planFeature: (key: PlanFeature, v: number | boolean | null): string | null => {
+    if (v === false || v === 0) return null;
+    const n = typeof v === 'number' ? v : 0;
+    switch (key) {
+      case 'photos': return `До ${n} фотографий`;
+      case 'goals': return v == null ? 'Общие цели без ограничений' : `До ${n} общих ${plural(n, 'цели', 'целей', 'целей')}`;
+      case 'calendarPlans': return v == null ? 'Планы в календаре без ограничений' : `До ${n} ${plural(n, 'плана', 'планов', 'планов')} в календаре`;
+      case 'countdowns': return v == null ? 'Отсчёты без ограничений' : `До ${n} ${plural(n, 'отсчёта', 'отсчётов', 'отсчётов')}`;
+      case 'lists': return v == null ? 'Общие списки без ограничений' : `До ${n} общих ${plural(n, 'списка', 'списков', 'списков')}`;
+      case 'tasksPerDay': return `${n} ${plural(n, 'задание', 'задания', 'заданий')} в день`;
+      case 'historyDays': return v == null ? 'Вся история отношений' : n >= 365 ? 'История отношений за последний год' : `История за последние ${n} ${plural(n, 'день', 'дня', 'дней')}`;
+      case 'recipesPerMeal': return v == null ? 'Все рецепты' : `${n} ${plural(n, 'рецепт', 'рецепта', 'рецептов')} на каждый приём пищи`;
+      case 'achievements': return v == null ? 'Все достижения' : `${n} ${plural(n, 'достижение', 'достижения', 'достижений')}`;
+      case 'loveQuizzes': return v == null ? 'Квиз о языках любви сколько угодно раз' : 'Квиз о языках любви один раз';
+      case 'aiPicksPerMonth': return `${n} ${plural(n, 'подборка', 'подборки', 'подборок')} от AI в месяц`;
+      case 'personalTasks': return 'Персональные задания от AI';
+      case 'chess': return 'Шахматы вдвоём';
+      case 'premiumPetExtras': return 'Особые наряды для питомца';
+    }
+  },
+  planCompareTitle: 'Сравнение тарифов',
+  planCompareRows: {
+    photos: 'Фото',
+    goals: 'Общие цели',
+    calendarPlans: 'Планы в календаре',
+    countdowns: 'Отсчёты',
+    lists: 'Общие списки',
+    tasksPerDay: 'Заданий в день',
+    historyDays: 'История',
+    recipesPerMeal: 'Рецептов на приём пищи',
+    achievements: 'Достижения',
+    loveQuizzes: 'Квиз о языках любви',
+    aiPicksPerMonth: 'Подборки AI в месяц',
+    personalTasks: 'Задания от AI',
+    chess: 'Шахматы',
+    premiumPetExtras: 'Наряды питомца',
+  } satisfies Record<PlanFeature, string>,
+  // A cell of the comparison: a number, ∞ for no limit, a tick or a dash.
+  planCompareValue: (key: PlanFeature, v: number | boolean | null) => {
+    if (v === true) return '✓';
+    if (v === false || v === 0) return '—';
+    if (v == null) return key === 'historyDays' ? 'вся' : '∞';
+    if (key === 'historyDays') return v >= 365 ? '1 год' : `${v} дн.`;
+    if (key === 'loveQuizzes') return `${v} раз`;
+    return String(v);
+  },
   choosePlan: (plan: string) => `Выбрать ${plan}`,
   planActive: (plan: string) => `${plan} подключён`,
   continueFree: 'Продолжить с бесплатной версией',
@@ -527,8 +561,10 @@ export const ru = {
   recipeMinutes: (n: number) => (n >= 60 ? `${Math.floor(n / 60)} ч${n % 60 ? ` ${n % 60} мин` : ''}` : `${n} мин`),
   recipeNational: 'Казахская кухня',
   recipeCookedTimes: (n: number) => `Готовили ${n} ${plural(n, 'раз', 'раза', 'раз')}`,
-  recipeLocked: 'В Plus',
-  recipeLockedHint: (n: number) => `В бесплатной версии открыто по ${n} рецепта на каждый приём пищи. Все рецепты открыты в Plus и Premium.`,
+  recipeLocked: (plan: string) => `В ${plan}`,
+  recipeLockedHint: (plan: Plan, n: number, next: string, nextN: number | null) =>
+    `${plan === 'free' ? 'В бесплатной версии' : `В ${plan === 'plus' ? 'Plus' : 'Premium'}`} открыто по ${n} ${plural(n, 'рецепту', 'рецепта', 'рецептов')} на каждый приём пищи. ` +
+    (nextN == null ? `Все рецепты открыты в ${next}.` : `В ${next} — по ${nextN}.`),
   recipeIngredients: 'Продукты на двоих',
   recipeSteps: 'Как готовить',
   recipeTogether: 'Вдвоём',
@@ -542,8 +578,9 @@ export const ru = {
   recipeTodayMeal: (meal: string) => `${meal} на сегодня`,
   recipeTodayOpen: 'Открыть рецепт',
   recipeTodayAll: 'Все рецепты ›',
-  paywallRecipesTitle: 'Все рецепты для двоих',
-  paywallRecipesBody: 'Манты, плов, рыба в фольге и ещё полтора десятка рецептов на завтрак, обед и ужин открыты в Plus.',
+  paywallRecipesTitle: 'Больше рецептов для двоих',
+  paywallRecipesBody: (next: string, n: number | null) =>
+    `Манты, плов, рыба в фольге и другие рецепты на завтрак, обед и ужин. ${n == null ? `В ${next} открыты все рецепты.` : `В ${next} открыто по ${n} ${plural(n, 'рецепту', 'рецепта', 'рецептов')} на каждый приём пищи.`}`,
   lists: 'Наши списки',
   listsHint: 'Покупки, дела по дому, фильмы на вечер и подарки. Пишите оба, отмечайте вместе.',
   newList: 'Новый список',
@@ -746,9 +783,10 @@ export const ru = {
   timelineAchievementBody: 'Достижение получено, +80 нұр.',
   timelineMemory: 'Воспоминание',
   timelineLocked: (n: number) => `Ещё ${n} ${plural(n, 'событие', 'события', 'событий')} раньше`,
-  timelineLockedBody: (days: number) =>
-    `В бесплатной версии история показывает последние ${days} ${plural(days, 'день', 'дня', 'дней')}. Plus открывает её целиком.`,
-  timelineLockedCta: 'Открыть всю историю',
+  timelineLockedBody: (plan: Plan, days: number, next: string, nextDays: number | null) =>
+    `${plan === 'free' ? 'В бесплатной версии' : `В ${plan === 'plus' ? 'Plus' : 'Premium'}`} история показывает ${days >= 365 ? 'последний год' : `последние ${days} ${plural(days, 'день', 'дня', 'дней')}`}. ` +
+    (nextDays == null ? `${next} открывает её целиком.` : `В ${next} — ${nextDays >= 365 ? 'последний год' : `${nextDays} ${plural(nextDays, 'день', 'дня', 'дней')}`}.`),
+  timelineLockedCta: 'Открыть больше истории',
   monthYear: (ym: string) => {
     const [y, m] = ym.split('-').map(Number);
     return `${MONTHS_NOMINATIVE[m - 1]} ${y}`;
@@ -759,10 +797,11 @@ export const ru = {
   achievementCategories: { firsts: 'Первые', events: 'События', travel: 'Путешествия' },
   achievementsProgress: (n: number, total: number) => `${n} из ${total}`,
   achievementsHint: 'Достижения даются за то, что случилось в жизни, а не в приложении. Каждое приносит +80 нұр.',
-  achievementsLockedTitle: (n: number) => `Ещё ${n} ${plural(n, 'достижение', 'достижения', 'достижений')} в Plus`,
-  achievementsLockedHint: 'Три первых момента открыты всегда. Остальные откроются с Plus или Premium. Всё полученное остаётся с вами.',
-  achievementLocked: 'Это достижение открывается с Plus. Всё, что вы уже получили, остаётся с вами.',
-  achievementLockedShort: 'в Plus',
+  achievementsLockedTitle: (n: number, plan: string) => `Ещё ${n} ${plural(n, 'достижение', 'достижения', 'достижений')} в ${plan}`,
+  achievementsLockedHint: (free: number, plus: number) =>
+    `Бесплатно открыты первые ${free}, в Plus — ${plus}, в Premium — все. Всё полученное остаётся с вами.`,
+  achievementLocked: (plan: string) => `Это достижение открывается с ${plan}. Всё, что вы уже получили, остаётся с вами.`,
+  achievementLockedShort: (plan: string) => `в ${plan}`,
   achievementConfirmShort: 'подтвердите',
   achievementDoneOn: (date: string) => `Выполнено ${date}`,
   achievementHowTo: (name: string) => `Отметьте, когда это было. Достижение станет вашим, когда ${name} подтвердит.`,
@@ -946,7 +985,7 @@ export const ru = {
     chess_draw_offered: 'Вы уже предложили ничью.',
     chess_no_draw_offer: 'Партнёр не предлагал ничью.',
     invalid_move: 'Так ходить нельзя.',
-    recipe_plan: 'Этот рецепт открыт в Plus и Premium.',
+    recipe_plan: 'Этот рецепт открывается на тарифе выше.',
     recipe_not_found: 'Такого рецепта нет.',
     list_limit: 'На вашем тарифе больше списков не создать. Удалите ненужный или откройте тариф выше.',
     list_full: 'В одном списке до 200 пунктов. Удалите лишнее или начните новый список.',
@@ -1028,10 +1067,10 @@ export const ru = {
     trial_used: 'Пробный период у вашей пары уже был.',
     store_unavailable: 'Не получилось связаться с магазином. Попробуйте чуть позже.',
     purchases_unavailable: 'Подписку можно оформить в приложении из App Store или Google Play.',
-    quiz_plan: 'Квиз о языках любви открыт в Plus и Premium.',
+    quiz_plan: 'Бесплатно квиз проходится один раз. В Plus и Premium — сколько угодно.',
     quiz_answered: 'Вы уже прошли квиз. Результат откроется, когда его пройдёт партнёр.',
     invalid_answers: 'Ответьте на все вопросы квиза.',
-    achievement_locked: 'Это достижение открывается с Plus.',
+    achievement_locked: 'Это достижение открывается на тарифе выше.',
     achievement_not_found: 'Такого достижения нет.',
     achievement_earned: 'Это достижение уже ваше, его не отменить.',
     achievement_marked: 'Партнёр только что отметил это достижение. Подтвердите его.',
@@ -1252,3 +1291,6 @@ export function toRoman(n: number) {
   for (const [v, s] of map) while (n >= v) { out += s; n -= v; }
   return out;
 }
+
+// The rows of the plans table the paywall shows, in order.
+export type PlanFeature = Exclude<keyof PlanLimits, 'storageBytes' | 'itemsPerList'>;
