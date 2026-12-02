@@ -35,11 +35,11 @@ public class StreakRestoreTests
         await NextDay(true);
         await NextDay(true);
         await NextDay(false);
-        await NextDay(false); // missed two nights: the first is forgiven, the second breaks it
+        await NextDay(false); // missed two days: two restores, both free
 
         var streak = (await a.GetFromJsonAsync<TodayDto>("/v1/couple/today"))!.Streak;
         Assert.Equal(0, streak.Days);
-        Assert.Equal(new StreakRestoreDto(3, 1, 3, 3, 0, 0, 490, "kz.ailu.streak.restore", "streak_restore"), streak.Restore);
+        Assert.Equal(new StreakRestoreDto(3, 2, 3, 3, 0, 0, 490, "kz.ailu.streak.restore", "streak_restore"), streak.Restore);
 
         // Free: no нұр is spent.
         var balance = (await a.GetFromJsonAsync<TodayDto>("/v1/couple/today"))!.Phase.Balance;
@@ -51,22 +51,21 @@ public class StreakRestoreTests
         await AssertConflict(await b.PostAsync("/v1/couple/streak/restore", null), "nothing_to_restore");
         Assert.Equal(balance, (await a.GetFromJsonAsync<TodayDto>("/v1/couple/today"))!.Phase.Balance);
 
-        // The next break is two paid days, as this week's free night is used: the other two free restores.
+        // One missed day takes the last free restore of the month.
         await NextDay(true);
         await NextDay(false);
-        await NextDay(false);
         streak = (await a.GetFromJsonAsync<TodayDto>("/v1/couple/today"))!.Streak;
-        Assert.Equal((2, 2, 0), (streak.Restore!.MissedDays, streak.Restore.FreeLeft, streak.Restore.ToBuy));
+        Assert.Equal((1, 1, 0), (streak.Restore!.MissedDays, streak.Restore.FreeLeft, streak.Restore.ToBuy));
         Assert.Equal(HttpStatusCode.OK, (await a.PostAsync("/v1/couple/streak/restore", null)).StatusCode);
 
-        // Past the three free ones, restores are bought. Three missed nights: at least two to buy.
+        // Past the three free ones, restores are bought: three missed days, three to buy.
         await NextDay(true);
         await NextDay(false);
         await NextDay(false);
         await NextDay(false);
         streak = (await a.GetFromJsonAsync<TodayDto>("/v1/couple/today"))!.Streak;
         var toBuy = streak.Restore!.ToBuy;
-        Assert.True(toBuy >= 2);
+        Assert.Equal(3, toBuy);
         Assert.Equal((0, 0, streak.Restore.MissedDays), (streak.Restore.FreeLeft, streak.Restore.Bought, toBuy));
         await AssertConflict(await a.PostAsync("/v1/couple/streak/restore", null), "restores_to_buy");
 
@@ -110,7 +109,7 @@ public class StreakRestoreTests
         var res = await a.PostAsJsonAsync("/v1/couple/streak/restores/google", new { purchaseToken = "tok" });
         Assert.Equal(HttpStatusCode.OK, res.StatusCode);
 
-        // 47 days up to 28 September, today is 1 October: two missed days, the week's free night used.
+        // 47 days up to 28 September, today is 1 October: two missed days.
         using (var scope = api.Services.CreateScope())
             await scope.ServiceProvider.GetRequiredService<AiluDb>().Couples.ExecuteUpdateAsync(s => s
                 .SetProperty(c => c.StreakDays, 47)
@@ -177,7 +176,7 @@ public class StreakRestoreTests
         Assert.Equal(new PetDto("leopard", "Барсик", 3, "happy", 30, 100, PetOutfitDto.None, 5),
             (await a.GetFromJsonAsync<TodayDto>("/v1/couple/today"))!.Streak.Pet);
 
-        // Three days later (one forgiven) the streak is broken: the pet keeps its size and is sad.
+        // Three days later (two missed) the streak is broken: the pet keeps its size and is sad.
         api.Clock.Advance(TimeSpan.FromDays(3));
         (a, b) = (await api.SignInAsync("+77010000001"), await api.SignInAsync("+77010000002"));
         Assert.Equal(new PetDto("leopard", "Барсик", 3, "sad", 30, 100, PetOutfitDto.None, 5),
