@@ -12,7 +12,10 @@ namespace Ailu.Api.Services;
 public sealed record StreakRestoreDto(int Days, int MissedDays, int FreeLeft, int FreePerMonth, int Bought, int ToBuy,
     int PriceKzt, string AppleProductId, string GoogleProductId);
 
-public sealed record StreakDto(int Days, DateOnly? LastDay, StreakRestoreDto? Restore, PetDto? Pet);
+// MeToday / PartnerToday: whether the person asking, and their partner, did something shared today. The day
+// counts toward the streak once both have (then LastDay is today), so the app can say what is still missing.
+public sealed record StreakDto(int Days, DateOnly? LastDay, StreakRestoreDto? Restore, PetDto? Pet,
+    bool MeToday = false, bool PartnerToday = false);
 
 public enum RestoreClaim { Ok, NotFound, OtherAccount }
 
@@ -36,7 +39,7 @@ public sealed class StreakService(AiluDb db, IEnumerable<IStoreClient> stores, B
         c.PetBestDays = Math.Max(c.PetBestDays, s.Days);
     }
 
-    public async Task<StreakDto> DtoAsync(Couple c, DateOnly today, CancellationToken ct = default)
+    public async Task<StreakDto> DtoAsync(Couple c, DateOnly today, Guid viewer, CancellationToken ct = default)
     {
         var s = StateOf(c);
         var offer = Streak.Offer(s, today);
@@ -55,10 +58,13 @@ public sealed class StreakService(AiluDb db, IEnumerable<IStoreClient> stores, B
         var pet = c.PetKind is PetKind kind
             ? Pet.Of(kind, c.PetName, s, today, offer, c.StreakRestoredOn, PetExtras.Wears(c), PetExtras.UnlockedCount(c.PetBestDays, c.Plan))
             : null;
-        return new StreakDto(Streak.Current(s, today), c.StreakLastDay, restore, pet);
+        var active = await db.CoupleActivities.AsNoTracking()
+            .Where(a => a.CoupleId == c.Id && a.Date == today).Select(a => a.UserId).ToListAsync(ct);
+        return new StreakDto(Streak.Current(s, today), c.StreakLastDay, restore, pet,
+            active.Contains(viewer), active.Any(u => u != viewer));
     }
 
-    public async Task<IResult> RestoreAsync(Couple c, CancellationToken ct = default)
+    public async Task<IResult> RestoreAsync(Couple c, Guid viewer, CancellationToken ct = default)
     {
         var today = CoupleCalendar.Today(c, clock);
         var s = StateOf(c);
@@ -105,7 +111,7 @@ public sealed class StreakService(AiluDb db, IEnumerable<IStoreClient> stores, B
         }
 
         await db.Entry(c).ReloadAsync(ct);
-        return Results.Ok(await DtoAsync(c, today, ct));
+        return Results.Ok(await DtoAsync(c, today, viewer, ct));
     }
 
     // The app bought one restore in the store and hands the purchase here. The store decides whether it was paid
@@ -118,7 +124,7 @@ public sealed class StreakService(AiluDb db, IEnumerable<IStoreClient> stores, B
             .SingleOrDefaultAsync(p => p.Provider == provider && p.StoreId == storeId, ct);
         if (existing is not null)
             return existing.CoupleId == c.Id
-                ? await AfterClaimAsync(c, ct)
+                ? await AfterClaimAsync(c, scope.UserId, ct)
                 : Errors.Conflict("purchase_other_account", "Эта покупка уже засчитана другой паре.");
 
         var store = stores.Single(s => s.Provider == provider);
@@ -163,20 +169,20 @@ public sealed class StreakService(AiluDb db, IEnumerable<IStoreClient> stores, B
                 log.LogWarning(e, "Could not acknowledge streak restore purchase for couple {Couple}", c.Id);
             }
         }
-        return await AfterClaimAsync(c, ct);
+        return await AfterClaimAsync(c, scope.UserId, ct);
     }
 
-    private async Task<IResult> AfterClaimAsync(Couple c, CancellationToken ct)
+    private async Task<IResult> AfterClaimAsync(Couple c, Guid viewer, CancellationToken ct)
     {
         var today = CoupleCalendar.Today(c, clock);
-        var dto = await DtoAsync(c, today, ct);
+        var dto = await DtoAsync(c, today, viewer, ct);
         if (dto.Restore is { ToBuy: 0 })
         {
-            var restored = await RestoreAsync(c, ct);
+            var restored = await RestoreAsync(c, viewer, ct);
             if (restored is IStatusCodeHttpResult { StatusCode: StatusCodes.Status200OK }) return restored;
             // Not restored after all (the partner was quicker): show the couple as it is now.
             db.ChangeTracker.Clear();
-            dto = await DtoAsync(await db.Couples.AsNoTracking().SingleAsync(x => x.Id == c.Id, ct), today, ct);
+            dto = await DtoAsync(await db.Couples.AsNoTracking().SingleAsync(x => x.Id == c.Id, ct), today, viewer, ct);
         }
         return Results.Ok(dto);
     }

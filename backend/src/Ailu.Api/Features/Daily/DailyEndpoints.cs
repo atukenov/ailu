@@ -70,7 +70,7 @@ public static class DailyEndpoints
 
         var today = CoupleCalendar.Today(scope.Couple, clock);
         var (task, question) = await content.EnsureAsync(scope.Couple, today, ct);
-        var streak = await streaks.DtoAsync(scope.Couple, today, ct);
+        var streak = await streaks.DtoAsync(scope.Couple, today, scope.UserId, ct);
         var more = await db.CoupleTasks.Include(t => t.DailyTask)
             .Where(t => t.CoupleId == scope.Couple.Id && t.Date == today && t.Ordinal > 0)
             .OrderBy(t => t.Ordinal).ToListAsync(ct);
@@ -130,7 +130,7 @@ public static class DailyEndpoints
     private static async Task<IResult> RestoreStreak(HttpContext http, AiluDb db, StreakService streaks, CancellationToken ct)
     {
         var scope = await CurrentUser.CoupleAsync(http.User, db, ct);
-        return scope is null ? Errors.NoCouple() : await streaks.RestoreAsync(scope.Couple, ct);
+        return scope is null ? Errors.NoCouple() : await streaks.RestoreAsync(scope.Couple, scope.UserId, ct);
     }
 
     // A restore bought in the store, past the three free ones a month. The answer is the streak: restored
@@ -157,7 +157,7 @@ public static class DailyEndpoints
         scope.Couple.PetKind = kind;
         scope.Couple.PetName = string.IsNullOrEmpty(name) ? null : name;
         await db.SaveChangesAsync(ct);
-        return Results.Ok(await streaks.DtoAsync(scope.Couple, CoupleCalendar.Today(scope.Couple, clock), ct));
+        return Results.Ok(await streaks.DtoAsync(scope.Couple, CoupleCalendar.Today(scope.Couple, clock), scope.UserId, ct));
     }
 
     // The pet's wardrobe: every extra, which ones are won, and what the pet has on.

@@ -82,7 +82,7 @@ export default function TodayScreen() {
         <Header me={user?.name ?? s.someone} emoji={user?.avatarEmoji} partner={partnerName} couple={couple.data ?? null} plan={storage.data?.plan} />
         <ProposalMoment partnerName={partnerName} myGender={user?.gender} pollMs={POLL_MS} />
         <QuickNav premium={storage.data?.plan === 'premium'} />
-        <PhaseCard phase={today.data.phase} streak={today.data.streak.days} />
+        <PhaseCard phase={today.data.phase} streak={today.data.streak} date={today.data.date} />
         {free && couple.data && today.data.streak.days >= 7 && (
           <StreakUpsell coupleId={couple.data.id} days={today.data.streak.days} />
         )}
@@ -261,7 +261,7 @@ function moonFill(p: Phase) {
   return p.index >= 4 ? 1 : (p.index + p.fill) / 4;
 }
 
-function PhaseCard({ phase, streak }: { phase: Phase; streak: number }) {
+function PhaseCard({ phase, streak, date }: { phase: Phase; streak: Streak; date: string }) {
   const s = useStrings();
   return (
     <Card tone="gold" style={styles.phaseCard}>
@@ -290,19 +290,78 @@ function PhaseCard({ phase, streak }: { phase: Phase; streak: number }) {
           </T>
         </View>
       )}
-      <View style={[styles.streak, streak > 0 ? styles.streakOn : styles.streakOff]}>
-        {streak > 0 ? (
-          <Pulse from={0.9} to={1.12} duration={900}>
-            <Text style={styles.flame}>🔥</Text>
-          </Pulse>
-        ) : (
-          <Text style={styles.flame}>🌙</Text>
-        )}
-        <T variant="small" style={[styles.streakText, { color: streak > 0 ? Colors.coral : Colors.textSecondary }]}>
-          {streak > 0 ? s.streak(streak) : s.streakZero}
-        </T>
-      </View>
+      <StreakToday streak={streak} date={date} />
     </Card>
+  );
+}
+
+// Today at a glance: the day counts once both partners did something shared. Counted: a lit, pulsing flame
+// and a green tick. Not yet: a dim flame, who has done their part, and what is still missing.
+function StreakToday({ streak, date }: { streak: Streak; date: string }) {
+  const s = useStrings();
+  const done = streak.lastDay === date;
+  const me = done || !!streak.meToday;
+  const partner = done || !!streak.partnerToday;
+  const days = streak.days;
+  const label = `${days > 0 ? s.streak(days) : ''} ${s.streakTodayA11y(done)}`.trim();
+
+  // Counted: the whole row lights up in the flame's colours, with a glow and a big tick.
+  if (done)
+    return (
+      <View accessible accessibilityLabel={label} style={styles.streakGlow}>
+        <LinearGradient colors={['#FF9B7B', '#FFC46B']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.streakLit}>
+          <Pulse from={0.92} to={1.15} duration={900}>
+            <Text style={styles.flameBig}>🔥</Text>
+          </Pulse>
+          <View style={styles.streakLitText}>
+            <Text numberOfLines={1} style={styles.streakLitDays}>
+              {s.streak(days)}
+            </Text>
+            <Text numberOfLines={1} style={styles.streakLitSub}>
+              {s.streakTodayDone}
+            </Text>
+          </View>
+          <Pop delay={150}>
+            <View style={styles.tick}>
+              <Text style={styles.tickMark}>✓</Text>
+            </View>
+          </Pop>
+        </LinearGradient>
+      </View>
+    );
+
+  // Not yet: grey and quiet, with two hearts that fill as each partner does their part.
+  const myTurn = !me && partner;
+  const hint = me ? s.streakHintPartner : partner ? s.streakHintMe : days > 0 ? s.streakHintBoth : s.streakZero;
+  return (
+    <View accessible accessibilityLabel={label} style={styles.streakOff}>
+      <View style={styles.streakRow}>
+        <View style={styles.flameOff}>
+          <Text style={[styles.flame, styles.flameDim]}>{days > 0 ? '🔥' : '🌙'}</Text>
+        </View>
+        <T variant="small" numberOfLines={1} style={styles.streakOffDays}>
+          {days > 0 ? s.streak(days) : s.streakTodayNotYet}
+        </T>
+        <View style={styles.hearts}>
+          <Heart filled={me} />
+          <Heart filled={partner} />
+        </View>
+      </View>
+      <T variant="small" style={myTurn ? styles.streakHintTurn : styles.streakHint}>
+        {hint}
+      </T>
+    </View>
+  );
+}
+
+// One heart for each partner: an empty grey outline until they did something shared today, then filled pink.
+function Heart({ filled }: { filled: boolean }) {
+  return filled ? (
+    <Pop>
+      <Text style={[styles.heart, styles.heartOn]}>♥</Text>
+    </Pop>
+  ) : (
+    <Text style={[styles.heart, styles.heartOff]}>♡</Text>
   );
 }
 
@@ -677,17 +736,62 @@ const styles = StyleSheet.create({
   nur: { color: Colors.gold, fontSize: 24, lineHeight: 26, fontWeight: '800', textAlign: 'right' },
   nurUnit: { fontSize: 13, lineHeight: 16, fontWeight: '600' },
   next: { gap: 6 },
-  streak: {
+  streakGlow: {
+    borderRadius: 18,
+    shadowColor: '#FF9B7B',
+    shadowOpacity: 0.55,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 6,
+  },
+  streakLit: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.two,
+    gap: 10,
     paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: Radius.pill,
+    paddingVertical: 8,
+    borderRadius: 18,
   },
-  streakOn: { backgroundColor: Tones.coral.wash[0], borderWidth: 1, borderColor: Tones.coral.border },
-  streakOff: { backgroundColor: Colors.surface },
-  streakText: { flex: 1, fontWeight: '600' },
+  flameBig: { fontSize: 24, lineHeight: 30 },
+  streakLitText: { flex: 1 },
+  streakLitDays: { color: '#2E1A04', fontSize: 16, lineHeight: 20, fontWeight: '800' },
+  streakLitSub: { color: 'rgba(46, 26, 4, 0.75)', fontSize: 12, lineHeight: 16, fontWeight: '700' },
+  tick: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tickMark: { color: '#E0603C', fontSize: 17, lineHeight: 20, fontWeight: '900' },
+  streakOff: {
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: 'rgba(255, 255, 255, 0.22)',
+    backgroundColor: 'rgba(255, 255, 255, 0.04)',
+  },
+  streakRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  flameOff: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  flameDim: { opacity: 0.3 },
+  streakOffDays: { flex: 1, fontWeight: '700', color: Colors.textMuted },
+  hearts: { flexDirection: 'row', gap: 2 },
+  heart: { fontSize: 20, lineHeight: 24, fontWeight: '700' },
+  heartOn: { color: Colors.accent },
+  heartOff: { color: 'rgba(255, 255, 255, 0.28)' },
+  streakHint: { color: Colors.textMuted },
+  streakHintTurn: { color: Colors.accent, fontWeight: '700' },
   petChoices: { flexDirection: 'row', justifyContent: 'space-around' },
   petChoice: { alignItems: 'center', gap: Spacing.one },
   flame: { fontSize: 16, lineHeight: 20 },

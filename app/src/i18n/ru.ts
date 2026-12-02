@@ -62,6 +62,12 @@ export const ru = {
   streak: (n: number) => `${n} ${plural(n, 'день', 'дня', 'дней')} подряд`,
   streakZero: 'Серия начнётся, когда вы оба что-то сделаете сегодня',
   streakLapsed: 'Серия прервалась',
+  streakTodayDone: 'Сегодня засчитан',
+  streakTodayNotYet: 'Сегодня ещё нет',
+  streakHintBoth: 'Засчитается, когда вы оба что-то сделаете: задание, вопрос или настроение',
+  streakHintPartner: 'Ваша часть есть. Осталась часть партнёра',
+  streakHintMe: 'Часть партнёра есть. Теперь ваша очередь',
+  streakTodayA11y: (done: boolean): string => (done ? 'Сегодня засчитан' : 'Сегодня ещё не засчитан'),
   streakRestarted: (n: number) => `Серия началась заново. Ваши ${n} ${plural(n, 'день', 'дня', 'дней')} остались в истории пары`,
   restoreOffer: (n: number) => `Можно вернуть серию в ${n} ${plural(n, 'день', 'дня', 'дней')}`,
   restoreNeeds: (n: number) =>
