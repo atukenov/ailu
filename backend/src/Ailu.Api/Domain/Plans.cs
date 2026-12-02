@@ -38,10 +38,9 @@ public static class Plans
         _ => null
     };
 
-    // Calendar plans still ahead a couple keeps: Free 10, Plus 50, Premium without a limit (Claude's choice,
-    // 2026-11-30, not yet confirmed by Lev). A plan whose last day is over frees its slot, so a free couple
-    // can always see the coming week or two of each other's plans. Countdowns, birthdays and holidays on
-    // the calendar don't count.
+    // Calendar plans a couple keeps: Free 10, Plus 50, Premium without a limit (Lev, 2026-12-02). Like goals,
+    // the limit counts every plan, past ones too, since a plan whose last day is over can't be removed.
+    // Removing a plan still ahead frees its slot. Countdowns, birthdays and holidays on the calendar don't count.
     public const int FreeCalendarPlans = 10;
     public const int PlusCalendarPlans = 50;
 
