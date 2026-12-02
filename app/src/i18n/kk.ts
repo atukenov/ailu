@@ -67,7 +67,6 @@ export const kk: Strings = {
   streakLapsed: 'Серия үзілді',
   streakTodayDone: 'Бүгін есептелді',
   streakTodayNotYet: 'Бүгін әлі жоқ',
-  streakYou: 'Сіз',
   streakHintBoth: 'Екеуіңіз де бірдеңе жасағанда есептеледі: тапсырма, сұрақ не көңіл күй',
   streakHintPartner: 'Сіздің үлесіңіз бар. Серіктесіңіздің кезегі',
   streakHintMe: 'Серіктесіңіз өз үлесін қосты. Енді сіздің кезегіңіз',

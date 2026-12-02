@@ -64,7 +64,6 @@ export const ru = {
   streakLapsed: 'Серия прервалась',
   streakTodayDone: 'Сегодня засчитан',
   streakTodayNotYet: 'Сегодня ещё нет',
-  streakYou: 'Вы',
   streakHintBoth: 'Засчитается, когда вы оба что-то сделаете: задание, вопрос или настроение',
   streakHintPartner: 'Ваша часть есть. Осталась часть партнёра',
   streakHintMe: 'Часть партнёра есть. Теперь ваша очередь',
