@@ -123,6 +123,18 @@ public class StreakTests
     }
 
     [Fact]
+    public void Up_to_seven_missed_days_can_be_restored()
+    {
+        var s = Run(0, 1, 2);
+        Assert.Equal(7, Streak.Offer(s, D0.AddDays(10))!.PaidDays.Count + 1); // days 3..9 missed, one night forgiven
+        Assert.Null(Streak.Offer(s, D0.AddDays(11))); // 8 missed days: start from the beginning
+
+        // Starting over after eight missed days leaves nothing to restore either.
+        Assert.NotNull(Streak.Offer(Run(0, 1, 2, 10), D0.AddDays(10)));
+        Assert.Null(Streak.Offer(Run(0, 1, 2, 11), D0.AddDays(11)));
+    }
+
+    [Fact]
     public void Night_forgiven_this_week_is_paid_for()
     {
         var s = Run(0, 2, 3, 5); // forgave day 1, then missing day 4 restarted the streak

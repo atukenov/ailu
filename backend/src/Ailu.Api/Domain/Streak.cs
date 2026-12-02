@@ -18,6 +18,10 @@ public static class Streak
     // A broken streak can be restored until a week after the new one started.
     public const int RestoreWindowDays = 7;
 
+    // Up to seven missed days in a row can be restored; after a longer gap the couple starts from the
+    // beginning (Lev, 2026-12-02). One restore brings back one missed day.
+    public const int MaxMissedDays = 7;
+
     // Called once, when the second partner's activity for `day` is recorded.
     public static StreakState CountDay(StreakState s, DateOnly day)
     {
@@ -69,9 +73,10 @@ public static class Streak
         return new StreakState(s.LostDays + s.Days, s.LastDay, forgivenOn);
     }
 
-    // Missed days run from `from` up to, not including, `until`.
-    private static RestoreOffer Price(StreakState s, DateOnly from, DateOnly until, int days)
+    // Missed days run from `from` up to, not including, `until`. More than MaxMissedDays of them: no restore.
+    private static RestoreOffer? Price(StreakState s, DateOnly from, DateOnly until, int days)
     {
+        if (until.DayNumber - from.DayNumber > MaxMissedDays) return null;
         var missed = Enumerable.Range(0, until.DayNumber - from.DayNumber).Select(from.AddDays).ToList();
         DateOnly? forgiven = missed.Any(d => CanForgive(s, d)) ? missed.First(d => CanForgive(s, d)) : null;
         return new RestoreOffer(days, missed.Where(d => d != forgiven).ToList(), forgiven);
