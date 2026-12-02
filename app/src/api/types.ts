@@ -710,6 +710,8 @@ export type CalendarPlan = {
   time: string | null;
   createdByMe: boolean;
   createdAt: string;
+  // Its last day is over: it stays as it was, can't be changed or removed. Older servers leave it out.
+  past?: boolean;
 };
 
 // A day other features put on the calendar. birthday: who is me/partner; anniversary: years together
@@ -726,7 +728,7 @@ export type CalendarEvent = {
   countdownKind: CountdownKind | null;
 };
 
-// active counts the plans whose last day is today or later; that is what the limit counts.
+// used counts every plan the couple has, past ones too; that is what the limit counts.
 export type CalendarRange = {
   from: string;
   to: string;
@@ -735,7 +737,7 @@ export type CalendarRange = {
   events: CalendarEvent[];
   plan: Plan;
   limit: number | null;
-  active: number;
+  used: number;
   canCreate: boolean;
 };
 

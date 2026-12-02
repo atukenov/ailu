@@ -8,7 +8,7 @@ import { api, ApiError } from '@/api/client';
 import type { CalendarPlan, PlanKind, PlanWho } from '@/api/types';
 import { addDays, busyOn, daysBetween, localToday, PLAN_ICON, PLAN_KINDS, usePeople, weekdayOf } from '@/components/calendar';
 import { Tap, tapFeedback } from '@/components/motion';
-import { Button, Centered, Chip, ErrorText, Field, Screen, T, TopBar } from '@/components/ui';
+import { Button, Card, Centered, Chip, ErrorText, Field, Screen, T, TopBar } from '@/components/ui';
 import { Colors, Radius, Spacing, Tones } from '@/constants/theme';
 import { useStrings } from '@/i18n';
 import { openPaywall } from '@/upsells';
@@ -20,7 +20,8 @@ const MAX_DAYS = 14;
 // Every half hour from 7:00 to 23:30; the whole day comes first.
 const TIMES = Array.from({ length: 34 }, (_, i) => `${String(7 + Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`);
 
-// Adds a plan, or changes one when opened with its id. Either partner can change or remove any plan.
+// Adds a plan, or changes one when opened with its id. Either partner can change or remove any plan still
+// ahead; a past one (its last day is over) opens read-only and stays on the calendar, like a reached goal.
 export default function EditPlan() {
   const s = useStrings();
   const { id, date } = useLocalSearchParams<{ id?: string; date?: string }>();
@@ -92,6 +93,7 @@ function Form({ existing, busyPlans }: { existing?: CalendarPlan; busyPlans: Cal
     ]);
   };
 
+  const locked = !!existing && (existing.past === true || existing.endDate < today);
   const tone = people.toneOf(who);
   // A plan already in the past keeps its day on the strip.
   const first = existing && existing.date < today ? existing.date : today;
@@ -99,7 +101,14 @@ function Form({ existing, busyPlans }: { existing?: CalendarPlan; busyPlans: Cal
 
   return (
     <Screen>
-      <TopBar title={existing ? s.editPlan : s.newPlan} onBack={() => router.back()} />
+      <TopBar title={locked ? s.pastPlan : existing ? s.editPlan : s.newPlan} onBack={() => router.back()} />
+      {locked && (
+        <Card tone="gold">
+          <T variant="secondary">🔒 {s.planPastKept}</T>
+        </Card>
+      )}
+
+      <View pointerEvents={locked ? 'none' : 'auto'} style={[styles.fields, locked && styles.lockedFields]}>
 
       <View style={styles.group}>
         <T variant="label">{s.planWho}</T>
@@ -164,9 +173,13 @@ function Form({ existing, busyPlans }: { existing?: CalendarPlan; busyPlans: Cal
         </ScrollView>
       </View>
 
+      </View>
+
       <ErrorText error={save.error ?? remove.error} />
-      <Button title={existing ? s.save : s.planCreate} tone={tone} onPress={() => save.mutate()} loading={save.isPending} disabled={!title.trim()} />
-      {existing && <Button title={s.planDelete} variant="ghost" onPress={askRemoval} loading={remove.isPending} />}
+      {!locked && (
+        <Button title={existing ? s.save : s.planCreate} tone={tone} onPress={() => save.mutate()} loading={save.isPending} disabled={!title.trim()} />
+      )}
+      {existing && !locked && <Button title={s.planDelete} variant="ghost" onPress={askRemoval} loading={remove.isPending} />}
     </Screen>
   );
 }
@@ -251,6 +264,8 @@ function Step({ glyph, onPress, disabled }: { glyph: string; onPress: () => void
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  fields: { gap: Spacing.three },
+  lockedFields: { opacity: 0.6 },
   group: { gap: Spacing.two },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   whoRow: { flexDirection: 'row', gap: Spacing.two },

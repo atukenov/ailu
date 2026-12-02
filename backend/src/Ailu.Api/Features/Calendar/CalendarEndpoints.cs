@@ -13,12 +13,12 @@ public sealed record CalendarPlanRequest(string? Title, string? Kind, string? Wh
     TimeOnly? Time, bool? AllDay);
 
 public sealed record CalendarPlanDto(Guid Id, string Title, string Kind, string Who, DateOnly Date, DateOnly EndDate,
-    string? Time, bool CreatedByMe, DateTimeOffset CreatedAt);
+    string? Time, bool CreatedByMe, DateTimeOffset CreatedAt, bool Past);
 
-// Plans and events overlapping [From, To], by date. Active counts the plans the limit counts (those
-// whose last day is today or later).
+// Plans and events overlapping [From, To], by date. Used counts every plan the couple has, past ones
+// too, which is what the limit counts. A plan whose last day is over is Past: it stays as it was.
 public sealed record CalendarDto(DateOnly From, DateOnly To, DateOnly Today, IReadOnlyList<CalendarPlanDto> Plans,
-    IReadOnlyList<Domain.Calendar.Event> Events, string Plan, int? Limit, int Active, bool CanCreate);
+    IReadOnlyList<Domain.Calendar.Event> Events, string Plan, int? Limit, int Used, bool CanCreate);
 
 public static class CalendarEndpoints
 {
@@ -52,18 +52,22 @@ public static class CalendarEndpoints
         var events = Domain.Calendar.Events(start, end, scope.Me.User?.BirthDate, scope.Partner?.User?.BirthDate,
             Together.Start(scope.Couple), countdowns, Together.Agreed(scope.Couple));
 
-        var (limit, active) = await UsageAsync(scope, db, today, ct);
-        return Results.Ok(new CalendarDto(start, end, today, plans.Select(p => ToDto(p, scope)).ToList(), events,
-            scope.Couple.Plan.ToString().ToLowerInvariant(), limit, active, limit is null || active < limit));
+        var (limit, used) = await UsageAsync(scope, db, ct);
+        return Results.Ok(new CalendarDto(start, end, today, plans.Select(p => ToDto(p, scope, today)).ToList(), events,
+            scope.Couple.Plan.ToString().ToLowerInvariant(), limit, used, limit is null || used < limit));
     }
 
-    private static async Task<(int? Limit, int Active)> UsageAsync(CoupleScope scope, AiluDb db, DateOnly today, CancellationToken ct) =>
+    // Like goals: every plan counts, past ones too, since a past plan can't be removed (Lev, 2026-12-02).
+    private static async Task<(int? Limit, int Used)> UsageAsync(CoupleScope scope, AiluDb db, CancellationToken ct) =>
         (Plans.CalendarPlanLimit(scope.Couple.Plan),
-            await db.CalendarPlans.CountAsync(p => p.CoupleId == scope.Couple.Id && p.EndDate >= today, ct));
+            await db.CalendarPlans.CountAsync(p => p.CoupleId == scope.Couple.Id, ct));
 
-    public static CalendarPlanDto ToDto(CalendarPlan p, CoupleScope scope) =>
+    public static CalendarPlanDto ToDto(CalendarPlan p, CoupleScope scope, DateOnly today) =>
         new(p.Id, p.Title, p.Kind.ToString().ToLowerInvariant(), WhoOf(p, scope.UserId), p.Date, p.EndDate,
-            p.Time?.ToString("HH:mm"), p.CreatedById == scope.UserId, p.CreatedAt);
+            p.Time?.ToString("HH:mm"), p.CreatedById == scope.UserId, p.CreatedAt, IsPast(p, today));
+
+    // A plan is past once its last day is over; until then (today included) it can still change.
+    public static bool IsPast(CalendarPlan p, DateOnly today) => p.EndDate < today;
 
     private static string WhoOf(CalendarPlan p, Guid me) => p.OwnerId is null ? "both" : p.OwnerId == me ? "me" : "partner";
 
@@ -84,7 +88,7 @@ public static class CalendarEndpoints
 
         // The couple row is locked while counting, so two plans added at once can't both take the last slot.
         await using var tx = await db.Database.BeginTransactionAsync(ct);
-        if (await LimitReachedAsync(scope, db, today, ct) is { } full) return full;
+        if (await LimitReachedAsync(scope, db, ct) is { } full) return full;
         db.CalendarPlans.Add(plan);
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
@@ -96,20 +100,20 @@ public static class CalendarEndpoints
             var (title, text) = Domain.Calendar.AddedPush(plan, me.Name, me.Gender, who, today, partner.Locale == Locales.Kazakh);
             await outbox.SendOnceAsync(partner.Id, scope.Couple.Id, today, PushKind.CalendarPlan, title, text, ct);
         }
-        return Results.Created($"/v1/couple/calendar/plans/{plan.Id}", ToDto(plan, scope));
+        return Results.Created($"/v1/couple/calendar/plans/{plan.Id}", ToDto(plan, scope, today));
     }
 
-    private static async Task<IResult?> LimitReachedAsync(CoupleScope scope, AiluDb db, DateOnly today, CancellationToken ct)
+    private static async Task<IResult?> LimitReachedAsync(CoupleScope scope, AiluDb db, CancellationToken ct)
     {
         await db.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM \"Couples\" WHERE \"Id\" = {scope.Couple.Id} FOR UPDATE", ct);
-        var (limit, active) = await UsageAsync(scope, db, today, ct);
-        if (limit is null || active < limit) return null;
+        var (limit, used) = await UsageAsync(scope, db, ct);
+        if (limit is null || used < limit) return null;
         return Errors.Conflict("calendar_limit", scope.Couple.Plan == CouplePlan.Plus
-            ? $"В Plus в календаре до {limit} предстоящих планов. В Premium без ограничений."
-            : $"В бесплатной версии в календаре до {limit} предстоящих планов. В Plus — до {Plans.PlusCalendarPlans}.");
+            ? $"В Plus в календаре до {limit} планов. В Premium без ограничений."
+            : $"В бесплатной версии в календаре до {limit} планов. В Plus — до {Plans.PlusCalendarPlans}.");
     }
 
-    // Shared: either partner can change or remove any plan.
+    // Shared: either partner can change or remove any plan still ahead. A past one stays as it was.
     private static async Task<IResult> Update(Guid id, CalendarPlanRequest body, HttpContext http, AiluDb db, TimeProvider clock,
         CancellationToken ct)
     {
@@ -118,24 +122,30 @@ public static class CalendarEndpoints
         var plan = await db.CalendarPlans.SingleOrDefaultAsync(p => p.Id == id && p.CoupleId == scope.Couple.Id, ct);
         if (plan is null) return NotFound();
         var today = CoupleCalendar.Today(scope.Couple, clock);
-        var wasActive = plan.EndDate >= today;
+        if (IsPast(plan, today)) return PlanPast();
         if (Apply(body, plan, scope, today, creating: false) is { } invalid) return invalid;
-
-        // A past plan moved to a coming day takes a slot again.
-        await using var tx = await db.Database.BeginTransactionAsync(ct);
-        if (!wasActive && plan.EndDate >= today && await LimitReachedAsync(scope, db, today, ct) is { } full) return full;
         await db.SaveChangesAsync(ct);
-        await tx.CommitAsync(ct);
-        return Results.Ok(ToDto(plan, scope));
+        return Results.Ok(ToDto(plan, scope, today));
     }
 
-    private static async Task<IResult> Delete(Guid id, HttpContext http, AiluDb db, CancellationToken ct)
+    // Only a plan still ahead (or today's) can be removed, which frees its slot.
+    private static async Task<IResult> Delete(Guid id, HttpContext http, AiluDb db, TimeProvider clock, CancellationToken ct)
     {
         var scope = await CurrentUser.CoupleAsync(http.User, db, ct);
         if (scope is null) return Errors.NoCouple();
-        var deleted = await db.CalendarPlans.Where(p => p.Id == id && p.CoupleId == scope.Couple.Id).ExecuteDeleteAsync(ct);
+        var today = CoupleCalendar.Today(scope.Couple, clock);
+        var plan = await db.CalendarPlans.AsNoTracking()
+            .SingleOrDefaultAsync(p => p.Id == id && p.CoupleId == scope.Couple.Id, ct);
+        if (plan is null) return NotFound();
+        if (IsPast(plan, today)) return PlanPast();
+        // The day check is repeated in the delete itself, in case midnight passed in between.
+        var deleted = await db.CalendarPlans.Where(p => p.Id == id && p.CoupleId == scope.Couple.Id && p.EndDate >= today)
+            .ExecuteDeleteAsync(ct);
         return deleted == 0 ? NotFound() : Results.NoContent();
     }
+
+    private static IResult PlanPast() =>
+        Errors.Conflict("plan_past", "Прошедший план остаётся в вашем календаре как есть: его уже не изменить и не удалить.");
 
     private static IResult? Apply(CalendarPlanRequest body, CalendarPlan p, CoupleScope scope, DateOnly today, bool creating)
     {
