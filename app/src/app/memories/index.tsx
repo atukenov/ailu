@@ -43,25 +43,6 @@ export default function Memories() {
       />
       <ErrorText error={list.error} />
 
-      {items.some((m) => m.photos.length > 0) && (
-        <Link href="/photo-book" asChild>
-          <Tap accessibilityRole="button" accessibilityLabel={s.photoBook}>
-            <Card style={styles.bookCard} tone="gold">
-              <LinearGradient colors={Tones.gold.gradient} style={styles.bookBadge}>
-                <T style={styles.bookIcon}>📖</T>
-              </LinearGradient>
-              <View style={styles.flex}>
-                <T variant="heading">{s.photoBook}</T>
-                <T variant="small">{s.bookEntryHint}</T>
-              </View>
-              <T variant="heading" style={{ color: Colors.gold }}>
-                ›
-              </T>
-            </Card>
-          </Tap>
-        </Link>
-      )}
-
       {items.length === 0 && !list.isError ? (
         <Card tone="pink">
           <T variant="heading">{s.memoriesEmpty}</T>
@@ -194,7 +175,4 @@ const styles = StyleSheet.create({
   star: { fontSize: 22, lineHeight: 26, color: Colors.gold },
   starInline: { fontSize: 22, color: Colors.gold },
   storage: { textAlign: 'center' },
-  bookCard: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
-  bookBadge: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
-  bookIcon: { fontSize: 26, lineHeight: 32 },
 });

@@ -10,7 +10,6 @@
 | --- | --- | --- | --- | --- |
 | Contact Info → Name | да | да | нет | App Functionality |
 | Contact Info → Phone Number | да | да | нет | App Functionality |
-| Contact Info → Physical Address (доставка фотокниги) | да | да | нет | App Functionality |
 | User Content → Photos or Videos | да | да | нет | App Functionality |
 | User Content → Other User Content (ответы, воспоминания, цели, места, пожелание к AI-подборке, общие списки, отсчёты, текст предложения, имя питомца) | да | да | нет | App Functionality |
 | Other Data → Other Data Types (дата рождения, пол, в браке или нет; PR #51) | да | да | нет | App Functionality |
@@ -37,7 +36,6 @@
 | --- | --- | --- | --- | --- |
 | Personal info → Name | да | нет | обязательно | App functionality, Account management |
 | Personal info → Phone number | да | нет* | обязательно | Account management |
-| Personal info → Address (доставка фотокниги) | да | нет* | по желанию | App functionality |
 | Personal info → User IDs | да | нет | обязательно | App functionality |
 | Photos and videos → Photos | да | нет | по желанию | App functionality |
 | Personal info → Other info (дата рождения, пол, в браке или нет; PR #51) | да | нет | обязательно | App functionality |
@@ -49,6 +47,6 @@
 | Financial info → Purchase history | да | нет | по желанию | App functionality |
 | Location, Contacts, Health and fitness, Web browsing, Audio, Files and docs, Calendar | нет | | | |
 
-\* Передача SMS-провайдеру, Firebase (push), Anthropic (AI-подборки Premium, только обезличенное описание пары и пожелание), Railway (хостинг) и типографии (фотокнига) — это обработчики по нашему поручению (service providers), по правилам Google это не sharing. У Apple они тоже не считаются «third-party partners» для трекинга, но данные, которые к ним уходят, всё равно отмечены как собираемые.
+\* Передача SMS-провайдеру, Firebase (push), Anthropic (AI-подборки Premium, только обезличенное описание пары и пожелание) и Railway (хостинг) — это обработчики по нашему поручению (service providers), по правилам Google это не sharing. У Apple они тоже не считаются «third-party partners» для трекинга, но данные, которые к ним уходят, всё равно отмечены как собираемые.
 
 Настроение в Google Play отдельной категории не имеет; ближе всего «Health and fitness → Health info». Мы считаем его не медицинскими данными и не отмечаем. Если ревью Google спросит, отметить «Health info · collected · optional · App functionality».

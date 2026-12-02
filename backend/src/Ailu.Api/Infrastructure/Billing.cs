@@ -104,8 +104,7 @@ public sealed class BillingOptions
         Id = "streak_restore", PriceKzt = 490, AppleProductId = "kz.ailu.streak.restore", GoogleProductId = "streak_restore"
     };
 
-    // Lets the team make promo and gift codes and mark photo book orders paid (/v1/admin/..., header
-    // X-Admin-Key). Empty: nobody can.
+    // Lets the team make promo and gift codes (/v1/admin/..., header X-Admin-Key). Empty: nobody can.
     public string AdminKey { get; set; } = "";
 
     public AppleStoreOptions Apple { get; set; } = new();

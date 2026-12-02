@@ -14,8 +14,6 @@ namespace Ailu.Api.Services;
 // both had joined, the couple's countdowns, the partner's own memories and answers. The user row stays as a bare id (no phone,
 // no name) so those records keep a valid author, and the partner sees them unsigned.
 // A current couple ends, as if the person had ended it: the partner can pair again.
-// Photo book orders: an unpaid one is cancelled and the delivery details (name, phone, address) go, except
-// on an order being printed or on its way, which still has to reach the door. The book stays the couple's.
 // Subscription rows stay: they hold no personal data (a store transaction id, product, dates), the tax
 // records need them, and the store keeps billing until the person cancels there, which deleting the
 // account can't do. The app's confirmation says so.
@@ -96,19 +94,6 @@ public sealed class AccountDeletion(AiluDb db, IPhotoStore store, TimeProvider c
             // Proposals carry the words he wrote; they go with his account (an accepted one stays as the couple's EngagedAt).
             await db.Proposals.Where(p => p.FromUserId == userId).ExecuteDeleteAsync(ct);
             await db.Pings.Where(p => p.FromUserId == userId).ExecuteDeleteAsync(ct);
-
-            await db.PhotoBookOrders.Where(o => o.OrderedById == userId && o.Status == PhotoBookOrderStatus.AwaitingPayment)
-                .ExecuteUpdateAsync(s => s
-                    .SetProperty(o => o.Status, PhotoBookOrderStatus.Cancelled)
-                    .SetProperty(o => o.CancelledAt, now), ct);
-            await db.PhotoBookOrders.Where(o => o.OrderedById == userId &&
-                                                o.Status != PhotoBookOrderStatus.Paid && o.Status != PhotoBookOrderStatus.Printing &&
-                                                o.Status != PhotoBookOrderStatus.Shipped)
-                .ExecuteUpdateAsync(s => s
-                    .SetProperty(o => o.RecipientName, (string?)null)
-                    .SetProperty(o => o.Phone, (string?)null)
-                    .SetProperty(o => o.Address, (string?)null)
-                    .SetProperty(o => o.Comment, (string?)null), ct);
 
             user.Phone = null;
             user.Name = null;
