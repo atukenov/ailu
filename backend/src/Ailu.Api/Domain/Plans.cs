@@ -18,8 +18,9 @@ public sealed record PlanLimits(
     long StorageBytes,
     // Goals kept, finished ones too since a finished goal can't be removed (Lev, 2026-11-29).
     int? Goals,
-    // Calendar plans still ahead (Lev, 2026-12-02: Plus 50, Premium unlimited). A plan whose last day is
-    // over frees its slot; countdowns, birthdays and holidays on the calendar don't count.
+    // Calendar plans (Lev, 2026-12-02: Plus 50, Premium unlimited). Like goals, past plans count too since
+    // they can't be removed; removing a plan still ahead frees its slot. Countdowns, birthdays and holidays
+    // on the calendar don't count.
     int? CalendarPlans,
     // Countdowns still ahead. A one-off countdown whose day has passed frees its slot, a yearly one never does.
     int? Countdowns,

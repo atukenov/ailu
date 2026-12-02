@@ -168,19 +168,6 @@ Nothing else is sold in the app.
   curl $API/v1/admin/promo-codes -H "X-Admin-Key: $KEY"   # how many couples used each
   ```
 
-### Photo book payment
-
-A printed book is a physical good, so the app stores don't allow selling it through in-app purchase, and
-it isn't. A couple orders in the app (delivery address and phone); the order waits as `awaiting_payment` and
-the app says the team will write to them. The team agrees payment directly, then marks the order paid, and
-the print job picks it up:
-
-```sh
-curl $API/v1/admin/photo-book-orders -H "X-Admin-Key: $KEY"            # waiting for payment (?status=all for every order)
-curl -X POST $API/v1/admin/photo-book-orders/$ORDER/paid -H "X-Admin-Key: $KEY" \
-  -H 'Content-Type: application/json' -d '{"note":"перевод 27.11"}'
-```
-
 ### API (Stage 1)
 
 | Method | Path | |

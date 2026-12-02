@@ -53,7 +53,7 @@ public class CalendarTests
         Assert.Equal(["partner", "partner", "both", "me"], seen.Plans.Select(p => p.Who));
         Assert.Equal("19:30", seen.Plans[2].Time);
         Assert.Equal(new DateOnly(2026, 10, 7), seen.Plans[0].EndDate);
-        Assert.Equal(4, seen.Active);
+        Assert.Equal(4, seen.Used);
         Assert.Equal(10, seen.Limit);
         Assert.True(seen.CanCreate);
 
@@ -99,27 +99,69 @@ public class CalendarTests
     }
 
     [Fact]
-    public async Task Free_couples_keep_ten_plans_ahead_and_past_ones_free_a_slot()
+    public async Task Free_couples_keep_ten_plans_and_past_ones_still_count()
     {
         await using var api = await ApiFactory.StartAsync();
         var (a, b) = await api.PairAsync();
         await Created(await Add(a, "Завтра", "2026-10-02"));
-        for (var i = 1; i < 10; i++) await Created(await Add(b, $"План {i}", $"2026-10-{10 + i}"));
+        var later = await Created(await Add(b, "План 1", "2026-10-11"));
+        for (var i = 2; i < 10; i++) await Created(await Add(b, $"План {i}", $"2026-10-{10 + i}"));
 
         var full = await Add(a, "Ещё один", "2026-10-25");
         Assert.Equal(HttpStatusCode.Conflict, full.StatusCode);
         Assert.Equal("calendar_limit", await Code(full));
         Assert.False((await Month(a)).CanCreate);
 
-        // Once tomorrow's plan is behind them, its slot is free again; the plan itself stays on the calendar.
+        // Once tomorrow's plan is behind them it still takes its slot, like a finished goal.
         api.Clock.Advance(TimeSpan.FromDays(2));
         a = await api.SignInAsync("+77010000001"); // the first access token has expired by now
+        Assert.Equal("calendar_limit", await Code(await Add(a, "Ещё один", "2026-10-25")));
+        Assert.Equal(10, (await Month(a)).Used);
+
+        // Removing a plan still ahead frees one.
+        Assert.Equal(HttpStatusCode.NoContent, (await a.DeleteAsync($"/v1/couple/calendar/plans/{later.Id}")).StatusCode);
         await Created(await Add(a, "Ещё один", "2026-10-25"));
-        Assert.Equal(11, (await Month(a)).Plans.Count);
+        Assert.False((await Month(a)).CanCreate);
+
+        await SetPlan(api, CouplePlan.Plus);
+        var plus = await Month(a);
+        Assert.Equal(50, plus.Limit);
+        Assert.True(plus.CanCreate);
 
         await SetPlan(api, CouplePlan.Premium);
         await Created(await Add(a, "Без ограничений", "2026-10-26"));
         Assert.Null((await Month(a)).Limit);
+    }
+
+    [Fact]
+    public async Task Past_plans_stay_as_they_were_and_coming_ones_can_still_change()
+    {
+        await using var api = await ApiFactory.StartAsync();
+        var (a, b) = await api.PairAsync();
+        var dinner = await Created(await Add(a, "Ужин", "2026-10-02", "both"));
+        var trip = await Created(await Add(a, "Поездка", "2026-10-02", "both", "trip", "2026-10-04"));
+        var today = await Created(await Add(b, "Кино", "2026-10-03"));
+
+        api.Clock.Advance(TimeSpan.FromDays(2)); // now 3 October
+        a = await api.SignInAsync("+77010000001");
+        b = await api.SignInAsync("+77010000002");
+
+        var seen = (await Month(a)).Plans.ToDictionary(p => p.Title);
+        Assert.True(seen["Ужин"].Past);
+        Assert.False(seen["Поездка"].Past); // its last day is still ahead
+        Assert.False(seen["Кино"].Past);    // today's plan can still change
+
+        var del = await b.DeleteAsync($"/v1/couple/calendar/plans/{dinner.Id}");
+        Assert.Equal(HttpStatusCode.Conflict, del.StatusCode);
+        Assert.Equal("plan_past", await Code(del));
+        var edit = await a.PatchAsJsonAsync($"/v1/couple/calendar/plans/{dinner.Id}", new { title = "Другой ужин" });
+        Assert.Equal("plan_past", await Code(edit));
+        Assert.Equal("Ужин", (await Month(a)).Plans.Single(p => p.Id == dinner.Id).Title);
+
+        Assert.Equal(HttpStatusCode.OK, (await a.PatchAsJsonAsync($"/v1/couple/calendar/plans/{trip.Id}", new { title = "Поездка в горы" })).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await a.DeleteAsync($"/v1/couple/calendar/plans/{trip.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await a.DeleteAsync($"/v1/couple/calendar/plans/{today.Id}")).StatusCode);
+        Assert.Equal(["Ужин"], (await Month(b)).Plans.Select(p => p.Title));
     }
 
     [Fact]
