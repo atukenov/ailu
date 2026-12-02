@@ -301,7 +301,7 @@ function PhaseCard({ phase, streak, date }: { phase: Phase; streak: Streak; date
         </View>
         <View style={styles.phaseText}>
           {phase.cycle > 1 && <T variant="label">{s.cycle(phase.cycle)}</T>}
-          <T variant="heading" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+          <T variant="heading" numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8}>
             {s.phases[phase.index]?.name ?? phase.name}
           </T>
           <T variant="small">{s.phases[phase.index]?.moon ?? phase.moon}</T>
