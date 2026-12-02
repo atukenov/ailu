@@ -671,6 +671,8 @@ export type CalendarPlan = {
   createdAt: string;
   // Its last day is over: it stays as it was, can't be changed or removed. Older servers leave it out.
   past?: boolean;
+  // The caller may change or remove it: their own plan or a shared one, not past. Older servers leave it out.
+  canEdit?: boolean;
 };
 
 // A day other features put on the calendar. birthday: who is me/partner; anniversary: years together

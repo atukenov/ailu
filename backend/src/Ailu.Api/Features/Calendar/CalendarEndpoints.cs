@@ -6,14 +6,15 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Ailu.Api.Features.Calendar;
 
-// Who is "me", "partner" or "both", seen from the caller. Kind is work, friends, family, sport, trip,
+// Who is "me", "partner" or "both", seen from the caller. A partner adds and changes only their own plans
+// ("me") and plans of the two of them ("both"); "partner" is refused, the partner adds those themselves. Kind is work, friends, family, sport, trip,
 // study, date or other. Time is HH:mm or null for the whole day; EndDate defaults to Date. On PATCH a
 // missing field keeps its value, and "allDay": true clears the time.
 public sealed record CalendarPlanRequest(string? Title, string? Kind, string? Who, DateOnly? Date, DateOnly? EndDate,
     TimeOnly? Time, bool? AllDay);
 
 public sealed record CalendarPlanDto(Guid Id, string Title, string Kind, string Who, DateOnly Date, DateOnly EndDate,
-    string? Time, bool CreatedByMe, DateTimeOffset CreatedAt, bool Past);
+    string? Time, bool CreatedByMe, DateTimeOffset CreatedAt, bool Past, bool CanEdit);
 
 // Plans and events overlapping [From, To], by date. Used counts every plan the couple has, past ones
 // too, which is what the limit counts. A plan whose last day is over is Past: it stays as it was.
@@ -64,7 +65,11 @@ public static class CalendarEndpoints
 
     public static CalendarPlanDto ToDto(CalendarPlan p, CoupleScope scope, DateOnly today) =>
         new(p.Id, p.Title, p.Kind.ToString().ToLowerInvariant(), WhoOf(p, scope.UserId), p.Date, p.EndDate,
-            p.Time?.ToString("HH:mm"), p.CreatedById == scope.UserId, p.CreatedAt, IsPast(p, today));
+            p.Time?.ToString("HH:mm"), p.CreatedById == scope.UserId, p.CreatedAt, IsPast(p, today),
+            !IsPast(p, today) && IsMineToChange(p, scope.UserId));
+
+    // Each partner changes or removes only their own plans; a plan of the two of them, either one (Lev, 2026-12-02).
+    public static bool IsMineToChange(CalendarPlan p, Guid me) => p.OwnerId is null || p.OwnerId == me;
 
     // A plan is past once its last day is over; until then (today included) it can still change.
     public static bool IsPast(CalendarPlan p, DateOnly today) => p.EndDate < today;
@@ -113,7 +118,7 @@ public static class CalendarEndpoints
             : $"В бесплатной версии в календаре до {limit} планов. В Plus — до {Plans.PlusCalendarPlans}.");
     }
 
-    // Shared: either partner can change or remove any plan still ahead. A past one stays as it was.
+    // Own and shared plans still ahead can change; the partner's own plans are theirs. A past one stays as it was.
     private static async Task<IResult> Update(Guid id, CalendarPlanRequest body, HttpContext http, AiluDb db, TimeProvider clock,
         CancellationToken ct)
     {
@@ -123,12 +128,13 @@ public static class CalendarEndpoints
         if (plan is null) return NotFound();
         var today = CoupleCalendar.Today(scope.Couple, clock);
         if (IsPast(plan, today)) return PlanPast();
+        if (!IsMineToChange(plan, scope.UserId)) return NotYours();
         if (Apply(body, plan, scope, today, creating: false) is { } invalid) return invalid;
         await db.SaveChangesAsync(ct);
         return Results.Ok(ToDto(plan, scope, today));
     }
 
-    // Only a plan still ahead (or today's) can be removed, which frees its slot.
+    // Only a plan still ahead (or today's), and one's own or a shared one, can be removed, which frees its slot.
     private static async Task<IResult> Delete(Guid id, HttpContext http, AiluDb db, TimeProvider clock, CancellationToken ct)
     {
         var scope = await CurrentUser.CoupleAsync(http.User, db, ct);
@@ -138,14 +144,19 @@ public static class CalendarEndpoints
             .SingleOrDefaultAsync(p => p.Id == id && p.CoupleId == scope.Couple.Id, ct);
         if (plan is null) return NotFound();
         if (IsPast(plan, today)) return PlanPast();
+        if (!IsMineToChange(plan, scope.UserId)) return NotYours();
         // The day check is repeated in the delete itself, in case midnight passed in between.
-        var deleted = await db.CalendarPlans.Where(p => p.Id == id && p.CoupleId == scope.Couple.Id && p.EndDate >= today)
+        var deleted = await db.CalendarPlans.Where(p => p.Id == id && p.CoupleId == scope.Couple.Id && p.EndDate >= today &&
+                (p.OwnerId == null || p.OwnerId == scope.UserId))
             .ExecuteDeleteAsync(ct);
         return deleted == 0 ? NotFound() : Results.NoContent();
     }
 
     private static IResult PlanPast() =>
         Errors.Conflict("plan_past", "Прошедший план остаётся в вашем календаре как есть: его уже не изменить и не удалить.");
+
+    private static IResult NotYours() =>
+        Errors.Forbidden("plan_not_yours", "Это план партнёра: изменить или удалить его может только сам партнёр.");
 
     private static IResult? Apply(CalendarPlanRequest body, CalendarPlan p, CoupleScope scope, DateOnly today, bool creating)
     {
@@ -173,7 +184,8 @@ public static class CalendarEndpoints
             {
                 case "me": p.OwnerId = scope.UserId; break;
                 case "both": p.OwnerId = null; break;
-                case "partner" when scope.Partner is not null: p.OwnerId = scope.Partner.UserId; break;
+                case "partner":
+                    return Errors.Validation("who", "План партнёра добавляет сам партнёр. Выберите свой или общий план.");
                 default: return Errors.Validation("who", "Выберите, чей это план.");
             }
         }
