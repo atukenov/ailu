@@ -11,7 +11,7 @@ import { localToday } from '@/components/calendar';
 import { InsightCard } from '@/components/insight';
 import { MoodCard } from '@/components/mood';
 import { ProposalMoment, ProposeCard } from '@/components/proposal';
-import { Moon } from '@/components/moon';
+import { MOON_PALETTES, Moon, MoonBurst, StarField } from '@/components/moon';
 import { Pop, Pulse, Tap, tapFeedback } from '@/components/motion';
 import { PetFigure } from '@/components/pet';
 import { QuickActions } from '@/components/quick-actions';
@@ -20,6 +20,7 @@ import { Colors, Radius, Spacing, Tones, type Tone } from '@/constants/theme';
 import { useStrings } from '@/i18n';
 import type { Strings } from '@/i18n/ru';
 import { registerForPush } from '@/notifications';
+import { deviceStore } from '@/device-store';
 import { useSession } from '@/session';
 import { buyStreakRestore, restorePrice } from '@/purchases';
 import { openPaywall, upsells } from '@/upsells';
@@ -255,18 +256,49 @@ function QuickNav({ premium }: { premium: boolean }) {
   );
 }
 
-// Each phase lights another quarter of the disc, filling smoothly within the phase; the
-// supermoon is a full disc with a glow.
-function moonFill(p: Phase) {
-  return p.index >= 4 ? 1 : (p.index + p.fill) / 4;
+// How much of the moon is lit, so the shape matches the phase's name: a thin sliver growing at the new
+// moon, a crescent, half at the first quarter, a fat gibbous, then full (and the supermoon).
+const MOON_LIGHT: [number, number][] = [
+  [0.06, 0.16],
+  [0.18, 0.4],
+  [0.46, 0.6],
+  [0.66, 0.93],
+];
+function moonLight(p: Phase) {
+  const band = MOON_LIGHT[p.index];
+  return band ? band[0] + (band[1] - band[0]) * p.fill : 1;
+}
+
+// Remembers the last phase this phone saw, so reaching a new one bursts into sparks once.
+const PHASE_SEEN_KEY = 'moon.phaseSeen';
+function useNewPhase(phase: Phase) {
+  const step = phase.cycle * 10 + phase.index;
+  const [burst, setBurst] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void deviceStore.read(PHASE_SEEN_KEY).then((seen) => {
+      if (!live) return;
+      if (seen !== null && Number(seen) < step) setBurst(true);
+      if (seen === null || Number(seen) !== step) void deviceStore.write(PHASE_SEEN_KEY, String(step));
+    });
+    return () => {
+      live = false;
+    };
+  }, [step]);
+  return burst;
 }
 
 function PhaseCard({ phase, streak, date }: { phase: Phase; streak: Streak; date: string }) {
   const s = useStrings();
+  const burst = useNewPhase(phase);
   return (
     <Card tone="gold" style={styles.phaseCard}>
+      <StarField color={MOON_PALETTES[phase.index]?.lit} glow={MOON_PALETTES[phase.index]?.glow} />
       <View style={styles.phaseRow}>
-        <Moon fill={moonFill(phase)} glow={phase.index === 5} size={64} />
+        <View>
+          <Moon fill={moonLight(phase)} glow={phase.index === 5} phase={phase.index} ring={phase.nextAt !== null ? phase.fill : 1} size={72} />
+          <MoonBurst size={72} color={MOON_PALETTES[phase.index]?.glow ?? Colors.gold} play={burst} />
+        </View>
         <View style={styles.phaseText}>
           {phase.cycle > 1 && <T variant="label">{s.cycle(phase.cycle)}</T>}
           <T variant="heading" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
