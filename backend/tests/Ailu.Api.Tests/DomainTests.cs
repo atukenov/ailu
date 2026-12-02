@@ -53,29 +53,15 @@ public class StreakTests
     [Fact]
     public void Same_day_twice_counts_once() => Assert.Equal(2, Run(0, 1, 1).Days);
 
+    // No free forgiven night (Lev, 2026-12-02): any missed day breaks the streak.
     [Fact]
-    public void One_missed_night_is_forgiven()
+    public void One_missed_night_restarts()
     {
         var s = Run(0, 1, 3);
-        Assert.Equal(3, s.Days);
-        Assert.Equal(D0.AddDays(2), s.ForgivenOn);
+        Assert.Equal(1, s.Days);
+        Assert.Null(s.ForgivenOn);
+        Assert.Equal((2, D0.AddDays(1)), (s.LostDays, s.LostLastDay));
     }
-
-    [Fact]
-    public void Second_miss_within_a_week_restarts()
-    {
-        Assert.Equal(1, Run(0, 2, 4).Days);
-    }
-
-    [Fact]
-    public void Misses_a_week_apart_are_both_forgiven()
-    {
-        // Missed day 1 and day 8.
-        Assert.Equal(9, Run(0, 2, 3, 4, 5, 6, 7, 9, 10).Days);
-    }
-
-    [Fact]
-    public void Two_missed_nights_restart() => Assert.Equal(1, Run(0, 1, 4).Days);
 
     [Fact]
     public void Current_shows_streak_while_it_can_still_continue()
@@ -83,21 +69,19 @@ public class StreakTests
         var s = Run(0, 1, 2);
         Assert.Equal(3, Streak.Current(s, D0.AddDays(2)));
         Assert.Equal(3, Streak.Current(s, D0.AddDays(3)));
-        Assert.Equal(3, Streak.Current(s, D0.AddDays(4))); // one night can still be forgiven
-        Assert.Equal(0, Streak.Current(s, D0.AddDays(5)));
+        Assert.Equal(0, Streak.Current(s, D0.AddDays(4)));
     }
 
     [Fact]
-    public void Live_streak_has_nothing_to_restore() => Assert.Null(Streak.Offer(Run(0, 1, 2), D0.AddDays(4)));
+    public void Live_streak_has_nothing_to_restore() => Assert.Null(Streak.Offer(Run(0, 1, 2), D0.AddDays(3)));
 
     [Fact]
-    public void Lapsed_streak_pays_for_missed_days_the_free_night_does_not_cover()
+    public void Lapsed_streak_needs_one_restore_per_missed_day()
     {
         var s = Run(0, 1, 2);
         var offer = Streak.Offer(s, D0.AddDays(6))!; // missed days 3, 4 and 5
         Assert.Equal(3, offer.Days);
-        Assert.Equal(D0.AddDays(3), offer.Forgiven);
-        Assert.Equal([D0.AddDays(4), D0.AddDays(5)], offer.PaidDays);
+        Assert.Equal([D0.AddDays(3), D0.AddDays(4), D0.AddDays(5)], offer.MissedDays);
 
         var restored = Streak.Restore(s, D0.AddDays(6), offer);
         Assert.Equal(3, Streak.Current(restored, D0.AddDays(6)));
@@ -111,7 +95,7 @@ public class StreakTests
         Assert.Equal(2, s.Days);
         var offer = Streak.Offer(s, D0.AddDays(8))!;
         Assert.Equal(5, offer.Days);
-        Assert.Equal([D0.AddDays(6)], offer.PaidDays);
+        Assert.Equal([D0.AddDays(5), D0.AddDays(6)], offer.MissedDays);
 
         var restored = Streak.Restore(s, D0.AddDays(8), offer);
         Assert.Equal(7, restored.Days);
@@ -126,20 +110,12 @@ public class StreakTests
     public void Up_to_seven_missed_days_can_be_restored()
     {
         var s = Run(0, 1, 2);
-        Assert.Equal(7, Streak.Offer(s, D0.AddDays(10))!.PaidDays.Count + 1); // days 3..9 missed, one night forgiven
+        Assert.Equal(7, Streak.Offer(s, D0.AddDays(10))!.MissedDays.Count); // days 3..9 missed
         Assert.Null(Streak.Offer(s, D0.AddDays(11))); // 8 missed days: start from the beginning
 
         // Starting over after eight missed days leaves nothing to restore either.
         Assert.NotNull(Streak.Offer(Run(0, 1, 2, 10), D0.AddDays(10)));
         Assert.Null(Streak.Offer(Run(0, 1, 2, 11), D0.AddDays(11)));
-    }
-
-    [Fact]
-    public void Night_forgiven_this_week_is_paid_for()
-    {
-        var s = Run(0, 2, 3, 5); // forgave day 1, then missing day 4 restarted the streak
-        Assert.Equal(1, s.Days);
-        Assert.Equal([D0.AddDays(4)], Streak.Offer(s, D0.AddDays(5))!.PaidDays);
     }
 }
 

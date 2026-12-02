@@ -302,9 +302,8 @@ public class DailyLoopTests
         Assert.Equal(1, await Day(both: true));
         Assert.Equal(2, await Day(both: true));
         Assert.Equal(2, await Day(both: false)); // only one partner: day not counted, streak not broken yet
-        Assert.Equal(3, await Day(both: true));  // the missed night is forgiven
-        Assert.Equal(3, await Day(both: false));
-        Assert.Equal(1, await Day(both: true));  // second miss in a week starts over
+        Assert.Equal(1, await Day(both: true));  // a missed day breaks the streak (no free night any more)
+        Assert.Equal(2, await Day(both: true));
     }
 
     [Fact]

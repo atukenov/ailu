@@ -49,7 +49,7 @@ public sealed class StreakService(AiluDb db, IEnumerable<IStoreClient> stores, B
         {
             var freeLeft = await FreeLeftAsync(c, today, ct);
             var bought = await BoughtLeftAsync(c, ct);
-            var missed = offer.PaidDays.Count;
+            var missed = offer.MissedDays.Count;
             var product = options.StreakRestore;
             restore = new StreakRestoreDto(offer.Days, missed, freeLeft, Plans.FreeStreakRestoresPerMonth, bought,
                 Math.Max(0, missed - freeLeft - bought), product.PriceKzt, product.AppleProductId, product.GoogleProductId);
@@ -71,7 +71,7 @@ public sealed class StreakService(AiluDb db, IEnumerable<IStoreClient> stores, B
         var offer = Streak.Offer(s, today);
         if (offer is null) return Errors.Conflict("nothing_to_restore", "Серия не прерывалась, восстанавливать нечего.");
 
-        var days = offer.PaidDays;
+        var days = offer.MissedDays;
         var free = Math.Min(days.Count, await FreeLeftAsync(c, today, ct));
         var paid = days.Count - free;
         var purchases = paid == 0
