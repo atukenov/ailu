@@ -164,8 +164,12 @@ function Header({ me, emoji, partner, couple, plan }: { me: string; emoji?: stri
         <View style={styles.meta}>
           {couple && (
             <Link href="/together" asChild>
-              <Pressable accessibilityRole="link" accessibilityLabel={s.togetherScreen} hitSlop={8} style={styles.together}>
-                <Text style={styles.togetherText}>
+              <Pressable
+                accessibilityRole="link"
+                accessibilityLabel={s.a11y.togetherDays(s.daysTogether(couple.daysTogether))}
+                hitSlop={10}
+                style={styles.together}>
+                <Text style={styles.togetherText} maxFontSizeMultiplier={1.6}>
                   ♥ {s.daysTogether(couple.daysTogether)} ›
                 </Text>
               </Pressable>
@@ -173,7 +177,7 @@ function Header({ me, emoji, partner, couple, plan }: { me: string; emoji?: stri
           )}
           {plan && (
             <Link href="/profile" asChild>
-              <Pressable accessibilityRole="link" hitSlop={8}>
+              <Pressable accessibilityRole="link" accessibilityLabel={`${s.planTagLabel(plan)}. ${s.a11y.planTag}`} hitSlop={10}>
                 <PlanTag plan={plan} />
               </Pressable>
             </Link>
@@ -192,7 +196,7 @@ function Header({ me, emoji, partner, couple, plan }: { me: string; emoji?: stri
         style={styles.profileButton}>
         {/* Your own initial (or emoji) reads as "me, my settings" better than a menu glyph. */}
         <LinearGradient colors={Tones.pink.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.profileFace}>
-          <Text style={[styles.profileGlyph, !emoji && { color: Tones.pink.onColor }]}>{emoji || me.trim().charAt(0).toUpperCase()}</Text>
+          <Text maxFontSizeMultiplier={1.2} style={[styles.profileGlyph, !emoji && { color: Tones.pink.onColor }]}>{emoji || me.trim().charAt(0).toUpperCase()}</Text>
         </LinearGradient>
       </Tap>
       </TourTarget>
@@ -250,6 +254,8 @@ function QuickNav({ premium }: { premium: boolean }) {
   const s = useStrings();
   // AI picks are Premium: other plans see the tile with a lock, and it opens the paywall.
   const badges = { ...useNavBadges(), ...(premium ? {} : { '/ai-picks': '🔒' }) };
+  // A screen reader hears what the lock means, not the emoji's name.
+  const spoken = (badge: string) => (badge === '🔒' ? s.a11y.premiumOnly : badge);
   return (
     <View style={styles.navRows}>
       {NAV.map((row, r) => (
@@ -261,7 +267,7 @@ function QuickNav({ premium }: { premium: boolean }) {
               <Tap
                 key={item.href}
                 accessibilityRole="button"
-                accessibilityLabel={badge ? `${item.label(s)}, ${badge}` : item.label(s)}
+                accessibilityLabel={badge ? `${item.label(s)}, ${spoken(badge)}` : item.label(s)}
                 onPress={() => {
                   tapFeedback();
                   if (item.href === '/ai-picks' && !premium) openPaywall('ai');
@@ -271,16 +277,19 @@ function QuickNav({ premium }: { premium: boolean }) {
                 <LinearGradient colors={tone.wash} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.navTile, { borderColor: tone.border }]}>
                   <Pop delay={200 + (r * 4 + i) * 60}>
                     <LinearGradient colors={tone.gradient} style={styles.navIcon}>
-                      <Text style={[styles.navGlyph, { color: tone.onColor }]}>{item.glyph}</Text>
+                      <Text maxFontSizeMultiplier={1.2} style={[styles.navGlyph, { color: tone.onColor }]}>
+                        {item.glyph}
+                      </Text>
                     </LinearGradient>
                   </Pop>
-                  <Text style={styles.navLabel} numberOfLines={2}>
+                  {/* Grows with the font size setting, a little: four tiles share a row. */}
+                  <Text style={styles.navLabel} numberOfLines={2} maxFontSizeMultiplier={1.5}>
                     {item.label(s)}
                   </Text>
                 </LinearGradient>
                 {badge && (
                   <View style={[styles.navBadge, { backgroundColor: tone.color }]}>
-                    <Text style={styles.navBadgeText} numberOfLines={1}>
+                    <Text style={[styles.navBadgeText, { color: tone.onColor }]} numberOfLines={1} maxFontSizeMultiplier={1.3}>
                       {badge}
                     </Text>
                   </View>
@@ -333,7 +342,8 @@ function PhaseCard({ phase, streak, date }: { phase: Phase; streak: Streak; date
     <Card tone="gold" style={styles.phaseCard}>
       <StarField color={MOON_PALETTES[phase.index]?.lit} glow={MOON_PALETTES[phase.index]?.glow} />
       <View style={styles.phaseRow}>
-        <View>
+        {/* The phase's name beside it says what the drawing shows. */}
+        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           <Moon fill={moonLight(phase)} glow={phase.index === 5} phase={phase.index} ring={phase.nextAt !== null ? phase.fill : 1} size={72} />
           <MoonBurst size={72} color={MOON_PALETTES[phase.index]?.glow ?? Colors.gold} play={burst} />
         </View>
@@ -345,7 +355,7 @@ function PhaseCard({ phase, streak, date }: { phase: Phase; streak: Streak; date
           <T variant="small">{s.phases[phase.index]?.moon ?? phase.moon}</T>
         </View>
         <Pop delay={250}>
-          <Text style={styles.nur}>
+          <Text style={styles.nur} accessibilityLabel={s.a11y.nur(s.number(phase.earned))} maxFontSizeMultiplier={1.5}>
             {s.number(phase.earned)}
             {'\n'}
             <Text style={styles.nurUnit}>{s.nur}</Text>
@@ -728,7 +738,8 @@ function Answer({ label, text }: { label: string; text: string }) {
 // Waiting on the partner breathes softly; a finished step shows in mint.
 function Status({ text, done }: { text: string; done?: boolean }) {
   return (
-    <View style={[styles.status, done && styles.statusDone]}>
+    // Read out when it appears, so a screen reader user hears that the partner's step is awaited or done.
+    <View style={[styles.status, done && styles.statusDone]} accessible accessibilityLabel={text} accessibilityLiveRegion="polite">
       {done ? (
         <Pop>
           <Text style={styles.statusIcon}>✓</Text>
@@ -799,7 +810,8 @@ const styles = StyleSheet.create({
     borderColor: Colors.background,
     alignItems: 'center',
   },
-  navBadgeText: { color: '#FFFFFF', fontSize: 11, lineHeight: 14, fontWeight: '800' },
+  // Dark text on the tone: white on gold or mint was under 2:1.
+  navBadgeText: { fontSize: 11, lineHeight: 14, fontWeight: '800' },
   phaseCard: { gap: 10 },
   phaseRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   phaseText: { flex: 1, gap: 2 },
@@ -859,7 +871,8 @@ const styles = StyleSheet.create({
   hearts: { flexDirection: 'row', gap: 2 },
   heart: { fontSize: 20, lineHeight: 24, fontWeight: '700' },
   heartOn: { color: Colors.accent },
-  heartOff: { color: 'rgba(255, 255, 255, 0.28)' },
+  // Bright enough to see against the card (3:1 for a graphic); it was 0.28 (2.4:1).
+  heartOff: { color: 'rgba(255, 255, 255, 0.5)' },
   streakHint: { color: Colors.textMuted },
   streakHintTurn: { color: Colors.accent, fontWeight: '700' },
   petChoices: { flexDirection: 'row', justifyContent: 'space-around' },

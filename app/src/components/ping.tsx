@@ -19,7 +19,7 @@ import Animated, {
 
 import { api } from '@/api/client';
 import type { Gender, Ping, PingKind, PingState } from '@/api/types';
-import { Burst, Pulse, Tap, tapFeedback } from '@/components/motion';
+import { Burst, Pulse, Tap, tapFeedback, useCalm } from '@/components/motion';
 import { Button, ErrorText, T } from '@/components/ui';
 import { Colors, Radius, Spacing, Tones } from '@/constants/theme';
 import { useStrings } from '@/i18n';
@@ -253,6 +253,7 @@ const HEARTS = ['💗', '❤', '💕', '❤', '💖', '❤', '💗', '💞', '�
 const HEART_COLORS = [Colors.accent, Colors.coral, '#FF6F9C', Colors.lavender];
 
 function RisingHearts() {
+  const calm = useCalm();
   const { width, height } = useWindowDimensions();
   // Fixed per mount, so a re-render doesn't reshuffle them mid-flight.
   const hearts = useMemo(
@@ -267,8 +268,10 @@ function RisingHearts() {
       })),
     [width],
   );
+  // Flying hearts are only motion: with reduce motion on, the card says it all.
+  if (calm) return null;
   return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+    <View style={StyleSheet.absoluteFill} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       {hearts.map((h, i) => (
         <Heart key={i} {...h} height={height} />
       ))}
@@ -308,19 +311,25 @@ const DAWN = ['rgba(255, 210, 122, 0.0)', 'rgba(255, 178, 94, 0.28)'] as const;
 // The sun climbs from the bottom edge with slow-turning rays behind it.
 function Sunrise() {
   const { height } = useWindowDimensions();
-  const rise = useSharedValue(0);
+  const calm = useCalm();
+  const rise = useSharedValue(calm ? 1 : 0);
   const turn = useSharedValue(0);
   useEffect(() => {
+    // Reduce motion: the sun is simply up, its rays still.
+    if (calm) {
+      rise.set(1);
+      return;
+    }
     rise.set(withTiming(1, { duration: 1600, easing: Easing.out(Easing.cubic) }));
     turn.set(withRepeat(withTiming(1, { duration: 12_000, easing: Easing.linear }), -1, false));
-  }, [rise, turn]);
+  }, [rise, turn, calm]);
   const sun = useAnimatedStyle(() => ({
     transform: [{ translateY: (1 - rise.get()) * height * 0.35 }],
     opacity: rise.get(),
   }));
   const rays = useAnimatedStyle(() => ({ transform: [{ rotate: `${turn.get() * 360}deg` }] }));
   return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+    <View style={StyleSheet.absoluteFill} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <LinearGradient colors={DAWN} style={styles.dawn} />
       <Animated.View style={[styles.sunBox, sun]}>
         <Animated.View style={[styles.rays, rays]}>
@@ -336,10 +345,15 @@ function Sunrise() {
 }
 
 function Sparkles() {
-  const t = useSharedValue(0);
+  const calm = useCalm();
+  const t = useSharedValue(calm ? 0.7 : 0);
   useEffect(() => {
+    if (calm) {
+      t.set(0.7);
+      return;
+    }
     t.set(withRepeat(withSequence(withTiming(1, { duration: 900 }), withTiming(0.3, { duration: 900 })), -1, false));
-  }, [t]);
+  }, [t, calm]);
   const style = useAnimatedStyle(() => ({ opacity: t.get() }));
   return (
     <Animated.View style={[StyleSheet.absoluteFill, style]}>

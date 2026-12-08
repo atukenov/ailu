@@ -101,7 +101,12 @@ export default function MemoryScreen() {
       {m.photos.length > 1 && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.thumbs}>
           {m.photos.map((p, i) => (
-            <Pressable key={p.id} onPress={() => setShown(i)} accessibilityRole="imagebutton">
+            <Pressable
+              key={p.id}
+              onPress={() => setShown(i)}
+              accessibilityRole="imagebutton"
+              accessibilityLabel={s.a11y.photo(i + 1, m.photos.length)}
+              accessibilityState={{ selected: i === shown }}>
               <Image
                 source={{ uri: photoUrl(p.thumb) }}
                 style={[styles.thumb, i === shown && styles.thumbSelected]}

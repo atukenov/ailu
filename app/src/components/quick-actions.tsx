@@ -3,7 +3,7 @@ import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { PanResponder, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, PanResponder, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, useAnimatedStyle, withSpring, ZoomIn, ZoomOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -92,6 +92,7 @@ export function QuickActions() {
       queryClient.setQueryData(['pings'], state);
       setBurst((n) => n + 1);
       setNote(s.quickPingSent);
+      AccessibilityInfo.announceForAccessibility(s.quickPingSent);
       if (Platform.OS !== 'web') void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
     },
     // Too soon or the day's pings are used up: the ping screen says when the next one can go.
@@ -211,7 +212,9 @@ export function QuickActions() {
           pointerEvents="none"
           style={[styles.caption, { bottom: bottom + BUTTON + RADIUS + OPTION / 2 + Spacing.three }]}
         >
-          <Text style={styles.captionText}>{caption}</Text>
+          <Text style={styles.captionText} maxFontSizeMultiplier={1.6}>
+            {caption}
+          </Text>
         </Animated.View>
       )}
       <View style={[styles.anchor, { bottom: bottom + BUTTON / 2 - FAN / 2 }]} pointerEvents="box-none">
@@ -240,7 +243,9 @@ export function QuickActions() {
                     colors={tone.gradient}
                     style={[styles.optionFill, { borderColor: on ? Colors.text : tone.border }]}
                   >
-                    <Text style={styles.optionGlyph}>{a.glyph}</Text>
+                    <Text style={styles.optionGlyph} maxFontSizeMultiplier={1.2}>
+                      {a.glyph}
+                    </Text>
                   </LinearGradient>
                 </Pressable>
               </Animated.View>
@@ -250,19 +255,32 @@ export function QuickActions() {
           {...responder.panHandlers}
           accessible
           accessibilityRole="button"
-          accessibilityLabel={s.quickTitle}
-          accessibilityHint={s.quickHint}
+          accessibilityLabel={myMove ? `${s.quickTitle}. ${s.a11y.chessTurn}` : s.quickTitle}
+          accessibilityHint={s.a11y.quickHint}
+          accessibilityState={{ expanded: !!open }}
+          // A screen reader's double tap never reaches the drag handler above, so it opens the fan here;
+          // each action can also be picked straight from the reader's actions list.
+          accessibilityActions={[{ name: 'activate' }, ...ACTIONS.map((a) => ({ name: a.id, label: a.label(s) }))]}
+          onAccessibilityAction={(e) => {
+            const name = e.nativeEvent.actionName;
+            if (name === 'activate') setMode(open ? null : 'tap');
+            else if (ACTIONS.some((a) => a.id === name)) run(name as ActionId);
+          }}
           style={styles.buttonBox}
         >
           <TourTarget id="quick">
             <LinearGradient colors={Tones.pink.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.button}>
-              <Animated.Text style={[styles.plus, turn]}>+</Animated.Text>
+              <Animated.Text style={[styles.plus, turn]} maxFontSizeMultiplier={1.2}>
+                +
+              </Animated.Text>
             </LinearGradient>
           </TourTarget>
           {burst > 0 && <Burst key={burst} size={160} />}
           {myMove && !open && (
-            <View pointerEvents="none" style={styles.chessDot} accessibilityLabel={s.chessYourTurn}>
-              <Text style={styles.chessDotText}>♞</Text>
+            <View pointerEvents="none" style={styles.chessDot}>
+              <Text style={styles.chessDotText} maxFontSizeMultiplier={1.2}>
+                ♞
+              </Text>
             </View>
           )}
         </View>

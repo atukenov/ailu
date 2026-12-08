@@ -168,7 +168,20 @@ export function MoodCard({ partnerName, pollMs }: { partnerName: string; pollMs:
         </>
       )}
 
-      <View style={styles.week} accessibilityLabel={s.moodWeek}>
+      {/* One spoken line for the week instead of seven rows of unnamed faces. */}
+      <View
+        style={styles.week}
+        accessible
+        accessibilityLabel={[
+          s.moodWeek,
+          ...mood.data.days.map((day) =>
+            s.a11y.moodWeekDay(
+              weekday(day.date, s.weekdays),
+              day.mine ? s.moodLevels[day.mine.mood] : s.a11y.moodNoMark,
+              day.partner ? s.moodLevels[day.partner.mood] : s.a11y.moodNoMark,
+            ),
+          ),
+        ].join('. ')}>
         {mood.data.days.map((day) => (
           <View key={day.date} style={styles.day}>
             <T variant="small">{weekday(day.date, s.weekdays)}</T>

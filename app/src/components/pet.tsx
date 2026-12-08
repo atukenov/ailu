@@ -13,7 +13,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import type { PetExtraId, PetKind, PetMood, PetOutfit } from '@/api/types';
-import { Halo } from '@/components/motion';
+import { Halo, useCalm } from '@/components/motion';
 import { Colors } from '@/constants/theme';
 
 // The couple's pet, drawn from plain rounded views like the moon, so it looks the same everywhere and
@@ -138,7 +138,8 @@ export function PetFigure({
   const bodyPart = (fx: number, fy: number) => [bx + b.bodyW * fx, bodyTop + b.bodyH * fy] as const;
 
   return (
-    <View style={{ width: size, height: size }} pointerEvents="none">
+    // A drawing: whoever shows it says in words what it is (the pet's name and mood).
+    <View style={{ width: size, height: size }} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       {legend && <Halo size={size * 0.8} color={Colors.gold} strength={1.4} />}
       <Moving
         mood={mood}
@@ -712,12 +713,19 @@ function Moving({ mood, u, trick, wave, style, children }: {
   children: ReactNode;
 }) {
   const happy = isHappy(mood);
+  const calm = useCalm();
   const t = useSharedValue(0);
-  const enter = useSharedValue(mood === 'revived' ? 0.6 : 1);
+  const enter = useSharedValue(mood === 'revived' && !calm ? 0.6 : 1);
   const jump = useSharedValue(0);
   const spin = useSharedValue(0);
 
   useEffect(() => {
+    // Reduce motion: the pet stands still, its face alone shows how it is.
+    if (calm) {
+      t.set(happy ? 0 : 0.5);
+      enter.set(1);
+      return;
+    }
     if (happy)
       t.set(
         withRepeat(
@@ -731,10 +739,10 @@ function Moving({ mood, u, trick, wave, style, children }: {
       );
     else t.set(withRepeat(withTiming(1, { duration: 1300, easing: Easing.inOut(Easing.sin) }), -1, true));
     if (mood === 'revived') enter.set(withSpring(1, { damping: 7, stiffness: 160 }));
-  }, [mood, happy, t, enter]);
+  }, [mood, happy, t, enter, calm]);
 
   useEffect(() => {
-    if (!trick) return;
+    if (!trick || calm) return;
     if (trick.name === 'jump')
       jump.set(
         withSequence(
@@ -755,7 +763,7 @@ function Moving({ mood, u, trick, wave, style, children }: {
         ),
       );
     // A new `n` plays the trick again.
-  }, [trick?.n, trick?.name, jump, spin, wave, trick]);
+  }, [trick?.n, trick?.name, jump, spin, wave, trick, calm]);
 
   const animated = useAnimatedStyle(() => {
     const v = t.get();
@@ -777,20 +785,30 @@ function Moving({ mood, u, trick, wave, style, children }: {
 
 // A tear that runs down and starts again.
 function Tear({ style, delay }: { style: ViewStyle; delay: number }) {
-  const t = useSharedValue(0);
+  const calm = useCalm();
+  const t = useSharedValue(calm ? 0.3 : 0);
   useEffect(() => {
+    if (calm) {
+      t.set(0.3);
+      return;
+    }
     t.set(withDelay(delay, withRepeat(withTiming(1, { duration: 1600, easing: Easing.in(Easing.quad) }), -1)));
-  }, [t, delay]);
+  }, [t, delay, calm]);
   const animated = useAnimatedStyle(() => ({ opacity: 1 - t.get(), transform: [{ translateY: 14 * t.get() }] }));
   return <Animated.View style={[style, animated]} />;
 }
 
 // A little sign floating up beside the pet: a heart when it is back, a sparkle when it is happy.
 function Float({ text, size, color, style }: { text: string; size: number; color: string; style: ViewStyle }) {
-  const t = useSharedValue(0);
+  const calm = useCalm();
+  const t = useSharedValue(calm ? 0.5 : 0);
   useEffect(() => {
+    if (calm) {
+      t.set(0.5);
+      return;
+    }
     t.set(withRepeat(withTiming(1, { duration: 2400, easing: Easing.out(Easing.quad) }), -1));
-  }, [t]);
+  }, [t, calm]);
   const animated = useAnimatedStyle(() => ({
     opacity: Math.sin(Math.PI * t.get()),
     transform: [{ translateY: -size * 0.12 * t.get() }],
