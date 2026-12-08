@@ -218,8 +218,8 @@ EAS при первой сборке сам создаёт идентифика�
 
 | Поле | Значение |
 | --- | --- |
-| Name | `Ailu — для двоих` |
-| Subtitle | `Одно дело в день вместе` |
+| Name | `Ailu — приложение для пар` (если приложение уже создано со старым названием «Ailu — для двоих», поменяйте его в **App Information → Name**: до первой публикации это можно сделать в любой момент) |
+| Subtitle | `Вопросы, задания и игры вдвоём` |
 | Bundle ID | `kz.ailu.app` (меняется только до первой загрузки сборки) |
 | SKU | `ailu` |
 | Primary Language | Russian |
@@ -332,7 +332,8 @@ EAS при первой сборке сам создаёт идентифика�
 1. **Previews and Screenshots:**
    - Вкладка **iPhone 6.9" Display**: 3–10 скриншотов 1320 × 2868 (или 1290 × 2796), PNG или JPG без прозрачности. Готовые: `store/screenshots/ru/ios/` (6 штук, новый интерфейс). Меньшие размеры iPhone Apple возьмёт из 6.9" автоматически.
    - iPad не нужен: в `app/app.json` стоит `supportsTablet: false`.
-2. **Promotional Text, Description, Keywords:** из [`store/listing-ru.md`](store/listing-ru.md) (скопируйте как есть, лимиты проверены скриптом `node store/check-listing.mjs`).
+2. **Promotional Text, Description, Keywords:** из [`store/listing-ru.md`](store/listing-ru.md) (скопируйте как есть, лимиты проверены скриптом `node store/check-listing.mjs`). Ключевые слова вставляйте одной строкой, через запятую без пробелов. Почему выбраны именно эти слова: конец `store/listing-ru.md`.
+   - **По желанию, для поиска в Казахстане:** справа вверху от языка **Russian** → **+** → **English (U.K.)** и тексты из [`store/listing-en.md`](store/listing-en.md). Это второе поле ключевых слов (там казахские и дополнительные русские слова). Скриншоты можно те же. Если App Store Connect предлагает **Kazakh**, добавьте и его с текстами из [`store/listing-kk.md`](store/listing-kk.md).
 3. **Support URL:** `https://ailu-weld.vercel.app/support-ru.html`. **Marketing URL:** `https://ailu-weld.vercel.app/`.
 4. **Version:** `1.0.0` (должна совпасть с `version` в `app/app.json`). **Copyright:** `2026 <ваше ТОО или ФИО>`.
 5. **Build:** появится через 15–30 минут после `eas submit` (раздел 7). Нажмите **+** (Add Build) и выберите сборку. Вопрос про шифрование (**Export Compliance**) не появится: в `app/app.json` уже стоит `usesNonExemptEncryption: false` (приложение использует только HTTPS). Если всё же спросит: «None of the algorithms mentioned above».
@@ -384,7 +385,7 @@ EAS при первой сборке сам создаёт идентифика�
 ### 5.1 Создать приложение [сделать]
 
 1. **Home → Create app**.
-2. App name `Ailu — для двоих`, Default language **Russian – ru-RU**, App or game **App**, Free or paid **Free**.
+2. App name `Ailu — приложение для пар`, Default language **Russian – ru-RU**, App or game **App**, Free or paid **Free**.
 3. Отметьте обе декларации (Developer Program Policies, US export laws) → **Create app**.
 4. Пакет `kz.ailu.app` закрепится первой загруженной сборкой (5.3) и потом не меняется.
 
@@ -475,7 +476,7 @@ ID должны совпасть с `backend/src/Ailu.Api/Infrastructure/Billing
 ### 5.8 Карточка магазина (Grow users → Store presence) [сделать]
 
 1. **Main store listing** (русский по умолчанию):
-   - App name `Ailu — для двоих` (30), Short description и Full description из [`store/listing-ru.md`](store/listing-ru.md).
+   - App name `Ailu — приложение для пар` (30), Short description и Full description из [`store/listing-ru.md`](store/listing-ru.md).
    - **App icon:** 512 × 512 PNG, готовый файл `brand/png/play-store-icon-512.png`.
    - **Feature graphic:** 1024 × 500, готовый файл `store/graphics/play-feature-graphic.png` (исходник рядом, `.html`).
    - **Phone screenshots:** 2–8 штук, 1080 × 1920, из `store/screenshots/ru/android/`.
