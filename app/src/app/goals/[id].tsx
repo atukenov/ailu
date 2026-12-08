@@ -11,6 +11,7 @@ import { ReorderList } from '@/components/reorder';
 import { Button, Card, Centered, Chip, ErrorText, ProgressBar, RoundButton, Screen, T, TopBar } from '@/components/ui';
 import { Colors, Radius, Spacing, Tones } from '@/constants/theme';
 import { useStrings } from '@/i18n';
+import { askForReviewAfter } from '@/rate-app';
 
 const POLL_MS = 30_000;
 
@@ -226,6 +227,8 @@ function StepRow({
     mutationFn: (on: boolean) => api.markStep(goalId, step.id, on),
     onSuccess: (g) => {
       onChange(g);
+      // The step that finished the goal: a good time to maybe ask for a store rating.
+      if (g.state === 'done') void askForReviewAfter('goal');
       // A confirmed step earns нұр; let the home screen pick that up.
       void queryClient.invalidateQueries({ queryKey: ['today'] });
     },

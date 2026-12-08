@@ -23,6 +23,7 @@ import { registerForPush } from '@/notifications';
 import { deviceStore } from '@/device-store';
 import { useSession } from '@/session';
 import { buyStreakRestore, restorePrice } from '@/purchases';
+import { askForReviewAfter, noteFirstSeen } from '@/rate-app';
 import { openPaywall, upsells } from '@/upsells';
 import { usePullRefresh } from '@/refresh';
 
@@ -41,7 +42,15 @@ export default function TodayScreen() {
   // Only reachable in a couple, which is when there is something to notify about.
   useEffect(() => {
     registerForPush();
+    void noteFirstSeen();
   }, []);
+
+  // A week-plus streak counted today is a happy moment: maybe ask for a store rating (rarely, see rate-app.ts).
+  const streakDays = today.data?.streak.days ?? 0;
+  const countedToday = !!today.data && today.data.streak.lastDay === today.data.date;
+  useEffect(() => {
+    if (countedToday && streakDays >= 7) void askForReviewAfter('streak');
+  }, [countedToday, streakDays]);
 
   // The plan and the couple decide which cards show between others (upsells); waiting for
   // them keeps those cards from popping in and shifting the screen after it appears.

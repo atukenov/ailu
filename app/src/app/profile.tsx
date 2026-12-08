@@ -14,6 +14,7 @@ import { Button, Card, Chip, ErrorText, Screen, T, TopBar } from '@/components/u
 import { Spacing } from '@/constants/theme';
 import { useStrings } from '@/i18n';
 import { manageSubscription, restorePurchases, startTrial, useBilling } from '@/purchases';
+import { canRate, openStoreRating } from '@/rate-app';
 import { useSession } from '@/session';
 
 // English is left out until it is translated (see i18n/index.ts).
@@ -240,6 +241,14 @@ export default function Profile() {
           )}
           {sub?.provider !== 'gift' && sub?.provider !== 'promo' && <T variant="small">{s.planCancelAnytime}</T>}
           <ErrorText error={trial.error ?? restore.error ?? manage.error} />
+        </Card>
+      )}
+
+      {canRate && (
+        <Card tone="gold">
+          <T variant="label">{s.rateTitle}</T>
+          <T variant="secondary">{s.rateHint}</T>
+          <Button title={s.rateButton} variant="ghost" onPress={() => void openStoreRating()} />
         </Card>
       )}
 
