@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { api } from '@/api/client';
 import { deviceStore } from '@/device-store';
+import { registerTourTarget } from '@/components/walkthrough';
 import { tapFeedback } from '@/components/motion';
 import { isHappy, PetFigure, type PetTrick } from '@/components/pet';
 import { useSeenExtras } from '@/components/pet-wardrobe';
@@ -152,7 +153,14 @@ export function FloatingPet() {
 
   const position = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }, { translateY: y.get() }] }));
 
-  if (!pet || !placed || HIDDEN.some((h) => path === h || path.startsWith(h + '/'))) return null;
+  const hidden = !pet || !placed || HIDDEN.some((h) => path === h || path.startsWith(h + '/'));
+  // The walkthrough lights the pet where it sits now (it floats over the root, so its place is its window place).
+  useEffect(() => {
+    if (hidden) return;
+    return registerTourTarget('pet', async () => ({ x: x.get(), y: y.get(), width: SIZE, height: SIZE }));
+  }, [hidden, x, y]);
+
+  if (hidden || !pet) return null;
 
   // The bubble opens towards the middle of the screen.
   const left = x.get() > width / 2;

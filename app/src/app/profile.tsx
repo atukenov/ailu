@@ -10,6 +10,7 @@ import { Avatar, EmojiPicker, PlanTag } from '@/components/avatar';
 import { DeleteAccountButton } from '@/components/delete-account';
 import { LegalLinks } from '@/components/legal-links';
 import { PastCouples } from '@/components/past-couples';
+import { replayWalkthrough } from '@/components/walkthrough';
 import { Button, Card, Chip, ErrorText, Screen, T, TopBar } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useStrings } from '@/i18n';
@@ -179,6 +180,21 @@ export default function Profile() {
           ))}
         </View>
         <ErrorText error={language.error} />
+      </Card>
+
+      <Card tone="gold">
+        <T variant="label">{s.tourReplayTitle}</T>
+        <T variant="secondary">{s.tourReplayHint}</T>
+        <Button
+          title={s.tourReplay}
+          variant="ghost"
+          onPress={() => {
+            replayWalkthrough();
+            // The tour runs on Today, which is under this sheet (or opened fresh if the profile was opened directly).
+            if (router.canGoBack()) router.back();
+            else router.replace('/');
+          }}
+        />
       </Card>
 
       <Card tone="pink">

@@ -56,7 +56,18 @@ export function Backdrop() {
   );
 }
 
-export function Screen({ children, refreshControl }: { children: ReactNode; refreshControl?: React.ReactElement }) {
+export function Screen({
+  children,
+  refreshControl,
+  scrollRef,
+  onScrollY,
+}: {
+  children: ReactNode;
+  refreshControl?: React.ReactElement;
+  // For a screen that scrolls itself, such as Today bringing a card into view for the walkthrough.
+  scrollRef?: React.Ref<React.ComponentRef<typeof ScrollView>>;
+  onScrollY?: (y: number) => void;
+}) {
   const holders = useRef(0);
   const [locked, setLocked] = useState(false);
   const lock = useCallback((on: boolean) => {
@@ -69,6 +80,9 @@ export function Screen({ children, refreshControl }: { children: ReactNode; refr
       <Backdrop />
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView
+          ref={scrollRef}
+          onScroll={onScrollY ? (e) => onScrollY(e.nativeEvent.contentOffset.y) : undefined}
+          scrollEventThrottle={onScrollY ? 32 : undefined}
           scrollEnabled={!locked}
           contentContainerStyle={styles.scroll}
           keyboardShouldPersistTaps="handled"

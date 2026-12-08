@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { api } from '@/api/client';
 import type { Couple, DailyQuestion, DailyTask, Pet, PetKind, Phase, Plan, Streak, StreakRestore, Today } from '@/api/types';
@@ -15,6 +15,7 @@ import { MOON_PALETTES, Moon, MoonBurst, StarField } from '@/components/moon';
 import { Pop, Pulse, Tap, tapFeedback } from '@/components/motion';
 import { PetFigure } from '@/components/pet';
 import { QuickActions } from '@/components/quick-actions';
+import { TourTarget, Walkthrough } from '@/components/walkthrough';
 import { Button, Card, Centered, ErrorText, Field, ProgressBar, Screen, T } from '@/components/ui';
 import { Colors, Radius, Spacing, Tones, type Tone } from '@/constants/theme';
 import { useStrings } from '@/i18n';
@@ -38,6 +39,8 @@ export default function TodayScreen() {
   const today = useQuery({ queryKey: ['today'], queryFn: api.today, refetchInterval: POLL_MS });
   const [refreshing, refresh] = usePullRefresh();
   const storage = useQuery({ queryKey: ['storage'], queryFn: api.storage });
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const scrollY = useRef(0);
 
   // Only reachable in a couple, which is when there is something to notify about.
   useEffect(() => {
@@ -70,6 +73,8 @@ export default function TodayScreen() {
   return (
     <View style={styles.flex}>
       <Screen
+        scrollRef={scrollRef}
+        onScrollY={(y) => (scrollY.current = y)}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -91,24 +96,44 @@ export default function TodayScreen() {
         }>
         <Header me={user?.name ?? s.someone} emoji={user?.avatarEmoji} partner={partnerName} couple={couple.data ?? null} plan={storage.data?.plan} />
         <ProposalMoment partnerName={partnerName} myGender={user?.gender} pollMs={POLL_MS} />
-        <QuickNav premium={storage.data?.plan === 'premium'} />
-        <PhaseCard phase={today.data.phase} streak={today.data.streak} date={today.data.date} />
+        <TourTarget key="nav" id="nav">
+          <QuickNav premium={storage.data?.plan === 'premium'} />
+        </TourTarget>
+        <TourTarget key="moon" id="moon">
+          <PhaseCard phase={today.data.phase} streak={today.data.streak} date={today.data.date} />
+        </TourTarget>
         {free && couple.data && today.data.streak.days >= 7 && (
           <StreakUpsell coupleId={couple.data.id} days={today.data.streak.days} />
         )}
         {today.data.streak.restore && <RestoreCard restore={today.data.streak.restore} streak={today.data.streak.days} />}
-        {[today.data.task, ...today.data.moreTasks].map((task, i, tasks) => (
-          <TaskCard
-            key={task.id}
-            task={task}
-            index={i}
-            last={i === tasks.length - 1}
-            tasksPerDay={today.data.tasksPerDay}
-            free={free}
-          />
-        ))}
-        <QuestionCard question={today.data.question} partnerName={partnerName} />
-        <PetCard pet={today.data.streak.pet} />
+        {[today.data.task, ...today.data.moreTasks].map((task, i, tasks) => {
+          const card = (
+            <TaskCard
+              key={task.id}
+              task={task}
+              index={i}
+              last={i === tasks.length - 1}
+              tasksPerDay={today.data.tasksPerDay}
+              free={free}
+            />
+          );
+          return i === 0 ? (
+            <TourTarget key={task.id} id="task">
+              {card}
+            </TourTarget>
+          ) : (
+            card
+          );
+        })}
+        <TourTarget key="question" id="question">
+          <QuestionCard question={today.data.question} partnerName={partnerName} />
+        </TourTarget>
+        {/* Until there is a pet, the walkthrough points at this invite instead of the floating pet. */}
+        {!today.data.streak.pet && (
+          <TourTarget key="petCard" id="petCard">
+            <PetCard pet={null} />
+          </TourTarget>
+        )}
         <InsightCard date={today.data.date} />
         <MoodCard partnerName={partnerName} pollMs={POLL_MS} />
         <ProposeCard pollMs={POLL_MS} />
@@ -117,6 +142,8 @@ export default function TodayScreen() {
       </Screen>
       {/* Over the scroll, in the bottom right: hold and slide to an action. */}
       <QuickActions />
+      {/* First launch (and "show the tour" in the profile): a lit walk through what is on Today. */}
+      <Walkthrough ready scrollRef={scrollRef} scrollY={scrollY} />
     </View>
   );
 }
@@ -153,6 +180,7 @@ function Header({ me, emoji, partner, couple, plan }: { me: string; emoji?: stri
           )}
         </View>
       </View>
+      <TourTarget id="profile">
       <Tap
         accessibilityRole="button"
         accessibilityLabel={s.profile}
@@ -167,6 +195,7 @@ function Header({ me, emoji, partner, couple, plan }: { me: string; emoji?: stri
           <Text style={[styles.profileGlyph, !emoji && { color: Tones.pink.onColor }]}>{emoji || me.trim().charAt(0).toUpperCase()}</Text>
         </LinearGradient>
       </Tap>
+      </TourTarget>
     </View>
   );
 }

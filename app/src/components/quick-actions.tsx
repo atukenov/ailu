@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { api } from '@/api/client';
 import { Burst } from '@/components/motion';
+import { TourTarget } from '@/components/walkthrough';
 import { Colors, Radius, Spacing, Tones, type Tone } from '@/constants/theme';
 import { useStrings } from '@/i18n';
 import type { Strings } from '@/i18n/ru';
@@ -253,9 +254,11 @@ export function QuickActions() {
           accessibilityHint={s.quickHint}
           style={styles.buttonBox}
         >
-          <LinearGradient colors={Tones.pink.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.button}>
-            <Animated.Text style={[styles.plus, turn]}>+</Animated.Text>
-          </LinearGradient>
+          <TourTarget id="quick">
+            <LinearGradient colors={Tones.pink.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.button}>
+              <Animated.Text style={[styles.plus, turn]}>+</Animated.Text>
+            </LinearGradient>
+          </TourTarget>
           {burst > 0 && <Burst key={burst} size={160} />}
           {myMove && !open && (
             <View pointerEvents="none" style={styles.chessDot} accessibilityLabel={s.chessYourTurn}>
