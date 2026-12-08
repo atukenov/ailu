@@ -217,6 +217,36 @@ export const ru = {
   insightKicker: 'ИНСАЙТ ДНЯ',
   insightTry: 'Попробуйте сегодня',
 
+  challengeTitle: 'Челлендж недели',
+  challengeUntil: (iso: string) => {
+    const [, m, d] = iso.split('-').map(Number);
+    return `до ${d} ${MONTHS[m - 1]}`;
+  },
+  challengeWeek: (iso: string) => {
+    const [, m, d] = iso.split('-').map(Number);
+    return `Неделя с ${d} ${MONTHS[m - 1]}`;
+  },
+  challengeMark: 'Мы сделали это',
+  challengeConfirm: 'Подтвердить: сделали вместе',
+  challengeWaiting: (name: string) => `Ждём, когда ${name} подтвердит`,
+  challengePartnerMarked: (name: string) => `${name}: «Мы сделали это». Подтвердите, если так и есть.`,
+  challengeUndo: 'Убрать мою отметку',
+  challengeDone: (nur: number) => `Сделано вместе! +${nur} нұр`,
+  challengeStatusOpen: 'Новый',
+  challengeStatusWaiting: 'Ждём партнёра',
+  challengeStatusConfirm: 'Подтвердите',
+  challengeStatusDone: 'Сделано',
+  challengeCouples: (n: number) =>
+    `Уже ${n.toLocaleString('ru-RU')} ${plural(n, 'пара сделала', 'пары сделали', 'пар сделали')} его на этой неделе`,
+  challengeFirst: 'Станьте одной из первых пар, кто сделает его на этой неделе',
+  challengeDoneFirst: 'Вы среди первых пар, кто сделал его на этой неделе',
+  challengePrivacy: 'Челлендж недели один для всех пар в Ailu. Другие видят только число пар, которые его сделали: без имён, ответов и фото.',
+  challengeHistory: 'Ваши челленджи',
+  challengeHistoryCount: (n: number) => `Сделано вместе: ${n}`,
+  challengeHistoryEmpty: 'Здесь появятся челленджи, которые вы сделаете вдвоём.',
+  pulseAnswered: (n: number) =>
+    `Сегодня вместе ${plural(n, 'ответила', 'ответили', 'ответили')} ${n.toLocaleString('ru-RU')} ${plural(n, 'пара', 'пары', 'пар')} в Ailu`,
+
   loveQuiz: 'Языки любви',
   loveQuizKicker: 'ЯЗЫК ЛЮБВИ',
   loveQuizIntro: 'Двенадцать коротких вопросов о том, что для вас значит забота. Каждый отвечает сам, а ответы откроются вам обоим одновременно.',
@@ -1043,6 +1073,7 @@ export const ru = {
     invalid_move: 'Так ходить нельзя.',
     recipe_plan: 'Этот рецепт открывается на тарифе выше.',
     recipe_not_found: 'Такого рецепта нет.',
+    challenge_done: 'Челлендж уже засчитан вам обоим.',
     list_limit: 'На вашем тарифе больше списков не создать. Удалите ненужный или откройте тариф выше.',
     list_full: 'В одном списке до 200 пунктов. Удалите лишнее или начните новый список.',
     list_not_found: 'Этого списка больше нет.',

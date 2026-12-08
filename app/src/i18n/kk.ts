@@ -220,6 +220,34 @@ export const kk: Strings = {
   insightKicker: 'КҮН ИНСАЙТЫ',
   insightTry: 'Бүгін байқап көріңіз',
 
+  challengeTitle: 'Апта челленджі',
+  challengeUntil: (iso: string) => {
+    const [, m, d] = iso.split('-').map(Number);
+    return `${d} ${MONTHS[m - 1]} дейін`;
+  },
+  challengeWeek: (iso: string) => {
+    const [, m, d] = iso.split('-').map(Number);
+    return `${d} ${MONTHS[m - 1]} басталған апта`;
+  },
+  challengeMark: 'Біз орындадық',
+  challengeConfirm: 'Растау: бірге орындадық',
+  challengeWaiting: (name: string) => `${name} растауын күтудеміз`,
+  challengePartnerMarked: (name: string) => `${name}: «Біз орындадық». Солай болса, растаңыз.`,
+  challengeUndo: 'Белгімді алып тастау',
+  challengeDone: (nur: number) => `Бірге орындалды! +${nur} нұр`,
+  challengeStatusOpen: 'Жаңа',
+  challengeStatusWaiting: 'Серіктесті күтеміз',
+  challengeStatusConfirm: 'Растаңыз',
+  challengeStatusDone: 'Орындалды',
+  challengeCouples: (n: number) => `Осы аптада ${n.toLocaleString('ru-RU')} жұп оны орындап қойды`,
+  challengeFirst: 'Осы аптада оны алғаш орындайтын жұптардың бірі болыңыз',
+  challengeDoneFirst: 'Сіздер оны осы аптада алғаш орындаған жұптардың бірісіздер',
+  challengePrivacy: 'Апта челленджі Ailu-дағы барлық жұпқа бірдей. Басқалар тек оны орындаған жұптардың санын көреді: есімсіз, жауапсыз және фотосыз.',
+  challengeHistory: 'Сіздердің челлендждеріңіз',
+  challengeHistoryCount: (n: number) => `Бірге орындалды: ${n}`,
+  challengeHistoryEmpty: 'Мұнда екеуіңіз орындаған челлендждер пайда болады.',
+  pulseAnswered: (n: number) => `Бүгін Ailu-да ${n.toLocaleString('ru-RU')} жұп сұраққа бірге жауап берді`,
+
   loveQuiz: 'Махаббат тілдері',
   loveQuizKicker: 'МАХАББАТ ТІЛІ',
   loveQuizIntro: 'Қамқорлық сіз үшін нені білдіретіні туралы он екі қысқа сұрақ. Әрқайсыңыз өзіңіз жауап бересіз, ал жауаптар екеуіңізге бір мезетте ашылады.',
@@ -1007,6 +1035,7 @@ export const kk: Strings = {
     invalid_move: 'Бұлай жүруге болмайды.',
     recipe_plan: 'Бұл рецепт жоғары тарифте ашылады.',
     recipe_not_found: 'Мұндай рецепт жоқ.',
+    challenge_done: 'Челлендж екеуіңізге де есептелді.',
     list_limit: 'Тарифіңіз бойынша жаңа тізім құру мүмкін емес. Керегі жоғын өшіріңіз не жоғарырақ тарифті ашыңыз.',
     list_full: 'Бір тізімде 200 тармаққа дейін. Артығын өшіріңіз не жаңа тізім бастаңыз.',
     list_not_found: 'Бұл тізім енді жоқ.',

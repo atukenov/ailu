@@ -114,6 +114,8 @@ export type DailyQuestion = {
   partnerAnswered: boolean;
   partnerAnswer: string | null;
   revealedAt: string | null;
+  // Once revealed: couples in Ailu who answered together today, this one included. Null below ten.
+  couplesAnswered?: number | null;
 };
 
 // Offered when missed days broke the streak. One restore brings back one missed day: three a month are
@@ -355,6 +357,22 @@ export type SharedListSummary = {
 export type SharedList = Omit<SharedListSummary, 'new'> & { itemLimit: number; items: ListItem[] };
 
 export type SharedLists = { items: SharedListSummary[]; plan: Plan; limit: number | null; total: number; canCreate: boolean };
+
+// The weekly challenge every couple shares (texts in src/challenges.ts). Either partner marks it, the other
+// confirms. couplesDone: couples who finished it this week, null while fewer than ten.
+export type ChallengeState = 'open' | 'waiting_for_partner' | 'confirm_needed' | 'done';
+export type WeeklyChallenge = {
+  weekStart: string;
+  weekEnd: string;
+  id: string;
+  state: ChallengeState;
+  markedByMe: boolean;
+  markedByPartner: boolean;
+  doneAt: string | null;
+  couplesDone: number | null;
+  nur: number;
+  history: { weekStart: string; id: string }[];
+};
 
 // Recipes to cook together. The texts are in src/recipes.ts; the server keeps which ones are open, saved
 // and cooked. lastCookedOn is yyyy-MM-dd; cookedToday lets the app take back a mistaken tap.

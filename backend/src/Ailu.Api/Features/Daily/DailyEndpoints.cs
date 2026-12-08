@@ -24,8 +24,10 @@ public sealed record TaskDto(Guid Id, DateOnly Date, string Slug, string Categor
 
 // The partner's answer is only present once both have answered. Hiding it in the UI would not be
 // enough: what reaches the device is what the partner could read.
+// CouplesAnswered (the "couples pulse"): once revealed, how many couples in Ailu answered together that day,
+// this one included; null before that or while there are fewer than Challenges.MinShown.
 public sealed record QuestionDto(Guid Id, DateOnly Date, string Text, string? MyAnswer, bool PartnerAnswered,
-    string? PartnerAnswer, DateTimeOffset? RevealedAt);
+    string? PartnerAnswer, DateTimeOffset? RevealedAt, int? CouplesAnswered = null);
 
 // `Task` is the task of the day; `MoreTasks` are the ones a paid couple asked for after it, oldest
 // first. `TasksPerDay` is what the plan allows today, the task of the day included.
@@ -76,7 +78,7 @@ public static class DailyEndpoints
             .OrderBy(t => t.Ordinal).ToListAsync(ct);
 
         return Results.Ok(new TodayDto(today, ToDto(task, scope), more.Select(t => ToDto(t, scope)).ToList(),
-            Plans.TasksPerDay(scope.Couple.Plan), ToDto(question, scope), streak, PairingEndpoints.ToPhase(scope.Couple)));
+            Plans.TasksPerDay(scope.Couple.Plan), await WithPulseAsync(question, scope, db, ct), streak, PairingEndpoints.ToPhase(scope.Couple)));
     }
 
     // The next task for today, once the previous one is done and the plan has room for it. When both
@@ -275,7 +277,7 @@ public static class DailyEndpoints
 
         await activity.RecordAsync(scope.Couple, scope.UserId, q.Date, ct);
         await db.SaveChangesAsync(ct);
-        return Results.Ok(ToDto(q, scope));
+        return Results.Ok(await WithPulseAsync(q, scope, db, ct));
     }
 
     private static async Task<CoupleTask?> FindTodayTask(Guid id, CoupleScope scope, AiluDb db, TimeProvider clock,
@@ -305,6 +307,17 @@ public static class DailyEndpoints
         var locale = scope.Me.User?.Locale;
         return new TaskDto(t.Id, t.Date, d.Slug, d.Category, d.TitleIn(locale), d.BodyIn(locale), d.CostKzt, d.DurationMin, state,
             mine is not null, theirs is not null, t.CompletedAt, t.ConfirmedAt, d.CoupleId is not null);
+    }
+
+    // The question with the couples pulse, counted only once this couple's answers are open.
+    private static async Task<QuestionDto> WithPulseAsync(DailyQuestion q, CoupleScope scope, AiluDb db, CancellationToken ct)
+    {
+        var dto = ToDto(q, scope);
+        if (q.RevealedAt is null) return dto;
+        var count = await db.DailyQuestions.Where(x => x.Date == q.Date && x.RevealedAt != null)
+            .Join(db.Couples.Where(c => !c.IsDemo), x => x.CoupleId, c => c.Id, (x, c) => x.Id)
+            .CountAsync(ct);
+        return dto with { CouplesAnswered = Domain.Challenges.Shown(count) };
     }
 
     internal static QuestionDto ToDto(DailyQuestion q, CoupleScope scope)
