@@ -1,9 +1,9 @@
-// Checks every "**Field (N):**" block in the listing files against its store limit N.
+// Checks every "**Field (N):**" block in the listing files and whats-new.md against its store limit N.
 // The text is the next non-empty paragraph, up to the next "**" field or "##" heading.
 import { readFileSync } from 'node:fs';
 
 let failed = false;
-for (const file of ['listing-ru.md', 'listing-kk.md', 'listing-en.md']) {
+for (const file of ['listing-ru.md', 'listing-kk.md', 'listing-en.md', 'whats-new.md']) {
   const lines = readFileSync(new URL(file, import.meta.url), 'utf8').split('\n');
   lines.forEach((line, i) => {
     const m = line.match(/^(?:- )?\*\*(.+?) \((\d+)(?:,[^)]*)?\):\*\*\s*(.*)$/);
