@@ -190,6 +190,12 @@ export default function Profile() {
         <ErrorText error={pingPush.error} />
       </Card>
 
+      <Card tone="mint">
+        <T variant="label">{s.shareTitle}</T>
+        <T variant="secondary">{s.shareHint}</T>
+        <Button title={`${s.shareOpen} ›`} variant="ghost" onPress={() => router.push('/share')} />
+      </Card>
+
       <Card tone="lavender">
         <T variant="label">{s.loveQuiz}</T>
         <T variant="secondary">{s.loveQuizNotLabel}</T>

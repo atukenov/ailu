@@ -181,6 +181,7 @@ PlanEndpoints.Map(app);
 GiftEndpoints.Map(app);
 Ailu.Api.Features.Proposals.ProposalEndpoints.Map(app);
 Ailu.Api.Features.Pings.PingEndpoints.Map(app);
+Ailu.Api.Features.Share.ShareEndpoints.Map(app);
 Ailu.Api.Features.Countdowns.CountdownEndpoints.Map(app);
 Ailu.Api.Features.Calendar.CalendarEndpoints.Map(app);
 Ailu.Api.Features.Chess.ChessEndpoints.Map(app);
