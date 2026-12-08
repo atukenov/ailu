@@ -213,6 +213,12 @@ export default function Profile() {
         <Button title={`${s.shareOpen} ›`} variant="ghost" onPress={() => router.push('/share')} />
       </Card>
 
+      <Card tone="sky">
+        <T variant="label">{s.feedbackTitle}</T>
+        <T variant="secondary">{s.feedbackHint}</T>
+        <Button title={`${s.feedbackOpen} ›`} variant="ghost" onPress={() => router.push('/feedback')} />
+      </Card>
+
       <Card tone="lavender">
         <T variant="label">{s.loveQuiz}</T>
         <T variant="secondary">{s.loveQuizNotLabel}</T>
