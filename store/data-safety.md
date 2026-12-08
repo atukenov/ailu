@@ -11,7 +11,7 @@
 | Contact Info → Name | да | да | нет | App Functionality |
 | Contact Info → Phone Number | да | да | нет | App Functionality |
 | User Content → Photos or Videos | да | да | нет | App Functionality |
-| User Content → Other User Content (ответы, воспоминания, цели, места, пожелание к AI-подборке, общие списки, отсчёты, текст предложения, имя питомца) | да | да | нет | App Functionality |
+| User Content → Other User Content (ответы, воспоминания, цели, места, пожелание к AI-подборке, общие списки, отсчёты, текст предложения, имя питомца, сообщения команде из «Написать нам») | да | да | нет | App Functionality (сюда входит и поддержка пользователей) |
 | Other Data → Other Data Types (дата рождения, пол, в браке или нет; PR #51) | да | да | нет | App Functionality |
 | Sensitive Info (настроение) | да | да | нет | App Functionality |
 | Identifiers → User ID | да | да | нет | App Functionality |
@@ -39,7 +39,7 @@
 | Personal info → User IDs | да | нет | обязательно | App functionality |
 | Photos and videos → Photos | да | нет | по желанию | App functionality |
 | Personal info → Other info (дата рождения, пол, в браке или нет; PR #51) | да | нет | обязательно | App functionality |
-| Messages → Other in-app messages (ответы на вопрос дня, текст предложения, «думаю о тебе») | да | нет | по желанию | App functionality |
+| Messages → Other in-app messages (ответы на вопрос дня, текст предложения, «думаю о тебе», сообщения команде из «Профиль → Написать нам») | да | нет | по желанию | App functionality |
 | App activity → Other user-generated content (воспоминания, цели, общие списки, отсчёты, имя питомца) | да | нет | по желанию | App functionality |
 | App activity → Other actions (задания, серия) | да | нет | обязательно | App functionality |
 | App info and performance | нет | | | |

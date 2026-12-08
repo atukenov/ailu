@@ -103,6 +103,7 @@ function Routes() {
           <Stack.Screen name="paywall" options={{ presentation: 'modal' }} />
           <Stack.Screen name="redeem" options={{ presentation: 'modal' }} />
           <Stack.Screen name="share" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="feedback" options={{ presentation: 'modal' }} />
         </Stack.Protected>
       </Stack>
       {signedIn && known && paired && <PurchaseSync />}

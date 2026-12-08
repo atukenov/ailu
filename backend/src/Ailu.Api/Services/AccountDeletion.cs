@@ -9,7 +9,8 @@ namespace Ailu.Api.Services;
 //
 // Gone: phone, name, birth date, gender, marital status, proposals they made, sign-in sessions, devices, push history, moods, invitations, their memories with
 // the photo files, their reactions, their answers to daily questions and to the love-languages quiz, goals they proposed that the
-// partner never joined, their own plans on the shared calendar, the wishes they typed for AI selections, their gift wishes on shared lists.
+// partner never joined, their own plans on the shared calendar, the wishes they typed for AI selections, their gift wishes on shared lists,
+// their messages to the team ("Write to us").
 // Kept, anonymous: the couple's нұр ledger, phase and streak, the days of tasks done together, goals
 // both had joined, the couple's countdowns, the partner's own memories and answers. The user row stays as a bare id (no phone,
 // no name) so those records keep a valid author, and the partner sees them unsigned.
@@ -94,6 +95,8 @@ public sealed class AccountDeletion(AiluDb db, IPhotoStore store, TimeProvider c
             // Proposals carry the words he wrote; they go with his account (an accepted one stays as the couple's EngagedAt).
             await db.Proposals.Where(p => p.FromUserId == userId).ExecuteDeleteAsync(ct);
             await db.Pings.Where(p => p.FromUserId == userId).ExecuteDeleteAsync(ct);
+            // Messages to the team are their own words; bugs already fixed don't need them.
+            await db.Feedback.Where(f => f.UserId == userId).ExecuteDeleteAsync(ct);
 
             user.Phone = null;
             user.Name = null;
