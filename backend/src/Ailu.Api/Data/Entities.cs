@@ -242,7 +242,7 @@ public sealed class CoupleActivity
 }
 
 // StreakRestore is kept for ledger rows written before restores became free (2026-11-29).
-public enum NurSource { Task, Question, Memory, Date, GoalStep, Achievement, Mood, LoveQuiz, StreakRestore, Chess }
+public enum NurSource { Task, Question, Memory, Date, GoalStep, Achievement, Mood, LoveQuiz, StreakRestore, Chess, Challenge }
 
 // Append-only. The source of truth for every нұр the couple has; nothing updates or deletes rows.
 // Awards are positive; spending (a streak restore) is a negative row that lowers the balance only.
@@ -268,7 +268,7 @@ public sealed class Device
     public DateTimeOffset LastSeenAt { get; set; }
 }
 
-public enum PushKind { MorningTask, EveningAnswer, GoalReminder, Occasion, Proposal, ProposalAnswer, WakeUp, Countdown, CountdownAdded, SharedList, CalendarPlan, ChessInvite, TogetherDate }
+public enum PushKind { MorningTask, EveningAnswer, GoalReminder, Occasion, Proposal, ProposalAnswer, WakeUp, Countdown, CountdownAdded, SharedList, CalendarPlan, ChessInvite, TogetherDate, Challenge, ChallengeWeek }
 
 public enum PingKind { Thinking, WakeUp }
 
@@ -562,6 +562,19 @@ public sealed class RecipeSave
     public required string RecipeId { get; set; }
     public Guid SavedById { get; set; }
     public DateTimeOffset SavedAt { get; set; }
+}
+
+// The couple's weekly challenge (Domain/Challenges): one row per week once either partner marks it. It is
+// done when both have marked it; until then either can take their own mark back.
+public sealed class CoupleChallenge
+{
+    public Guid Id { get; set; }
+    public Guid CoupleId { get; set; }
+    public DateOnly WeekStart { get; set; }
+    public required string ChallengeId { get; set; }
+    public DateTimeOffset? MarkedAtA { get; set; }
+    public DateTimeOffset? MarkedAtB { get; set; }
+    public DateTimeOffset? DoneAt { get; set; }
 }
 
 // A day the couple cooked a recipe together. One mark per recipe per day, whoever of the two taps it.

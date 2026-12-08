@@ -1,6 +1,6 @@
 # Community features: proposal
 
-Status: proposal, nothing built. Lev picks one option, then it gets its own thread and PR.
+Status: Lev chose option A on 2026-12-08; it is built in the same PR as this proposal (weekly challenge + couples pulse).
 
 Source: store review feedback, backlog item "Community features: forums or user-generated content" (2026-12-08).
 

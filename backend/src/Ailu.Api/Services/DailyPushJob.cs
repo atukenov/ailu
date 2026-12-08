@@ -11,6 +11,7 @@ namespace Ailu.Api.Services;
 // - 09:00, the task of the day, to both partners (the day's items are created here if needed);
 // - 12:00, only on a date that matters: the day of one of the couple's own countdowns first, else a
 //   birthday, the anniversary or a holiday (see Occasions), worded by the person's and the partner's gender;
+//   on a Monday with none of those, the new weekly challenge (Challenges);
 // - 20:00, only to someone whose partner has already answered the question and who hasn't;
 //   on Sundays, anyone who isn't owed that nudge hears about their goals instead (weekly reminder).
 // Each push is in the language the person chose in the app (Kazakh or Russian).
@@ -75,7 +76,21 @@ public sealed class DailyPushJob(AiluDb db, DailyContentService content, PushOut
             if (await db.PushLog.AnyAsync(p => p.UserId == member.UserId && p.Date == day && p.Kind == PushKind.Countdown, ct)) continue;
             var push = Occasions.For(Person(me), Person(partner), start, day, me.Locale == Locales.Kazakh, Together.Agreed(couple));
             if (push is not null) await SendOnceAsync(member, day, PushKind.Occasion, push.Title, push.Body, ct);
+            else if (day.DayOfWeek == DayOfWeek.Monday && !await ChallengeStartedAsync(couple, day, ct))
+            {
+                var kk = me.Locale == Locales.Kazakh;
+                await SendOnceAsync(member, day, PushKind.ChallengeWeek, kk ? "Апта челленджі" : "Челлендж недели",
+                    kk ? "Жаңа апта, жаңа челлендж. Осы аптада бірге орындайсыздар ма?"
+                       : "Новая неделя, новый челлендж. Сделаете его вместе на этой неделе?", ct);
+            }
         }
+    }
+
+    // Either partner already marked this week's challenge (a Monday morning one, say): no need to announce it.
+    private Task<bool> ChallengeStartedAsync(Couple couple, DateOnly day, CancellationToken ct)
+    {
+        var week = Challenges.WeekStart(day);
+        return db.CoupleChallenges.AnyAsync(x => x.CoupleId == couple.Id && x.WeekStart == week, ct);
     }
 
     private static Occasions.Person Person(User u) => new(u.Name, u.Gender, u.BirthDate);

@@ -13,4 +13,5 @@ public static class Nur
     public const int AchievementEarned = 80;
     public const int MoodByBoth = 10;
     public const int LoveQuizByBoth = 120;
+    public const int ChallengeByBoth = 60;
 }

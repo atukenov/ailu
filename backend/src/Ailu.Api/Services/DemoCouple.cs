@@ -189,6 +189,17 @@ public sealed class DemoCouple(AiluDb db, DailyContentService content, ActivityS
             await nur.AwardAsync(couple, NurSource.Achievement, mark.Achievement!.Slug, Nur.AchievementEarned, today, ct);
         }
 
+        // This week's challenge the reviewer marked: she confirms it.
+        var week = Challenges.WeekStart(today);
+        var challenge = await db.CoupleChallenges.SingleOrDefaultAsync(x => x.CoupleId == couple.Id && x.WeekStart == week, ct);
+        if (challenge is { DoneAt: null })
+        {
+            if (partnerIsA) challenge.MarkedAtA ??= now;
+            else challenge.MarkedAtB ??= now;
+            challenge.DoneAt = now;
+            await nur.AwardAsync(couple, NurSource.Challenge, challenge.Id.ToString("N"), Nur.ChallengeByBoth, today, ct);
+        }
+
         await activity.RecordAsync(couple, partnerId, today, ct);
         try
         {

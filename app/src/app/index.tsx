@@ -8,6 +8,7 @@ import { api } from '@/api/client';
 import type { Couple, DailyQuestion, DailyTask, Pet, PetKind, Phase, Plan, Streak, StreakRestore, Today } from '@/api/types';
 import { PlanTag } from '@/components/avatar';
 import { localToday } from '@/components/calendar';
+import { ChallengeRow } from '@/components/challenge';
 import { InsightCard } from '@/components/insight';
 import { MoodCard } from '@/components/mood';
 import { ProposalMoment, ProposeCard } from '@/components/proposal';
@@ -88,6 +89,7 @@ export default function TodayScreen() {
                   queryClient.invalidateQueries({ queryKey: ['countdowns'] }),
                   queryClient.invalidateQueries({ queryKey: ['calendar'] }),
                   queryClient.invalidateQueries({ queryKey: ['recipes'] }),
+                  queryClient.invalidateQueries({ queryKey: ['challenge'] }),
                 ]),
               )
             }
@@ -128,6 +130,7 @@ export default function TodayScreen() {
         <TourTarget key="question" id="question">
           <QuestionCard question={today.data.question} partnerName={partnerName} />
         </TourTarget>
+        <ChallengeRow pollMs={POLL_MS} />
         {/* Until there is a pet, the walkthrough points at this invite instead of the floating pet. */}
         {!today.data.streak.pet && (
           <TourTarget key="petCard" id="petCard">
@@ -695,6 +698,12 @@ function QuestionCard({ question, partnerName }: { question: DailyQuestion; part
         <>
           <Answer label={s.yourAnswer} text={question.myAnswer ?? ''} />
           <Answer label={s.partnerAnswerLabel(partnerName)} text={question.partnerAnswer ?? ''} />
+          {/* The couples pulse: only a count, and only from ten couples (the server hides fewer). */}
+          {question.couplesAnswered != null && (
+            <T variant="small" style={styles.pulse}>
+              ✦ {s.pulseAnswered(question.couplesAnswered)}
+            </T>
+          )}
         </>
       ) : question.myAnswer ? (
         <>
@@ -758,6 +767,7 @@ function Status({ text, done }: { text: string; done?: boolean }) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  pulse: { color: Colors.lavender, fontWeight: '600' },
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.three },
   headerText: { flex: 1, gap: Spacing.one },
   names: { fontSize: 26, lineHeight: 32 },

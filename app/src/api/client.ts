@@ -1,6 +1,7 @@
 import { tokens } from './tokens';
 import type {
   RecipeState,
+  WeeklyChallenge,
   RecipeStates,
   Achievement,
   AchievementList,
@@ -262,6 +263,10 @@ export const api = {
   saveRecipe: (id: string, on: boolean) => request<RecipeState>(on ? 'POST' : 'DELETE', `/v1/couple/recipes/${id}/saved`),
   // One mark a day per recipe; off takes back today's mark.
   cookRecipe: (id: string, on: boolean) => request<RecipeState>(on ? 'POST' : 'DELETE', `/v1/couple/recipes/${id}/cooked`),
+
+  challenge: () => request<WeeklyChallenge>('GET', '/v1/couple/challenge'),
+  // On marks "we did it" (the partner's mark confirms); off takes your own mark back until then.
+  markChallenge: (on: boolean) => request<WeeklyChallenge>(on ? 'POST' : 'DELETE', '/v1/couple/challenge/done'),
 
   loveQuiz: () => request<LoveQuiz>('GET', '/v1/couple/love-quiz'),
   // One language per question, in question order.

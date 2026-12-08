@@ -38,6 +38,7 @@ public sealed class AiluDb(DbContextOptions<AiluDb> options) : DbContext(options
     public DbSet<SharedListRead> SharedListReads => Set<SharedListRead>();
     public DbSet<RecipeSave> RecipeSaves => Set<RecipeSave>();
     public DbSet<RecipeCook> RecipeCooks => Set<RecipeCook>();
+    public DbSet<CoupleChallenge> CoupleChallenges => Set<CoupleChallenge>();
     public DbSet<Subscription> Subscriptions => Set<Subscription>();
     public DbSet<PlanCode> PlanCodes => Set<PlanCode>();
     public DbSet<CodeRedemption> CodeRedemptions => Set<CodeRedemption>();
@@ -177,6 +178,8 @@ public sealed class AiluDb(DbContextOptions<AiluDb> options) : DbContext(options
         b.Entity<DailyQuestion>(e =>
         {
             e.HasIndex(x => new { x.CoupleId, x.Date }).IsUnique();
+            // The "couples pulse": how many couples answered together on a day.
+            e.HasIndex(x => new { x.Date, x.RevealedAt });
             e.Property(x => x.AnswerA).HasMaxLength(1000);
             e.Property(x => x.AnswerB).HasMaxLength(1000);
             e.HasOne(x => x.Question).WithMany().HasForeignKey(x => x.QuestionId);
@@ -339,6 +342,15 @@ public sealed class AiluDb(DbContextOptions<AiluDb> options) : DbContext(options
             e.Property(x => x.RecipeId).HasMaxLength(40);
             e.HasOne<Couple>().WithMany().HasForeignKey(x => x.CoupleId);
             e.HasOne<User>().WithMany().HasForeignKey(x => x.MarkedById);
+        });
+
+        b.Entity<CoupleChallenge>(e =>
+        {
+            e.HasIndex(x => new { x.CoupleId, x.WeekStart }).IsUnique();
+            // "How many couples did it this week" counts by week.
+            e.HasIndex(x => new { x.WeekStart, x.DoneAt });
+            e.Property(x => x.ChallengeId).HasMaxLength(40);
+            e.HasOne<Couple>().WithMany().HasForeignKey(x => x.CoupleId);
         });
 
         b.Entity<LoveQuizRound>(e =>

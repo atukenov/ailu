@@ -807,6 +807,42 @@ namespace Ailu.Api.Data.Migrations
                     b.ToTable("CoupleActivities");
                 });
 
+            modelBuilder.Entity("Ailu.Api.Data.CoupleChallenge", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ChallengeId")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<Guid>("CoupleId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("DoneAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("MarkedAtA")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("MarkedAtB")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly>("WeekStart")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CoupleId", "WeekStart")
+                        .IsUnique();
+
+                    b.HasIndex("WeekStart", "DoneAt");
+
+                    b.ToTable("CoupleChallenges");
+                });
+
             modelBuilder.Entity("Ailu.Api.Data.CoupleMember", b =>
                 {
                     b.Property<Guid>("CoupleId")
@@ -926,6 +962,8 @@ namespace Ailu.Api.Data.Migrations
 
                     b.HasIndex("CoupleId", "Date")
                         .IsUnique();
+
+                    b.HasIndex("Date", "RevealedAt");
 
                     b.ToTable("DailyQuestions");
                 });
@@ -2527,6 +2565,15 @@ namespace Ailu.Api.Data.Migrations
                 });
 
             modelBuilder.Entity("Ailu.Api.Data.CoupleActivity", b =>
+                {
+                    b.HasOne("Ailu.Api.Data.Couple", null)
+                        .WithMany()
+                        .HasForeignKey("CoupleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Ailu.Api.Data.CoupleChallenge", b =>
                 {
                     b.HasOne("Ailu.Api.Data.Couple", null)
                         .WithMany()
