@@ -138,6 +138,47 @@ def render(page: str, lang: str, meta: dict, body: str, all_meta: dict) -> str:
 """
 
 
+def get_page() -> str:
+    """/get: the link the app shares. A phone goes straight to its store, anything else to the landing page.
+
+    ?ref= is passed to Google Play as the install referrer (Play Console > Acquisition shows it), and ?lang=kk
+    sends a computer to the Kazakh landing page. Before the store links are in config.json, every visit
+    lands on the landing page, which says the app is coming soon.
+    """
+    ios = json.dumps(CONFIG["appStoreUrl"])
+    play = json.dumps(CONFIG["playUrl"])
+    return f"""<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Ailu</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+<script>
+(function () {{
+  var q = new URLSearchParams(location.search);
+  var ref = (q.get("ref") || "web").replace(/[^a-z0-9_-]/gi, "").slice(0, 30);
+  var home = q.get("lang") === "kk" ? "/kk/" : "/";
+  var ua = navigator.userAgent || "";
+  var ios = {ios}, play = {play};
+  var apple = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  var to = home;
+  if (apple && ios) to = ios;
+  else if (/Android/.test(ua) && play)
+    to = play + (play.indexOf("?") < 0 ? "?" : "&") + "referrer=" + encodeURIComponent("utm_source=" + ref + "&utm_medium=app");
+  location.replace(to);
+}})();
+</script>
+</head>
+<body class="landing">
+<main><p><a class="btn" href="/">Ailu</a></p></main>
+</body>
+</html>
+"""
+
+
 def main() -> None:
     all_meta = titles()
     md = markdown.Markdown(extensions=["tables", "sane_lists", "attr_list"])
@@ -151,6 +192,8 @@ def main() -> None:
             out.parent.mkdir(parents=True, exist_ok=True)
             out.write_text(fill(render(page, lang, meta, body, all_meta), lang), encoding="utf-8")
             count += 1
+    (PUBLIC / "get.html").write_text(get_page(), encoding="utf-8")
+    count += 1
     print(f"Built {count} pages into {PUBLIC.relative_to(ROOT.parent)}")
     if missing:
         print("Still empty in web/config.json (shown on the pages as [fill in]): " + ", ".join(sorted(missing)))

@@ -862,6 +862,18 @@ export const ru = {
   redeemButton: 'Активировать',
   redeemStoreNote:
     'Если вы уже платите за подписку в App Store или Google Play, списания там продолжатся. Отменить их можно в настройках магазина.',
+  shareTitle: 'Рассказать друзьям',
+  shareHint: 'Знаете пару, которой Ailu тоже подойдёт? Отправьте им ссылку.',
+  shareOpen: 'Поделиться Ailu',
+  shareIntro:
+    'Текст можно поменять перед отправкой. Ссылка откроет App Store или Google Play, смотря какой телефон у друзей.',
+  shareMessageLabel: 'Сообщение',
+  shareMessage: (link: string) =>
+    `Мы с моей второй половинкой пользуемся Ailu: каждый день маленькое задание на двоих, общие воспоминания, цели и серия, которую не хочется прерывать. Попробуйте вдвоём! ${link}`,
+  shareLinkNote: 'Если удалить ссылку, мы добавим её в конец сами.',
+  shareSend: 'Отправить',
+  shareReset: 'Вернуть исходный текст',
+  shareThanks: 'Спасибо, что рассказываете об Ailu ♥',
   redeemGiftDone: 'Подарок принят!',
   redeemPromoDone: 'Промокод применён!',
   redeemDoneBody: (plan: string, date: string) => `${plan} для вас обоих до ${date}.`,

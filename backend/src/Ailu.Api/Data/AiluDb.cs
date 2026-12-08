@@ -19,6 +19,7 @@ public sealed class AiluDb(DbContextOptions<AiluDb> options) : DbContext(options
     public DbSet<NurLedgerEntry> NurLedger => Set<NurLedgerEntry>();
     public DbSet<Device> Devices => Set<Device>();
     public DbSet<PushLog> PushLog => Set<PushLog>();
+    public DbSet<ShareStat> ShareStats => Set<ShareStat>();
     public DbSet<Proposal> Proposals => Set<Proposal>();
     public DbSet<Ping> Pings => Set<Ping>();
     public DbSet<Countdown> Countdowns => Set<Countdown>();
@@ -204,6 +205,15 @@ public sealed class AiluDb(DbContextOptions<AiluDb> options) : DbContext(options
             e.Property(x => x.PushToken).HasMaxLength(512);
             e.Property(x => x.Platform).HasMaxLength(10);
             e.HasOne<User>().WithMany().HasForeignKey(x => x.UserId);
+        });
+
+        b.Entity<ShareStat>(e =>
+        {
+            e.HasKey(x => new { x.Day, x.Platform, x.Locale, x.Stage, x.Channel });
+            e.Property(x => x.Platform).HasMaxLength(10);
+            e.Property(x => x.Locale).HasMaxLength(5);
+            e.Property(x => x.Stage).HasMaxLength(10);
+            e.Property(x => x.Channel).HasMaxLength(20);
         });
 
         b.Entity<PushLog>(e =>

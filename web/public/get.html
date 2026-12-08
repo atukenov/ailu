@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Ailu</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  var ref = (q.get("ref") || "web").replace(/[^a-z0-9_-]/gi, "").slice(0, 30);
+  var home = q.get("lang") === "kk" ? "/kk/" : "/";
+  var ua = navigator.userAgent || "";
+  var ios = "https://apps.apple.com/kz/app/id6840164020", play = "https://play.google.com/store/apps/details?id=kz.ailu.app";
+  var apple = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  var to = home;
+  if (apple && ios) to = ios;
+  else if (/Android/.test(ua) && play)
+    to = play + (play.indexOf("?") < 0 ? "?" : "&") + "referrer=" + encodeURIComponent("utm_source=" + ref + "&utm_medium=app");
+  location.replace(to);
+})();
+</script>
+</head>
+<body class="landing">
+<main><p><a class="btn" href="/">Ailu</a></p></main>
+</body>
+</html>

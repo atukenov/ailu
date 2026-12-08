@@ -291,6 +291,8 @@ export const api = {
     request<YearStory>('POST', `/v1/couple/year-story/${year}/google`, { purchaseToken }),
   // A gift code or a promo code; the plan is the couple's, like a subscription.
   redeem: (code: string) => request<Redeemed>('POST', '/v1/billing/redeem', { code }),
+  shareStat: (body: { stage: 'opened' | 'shared' | 'dismissed'; platform: string; locale: string; channel?: string }) =>
+    request<void>('POST', '/v1/stats/share', body),
 };
 
 // Photo URLs from the API are signed paths; they work without the token, so any image view can load them.
