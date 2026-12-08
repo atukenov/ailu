@@ -10,6 +10,7 @@ import { Burst } from '@/components/motion';
 import { Button, Centered, Screen, T } from '@/components/ui';
 import { Colors, Radius, Spacing, Tones } from '@/constants/theme';
 import { useStrings } from '@/i18n';
+import { askForReviewAfter } from '@/rate-app';
 
 // "Новое достижение" from the mockups: shown once per achievement on each partner's phone.
 export default function Celebrate() {
@@ -22,6 +23,11 @@ export default function Celebrate() {
   useEffect(() => {
     if (coupleId) void markCelebrated(coupleId, slug);
   }, [coupleId, slug]);
+  // A fresh achievement is a happy moment: a good time to maybe ask for a store rating.
+  const loaded = !!achievement.data;
+  useEffect(() => {
+    if (loaded) void askForReviewAfter('achievement');
+  }, [loaded]);
 
   const a = achievement.data;
   if (!a) return <Centered />;
