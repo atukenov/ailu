@@ -11,6 +11,9 @@
     { "source": "/delete-account", "destination": "/legal/delete-account-ru.html" },
     { "source": "/support", "destination": "/support-ru.html" }
   ],
+  "rewrites": [
+    { "source": "/get", "destination": "/get.html" }
+  ],
   "headers": [
     {
       "source": "/(.*)",

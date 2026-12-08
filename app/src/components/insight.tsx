@@ -17,8 +17,8 @@ export function InsightCard({ date }: { date: string }) {
     // card's edge, where the card's overflow cuts it off.
     <Card tone="mint">
       <View style={styles.head}>
-        <View style={styles.emoji}>
-          <Text style={styles.emojiText}>{insight.emoji}</Text>
+        <View style={styles.emoji} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <Text style={styles.emojiText} maxFontSizeMultiplier={1.2}>{insight.emoji}</Text>
         </View>
         <View style={styles.headText}>
           <T variant="label">{s.insightKicker}</T>

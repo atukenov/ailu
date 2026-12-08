@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { api } from '@/api/client';
 import type { Couple, DailyQuestion, DailyTask, Pet, PetKind, Phase, Plan, Streak, StreakRestore, Today } from '@/api/types';
@@ -15,6 +15,7 @@ import { MOON_PALETTES, Moon, MoonBurst, StarField } from '@/components/moon';
 import { Pop, Pulse, Tap, tapFeedback } from '@/components/motion';
 import { PetFigure } from '@/components/pet';
 import { QuickActions } from '@/components/quick-actions';
+import { TourTarget, Walkthrough } from '@/components/walkthrough';
 import { Button, Card, Centered, ErrorText, Field, ProgressBar, Screen, T } from '@/components/ui';
 import { Colors, Radius, Spacing, Tones, type Tone } from '@/constants/theme';
 import { useStrings } from '@/i18n';
@@ -23,6 +24,7 @@ import { registerForPush } from '@/notifications';
 import { deviceStore } from '@/device-store';
 import { useSession } from '@/session';
 import { buyStreakRestore, restorePrice } from '@/purchases';
+import { askForReviewAfter, noteFirstSeen } from '@/rate-app';
 import { openPaywall, upsells } from '@/upsells';
 import { usePullRefresh } from '@/refresh';
 
@@ -37,11 +39,21 @@ export default function TodayScreen() {
   const today = useQuery({ queryKey: ['today'], queryFn: api.today, refetchInterval: POLL_MS });
   const [refreshing, refresh] = usePullRefresh();
   const storage = useQuery({ queryKey: ['storage'], queryFn: api.storage });
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const scrollY = useRef(0);
 
   // Only reachable in a couple, which is when there is something to notify about.
   useEffect(() => {
     registerForPush();
+    void noteFirstSeen();
   }, []);
+
+  // A week-plus streak counted today is a happy moment: maybe ask for a store rating (rarely, see rate-app.ts).
+  const streakDays = today.data?.streak.days ?? 0;
+  const countedToday = !!today.data && today.data.streak.lastDay === today.data.date;
+  useEffect(() => {
+    if (countedToday && streakDays >= 7) void askForReviewAfter('streak');
+  }, [countedToday, streakDays]);
 
   // The plan and the couple decide which cards show between others (upsells); waiting for
   // them keeps those cards from popping in and shifting the screen after it appears.
@@ -61,6 +73,8 @@ export default function TodayScreen() {
   return (
     <View style={styles.flex}>
       <Screen
+        scrollRef={scrollRef}
+        onScrollY={(y) => (scrollY.current = y)}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -82,24 +96,44 @@ export default function TodayScreen() {
         }>
         <Header me={user?.name ?? s.someone} emoji={user?.avatarEmoji} partner={partnerName} couple={couple.data ?? null} plan={storage.data?.plan} />
         <ProposalMoment partnerName={partnerName} myGender={user?.gender} pollMs={POLL_MS} />
-        <QuickNav premium={storage.data?.plan === 'premium'} />
-        <PhaseCard phase={today.data.phase} streak={today.data.streak} date={today.data.date} />
+        <TourTarget key="nav" id="nav">
+          <QuickNav premium={storage.data?.plan === 'premium'} />
+        </TourTarget>
+        <TourTarget key="moon" id="moon">
+          <PhaseCard phase={today.data.phase} streak={today.data.streak} date={today.data.date} />
+        </TourTarget>
         {free && couple.data && today.data.streak.days >= 7 && (
           <StreakUpsell coupleId={couple.data.id} days={today.data.streak.days} />
         )}
         {today.data.streak.restore && <RestoreCard restore={today.data.streak.restore} streak={today.data.streak.days} />}
-        {[today.data.task, ...today.data.moreTasks].map((task, i, tasks) => (
-          <TaskCard
-            key={task.id}
-            task={task}
-            index={i}
-            last={i === tasks.length - 1}
-            tasksPerDay={today.data.tasksPerDay}
-            free={free}
-          />
-        ))}
-        <QuestionCard question={today.data.question} partnerName={partnerName} />
-        <PetCard pet={today.data.streak.pet} />
+        {[today.data.task, ...today.data.moreTasks].map((task, i, tasks) => {
+          const card = (
+            <TaskCard
+              key={task.id}
+              task={task}
+              index={i}
+              last={i === tasks.length - 1}
+              tasksPerDay={today.data.tasksPerDay}
+              free={free}
+            />
+          );
+          return i === 0 ? (
+            <TourTarget key={task.id} id="task">
+              {card}
+            </TourTarget>
+          ) : (
+            card
+          );
+        })}
+        <TourTarget key="question" id="question">
+          <QuestionCard question={today.data.question} partnerName={partnerName} />
+        </TourTarget>
+        {/* Until there is a pet, the walkthrough points at this invite instead of the floating pet. */}
+        {!today.data.streak.pet && (
+          <TourTarget key="petCard" id="petCard">
+            <PetCard pet={null} />
+          </TourTarget>
+        )}
         <InsightCard date={today.data.date} />
         <MoodCard partnerName={partnerName} pollMs={POLL_MS} />
         <ProposeCard pollMs={POLL_MS} />
@@ -108,6 +142,8 @@ export default function TodayScreen() {
       </Screen>
       {/* Over the scroll, in the bottom right: hold and slide to an action. */}
       <QuickActions />
+      {/* First launch (and "show the tour" in the profile): a lit walk through what is on Today. */}
+      <Walkthrough ready scrollRef={scrollRef} scrollY={scrollY} />
     </View>
   );
 }
@@ -128,8 +164,12 @@ function Header({ me, emoji, partner, couple, plan }: { me: string; emoji?: stri
         <View style={styles.meta}>
           {couple && (
             <Link href="/together" asChild>
-              <Pressable accessibilityRole="link" accessibilityLabel={s.togetherScreen} hitSlop={8} style={styles.together}>
-                <Text style={styles.togetherText}>
+              <Pressable
+                accessibilityRole="link"
+                accessibilityLabel={s.a11y.togetherDays(s.daysTogether(couple.daysTogether))}
+                hitSlop={10}
+                style={styles.together}>
+                <Text style={styles.togetherText} maxFontSizeMultiplier={1.6}>
                   ♥ {s.daysTogether(couple.daysTogether)} ›
                 </Text>
               </Pressable>
@@ -137,13 +177,14 @@ function Header({ me, emoji, partner, couple, plan }: { me: string; emoji?: stri
           )}
           {plan && (
             <Link href="/profile" asChild>
-              <Pressable accessibilityRole="link" hitSlop={8}>
+              <Pressable accessibilityRole="link" accessibilityLabel={`${s.planTagLabel(plan)}. ${s.a11y.planTag}`} hitSlop={10}>
                 <PlanTag plan={plan} />
               </Pressable>
             </Link>
           )}
         </View>
       </View>
+      <TourTarget id="profile">
       <Tap
         accessibilityRole="button"
         accessibilityLabel={s.profile}
@@ -155,9 +196,10 @@ function Header({ me, emoji, partner, couple, plan }: { me: string; emoji?: stri
         style={styles.profileButton}>
         {/* Your own initial (or emoji) reads as "me, my settings" better than a menu glyph. */}
         <LinearGradient colors={Tones.pink.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.profileFace}>
-          <Text style={[styles.profileGlyph, !emoji && { color: Tones.pink.onColor }]}>{emoji || me.trim().charAt(0).toUpperCase()}</Text>
+          <Text maxFontSizeMultiplier={1.2} style={[styles.profileGlyph, !emoji && { color: Tones.pink.onColor }]}>{emoji || me.trim().charAt(0).toUpperCase()}</Text>
         </LinearGradient>
       </Tap>
+      </TourTarget>
     </View>
   );
 }
@@ -212,6 +254,8 @@ function QuickNav({ premium }: { premium: boolean }) {
   const s = useStrings();
   // AI picks are Premium: other plans see the tile with a lock, and it opens the paywall.
   const badges = { ...useNavBadges(), ...(premium ? {} : { '/ai-picks': '🔒' }) };
+  // A screen reader hears what the lock means, not the emoji's name.
+  const spoken = (badge: string) => (badge === '🔒' ? s.a11y.premiumOnly : badge);
   return (
     <View style={styles.navRows}>
       {NAV.map((row, r) => (
@@ -223,7 +267,7 @@ function QuickNav({ premium }: { premium: boolean }) {
               <Tap
                 key={item.href}
                 accessibilityRole="button"
-                accessibilityLabel={badge ? `${item.label(s)}, ${badge}` : item.label(s)}
+                accessibilityLabel={badge ? `${item.label(s)}, ${spoken(badge)}` : item.label(s)}
                 onPress={() => {
                   tapFeedback();
                   if (item.href === '/ai-picks' && !premium) openPaywall('ai');
@@ -233,16 +277,19 @@ function QuickNav({ premium }: { premium: boolean }) {
                 <LinearGradient colors={tone.wash} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.navTile, { borderColor: tone.border }]}>
                   <Pop delay={200 + (r * 4 + i) * 60}>
                     <LinearGradient colors={tone.gradient} style={styles.navIcon}>
-                      <Text style={[styles.navGlyph, { color: tone.onColor }]}>{item.glyph}</Text>
+                      <Text maxFontSizeMultiplier={1.2} style={[styles.navGlyph, { color: tone.onColor }]}>
+                        {item.glyph}
+                      </Text>
                     </LinearGradient>
                   </Pop>
-                  <Text style={styles.navLabel} numberOfLines={2}>
+                  {/* Grows with the font size setting, a little: four tiles share a row. */}
+                  <Text style={styles.navLabel} numberOfLines={2} maxFontSizeMultiplier={1.5}>
                     {item.label(s)}
                   </Text>
                 </LinearGradient>
                 {badge && (
                   <View style={[styles.navBadge, { backgroundColor: tone.color }]}>
-                    <Text style={styles.navBadgeText} numberOfLines={1}>
+                    <Text style={[styles.navBadgeText, { color: tone.onColor }]} numberOfLines={1} maxFontSizeMultiplier={1.3}>
                       {badge}
                     </Text>
                   </View>
@@ -295,7 +342,8 @@ function PhaseCard({ phase, streak, date }: { phase: Phase; streak: Streak; date
     <Card tone="gold" style={styles.phaseCard}>
       <StarField color={MOON_PALETTES[phase.index]?.lit} glow={MOON_PALETTES[phase.index]?.glow} />
       <View style={styles.phaseRow}>
-        <View>
+        {/* The phase's name beside it says what the drawing shows. */}
+        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           <Moon fill={moonLight(phase)} glow={phase.index === 5} phase={phase.index} ring={phase.nextAt !== null ? phase.fill : 1} size={72} />
           <MoonBurst size={72} color={MOON_PALETTES[phase.index]?.glow ?? Colors.gold} play={burst} />
         </View>
@@ -307,7 +355,7 @@ function PhaseCard({ phase, streak, date }: { phase: Phase; streak: Streak; date
           <T variant="small">{s.phases[phase.index]?.moon ?? phase.moon}</T>
         </View>
         <Pop delay={250}>
-          <Text style={styles.nur}>
+          <Text style={styles.nur} accessibilityLabel={s.a11y.nur(s.number(phase.earned))} maxFontSizeMultiplier={1.5}>
             {s.number(phase.earned)}
             {'\n'}
             <Text style={styles.nurUnit}>{s.nur}</Text>
@@ -690,7 +738,8 @@ function Answer({ label, text }: { label: string; text: string }) {
 // Waiting on the partner breathes softly; a finished step shows in mint.
 function Status({ text, done }: { text: string; done?: boolean }) {
   return (
-    <View style={[styles.status, done && styles.statusDone]}>
+    // Read out when it appears, so a screen reader user hears that the partner's step is awaited or done.
+    <View style={[styles.status, done && styles.statusDone]} accessible accessibilityLabel={text} accessibilityLiveRegion="polite">
       {done ? (
         <Pop>
           <Text style={styles.statusIcon}>✓</Text>
@@ -761,7 +810,8 @@ const styles = StyleSheet.create({
     borderColor: Colors.background,
     alignItems: 'center',
   },
-  navBadgeText: { color: '#FFFFFF', fontSize: 11, lineHeight: 14, fontWeight: '800' },
+  // Dark text on the tone: white on gold or mint was under 2:1.
+  navBadgeText: { fontSize: 11, lineHeight: 14, fontWeight: '800' },
   phaseCard: { gap: 10 },
   phaseRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   phaseText: { flex: 1, gap: 2 },
@@ -821,7 +871,8 @@ const styles = StyleSheet.create({
   hearts: { flexDirection: 'row', gap: 2 },
   heart: { fontSize: 20, lineHeight: 24, fontWeight: '700' },
   heartOn: { color: Colors.accent },
-  heartOff: { color: 'rgba(255, 255, 255, 0.28)' },
+  // Bright enough to see against the card (3:1 for a graphic); it was 0.28 (2.4:1).
+  heartOff: { color: 'rgba(255, 255, 255, 0.5)' },
   streakHint: { color: Colors.textMuted },
   streakHintTurn: { color: Colors.accent, fontWeight: '700' },
   petChoices: { flexDirection: 'row', justifyContent: 'space-around' },

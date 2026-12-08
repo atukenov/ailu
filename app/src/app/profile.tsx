@@ -10,10 +10,12 @@ import { Avatar, EmojiPicker, PlanTag } from '@/components/avatar';
 import { DeleteAccountButton } from '@/components/delete-account';
 import { LegalLinks } from '@/components/legal-links';
 import { PastCouples } from '@/components/past-couples';
+import { replayWalkthrough } from '@/components/walkthrough';
 import { Button, Card, Chip, ErrorText, Screen, T, TopBar } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useStrings } from '@/i18n';
 import { manageSubscription, restorePurchases, startTrial, useBilling } from '@/purchases';
+import { canRate, openStoreRating } from '@/rate-app';
 import { useSession } from '@/session';
 
 // English is left out until it is translated (see i18n/index.ts).
@@ -180,6 +182,21 @@ export default function Profile() {
         <ErrorText error={language.error} />
       </Card>
 
+      <Card tone="gold">
+        <T variant="label">{s.tourReplayTitle}</T>
+        <T variant="secondary">{s.tourReplayHint}</T>
+        <Button
+          title={s.tourReplay}
+          variant="ghost"
+          onPress={() => {
+            replayWalkthrough();
+            // The tour runs on Today, which is under this sheet (or opened fresh if the profile was opened directly).
+            if (router.canGoBack()) router.back();
+            else router.replace('/');
+          }}
+        />
+      </Card>
+
       <Card tone="pink">
         <T variant="label">{s.pingPushTitle}</T>
         <T variant="secondary">{s.pingPushHint}</T>
@@ -188,6 +205,18 @@ export default function Profile() {
           <Chip label={s.pingPushOff} selected={user?.pingPush === false} onPress={() => pingPush.mutate(false)} />
         </View>
         <ErrorText error={pingPush.error} />
+      </Card>
+
+      <Card tone="mint">
+        <T variant="label">{s.shareTitle}</T>
+        <T variant="secondary">{s.shareHint}</T>
+        <Button title={`${s.shareOpen} ›`} variant="ghost" onPress={() => router.push('/share')} />
+      </Card>
+
+      <Card tone="sky">
+        <T variant="label">{s.feedbackTitle}</T>
+        <T variant="secondary">{s.feedbackHint}</T>
+        <Button title={`${s.feedbackOpen} ›`} variant="ghost" onPress={() => router.push('/feedback')} />
       </Card>
 
       <Card tone="lavender">
@@ -240,6 +269,14 @@ export default function Profile() {
           )}
           {sub?.provider !== 'gift' && sub?.provider !== 'promo' && <T variant="small">{s.planCancelAnytime}</T>}
           <ErrorText error={trial.error ?? restore.error ?? manage.error} />
+        </Card>
+      )}
+
+      {canRate && (
+        <Card tone="gold">
+          <T variant="label">{s.rateTitle}</T>
+          <T variant="secondary">{s.rateHint}</T>
+          <Button title={s.rateButton} variant="ghost" onPress={() => void openStoreRating()} />
         </Card>
       )}
 

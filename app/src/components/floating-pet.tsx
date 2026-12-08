@@ -1,13 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
 import { router, usePathname } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { PanResponder, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, PanResponder, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { api } from '@/api/client';
 import { deviceStore } from '@/device-store';
-import { tapFeedback } from '@/components/motion';
+import { registerTourTarget } from '@/components/walkthrough';
+import { tapFeedback, useCalm } from '@/components/motion';
 import { isHappy, PetFigure, type PetTrick } from '@/components/pet';
 import { useSeenExtras } from '@/components/pet-wardrobe';
 import { Colors, Radius, Spacing } from '@/constants/theme';
@@ -40,6 +41,7 @@ export function FloatingPet() {
   const [trick, setTrick] = useState<{ name: PetTrick; n: number } | null>(null);
   const [bubble, setBubble] = useState<string | null>(null);
   const [placed, setPlaced] = useState(false);
+  const calm = useCalm();
 
   const minY = insets.top + Spacing.two;
   const maxX = width - SIZE;
@@ -81,9 +83,9 @@ export function FloatingPet() {
     setTrick((t) => ({ name: name ?? pool[Math.floor(Math.random() * pool.length)], n: (t?.n ?? 0) + 1 }));
   };
 
-  // A trick every 6–11 seconds while it is on screen.
+  // A trick every 6–11 seconds while it is on screen; none at all when the phone asks for less motion.
   useEffect(() => {
-    if (!pet) return;
+    if (!pet || calm) return;
     let timer: ReturnType<typeof setTimeout>;
     const next = () => {
       timer = setTimeout(() => {
@@ -94,7 +96,7 @@ export function FloatingPet() {
     next();
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pet?.kind, happy]);
+  }, [pet?.kind, happy, calm]);
 
   useEffect(() => {
     if (!bubble) return;
@@ -110,6 +112,7 @@ export function FloatingPet() {
     void deviceStore.read('pet.hinted').then((hinted) => {
       const mood = fresh ? s.petExtraNewBody(name) : s.petMood[pet.mood](name);
       setBubble(hinted ? mood : `${mood}\n\n${s.petDragHint}`);
+      AccessibilityInfo.announceForAccessibility(mood);
       if (!hinted) void deviceStore.write('pet.hinted', '1');
     });
   };
@@ -152,7 +155,14 @@ export function FloatingPet() {
 
   const position = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }, { translateY: y.get() }] }));
 
-  if (!pet || !placed || HIDDEN.some((h) => path === h || path.startsWith(h + '/'))) return null;
+  const hidden = !pet || !placed || HIDDEN.some((h) => path === h || path.startsWith(h + '/'));
+  // The walkthrough lights the pet where it sits now (it floats over the root, so its place is its window place).
+  useEffect(() => {
+    if (hidden) return;
+    return registerTourTarget('pet', async () => ({ x: x.get(), y: y.get(), width: SIZE, height: SIZE }));
+  }, [hidden, x, y]);
+
+  if (hidden || !pet) return null;
 
   // The bubble opens towards the middle of the screen.
   const left = x.get() > width / 2;
@@ -165,12 +175,17 @@ export function FloatingPet() {
           style={[styles.bubble, left ? { right: SIZE * 0.4 } : { left: SIZE * 0.4 }, { bottom: SIZE + 4 }]}>
           <Pressable
             accessibilityRole="button"
+            accessibilityLabel={`${bubble} ${s.a11y.petOpen}`}
             onPress={() => {
               setBubble(null);
               router.push('/pet');
             }}>
-            <Text style={styles.bubbleText}>{bubble}</Text>
-            <Text style={styles.bubbleLink}>{s.petOpen}</Text>
+            <Text style={styles.bubbleText} maxFontSizeMultiplier={1.6}>
+              {bubble}
+            </Text>
+            <Text style={styles.bubbleLink} maxFontSizeMultiplier={1.6}>
+              {s.petOpen}
+            </Text>
           </Pressable>
         </Animated.View>
       )}
@@ -179,12 +194,22 @@ export function FloatingPet() {
         accessible
         accessibilityRole="button"
         accessibilityLabel={`${name}. ${s.petMood[pet.mood](name)}`}
+        accessibilityHint={s.a11y.petHint}
+        // The drag handler never hears a screen reader's double tap: talk on activate, open from the actions list.
+        accessibilityActions={[
+          { name: 'activate', label: s.a11y.petTalk },
+          { name: 'open', label: s.a11y.petOpen },
+        ]}
+        onAccessibilityAction={(e) => {
+          if (e.nativeEvent.actionName === 'activate') say();
+          else if (e.nativeEvent.actionName === 'open') router.push('/pet');
+        }}
         style={[styles.pet, Platform.OS === 'web' && ({ cursor: 'grab', touchAction: 'none' } as object)]}>
         <PetFigure kind={pet.kind} stage={pet.stage} mood={pet.mood} size={SIZE} trick={trick} wears={pet.wears} />
         {fresh && (
           <View style={styles.freshWrap} pointerEvents="none">
             <View style={styles.fresh}>
-              <Text numberOfLines={1} style={styles.freshText}>
+              <Text numberOfLines={1} style={styles.freshText} maxFontSizeMultiplier={1.3}>
                 {s.petExtraNew}
               </Text>
             </View>

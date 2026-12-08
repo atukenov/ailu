@@ -17,7 +17,7 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from '
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ApiError } from '@/api/client';
-import { Rise, Sky, Tap, tapFeedback } from '@/components/motion';
+import { Rise, Sky, Tap, tapFeedback, useCalm } from '@/components/motion';
 import { BackgroundGradient, Colors, MaxContentWidth, PrimaryGradient, Radius, Spacing, Tones, type Tone } from '@/constants/theme';
 import { useStrings } from '@/i18n';
 
@@ -34,7 +34,7 @@ export const useTone = () => useContext(ToneContext);
 // The night-sky ground behind every screen.
 export function Backdrop() {
   return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+    <View style={StyleSheet.absoluteFill} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <LinearGradient colors={BackgroundGradient} locations={[0, 0.45, 1]} style={StyleSheet.absoluteFill} />
       {/* Soft washes of pink from the top right and lavender from the left, drawn as gradients so they
           look the same on phones and the web. */}
@@ -56,7 +56,18 @@ export function Backdrop() {
   );
 }
 
-export function Screen({ children, refreshControl }: { children: ReactNode; refreshControl?: React.ReactElement }) {
+export function Screen({
+  children,
+  refreshControl,
+  scrollRef,
+  onScrollY,
+}: {
+  children: ReactNode;
+  refreshControl?: React.ReactElement;
+  // For a screen that scrolls itself, such as Today bringing a card into view for the walkthrough.
+  scrollRef?: React.Ref<React.ComponentRef<typeof ScrollView>>;
+  onScrollY?: (y: number) => void;
+}) {
   const holders = useRef(0);
   const [locked, setLocked] = useState(false);
   const lock = useCallback((on: boolean) => {
@@ -69,6 +80,9 @@ export function Screen({ children, refreshControl }: { children: ReactNode; refr
       <Backdrop />
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView
+          ref={scrollRef}
+          onScroll={onScrollY ? (e) => onScrollY(e.nativeEvent.contentOffset.y) : undefined}
+          scrollEventThrottle={onScrollY ? 32 : undefined}
           scrollEnabled={!locked}
           contentContainerStyle={styles.scroll}
           keyboardShouldPersistTaps="handled"
@@ -107,10 +121,20 @@ export function Card({ children, style, tone }: { children: ReactNode; style?: V
 
 type Variant = 'title' | 'heading' | 'body' | 'secondary' | 'small' | 'label';
 
+// Text follows the phone's font size setting. Titles and headings are announced as headings, so a screen
+// reader can jump card to card; the growth is capped at twice the size so the compact cards keep their shape.
 export function T({ variant = 'body', style, ...rest }: TextProps & { variant?: Variant }) {
   const tone = useTone();
   const toned = variant === 'label' && tone ? { color: Tones[tone].color } : undefined;
-  return <Text style={[styles.text, textStyles[variant], toned, style]} {...rest} />;
+  const header = variant === 'title' || variant === 'heading';
+  return (
+    <Text
+      accessibilityRole={header ? 'header' : undefined}
+      maxFontSizeMultiplier={2}
+      style={[styles.text, textStyles[variant], toned, style]}
+      {...rest}
+    />
+  );
 }
 
 export function Button({
@@ -138,6 +162,7 @@ export function Button({
   return (
     <Tap
       accessibilityRole="button"
+      accessibilityLabel={title}
       accessibilityState={{ disabled: !!inactive, busy: !!loading }}
       onPress={() => {
         tapFeedback();
@@ -154,7 +179,9 @@ export function Button({
           {loading ? (
             <ActivityIndicator color={textColor} />
           ) : (
-            <Text style={[styles.buttonText, { color: textColor }]}>{title}</Text>
+            <Text maxFontSizeMultiplier={2} style={[styles.buttonText, { color: textColor }]}>
+              {title}
+            </Text>
           )}
         </LinearGradient>
       )}
@@ -166,7 +193,7 @@ export function Field({ label, style, ...rest }: TextInputProps & { label: strin
   return (
     <View style={styles.field}>
       <T variant="label">{label}</T>
-      <TextInput placeholderTextColor={Colors.textMuted} style={[styles.input, style]} {...rest} />
+      <TextInput accessibilityLabel={label} placeholderTextColor={Colors.textMuted} maxFontSizeMultiplier={2} style={[styles.input, style]} {...rest} />
     </View>
   );
 }
@@ -188,8 +215,10 @@ export function TopBar({ title, onBack, right }: { title: string; onBack: () => 
   const s = useStrings();
   return (
     <View style={styles.topBar}>
-      <Tap accessibilityRole="button" accessibilityLabel={s.back} onPress={onBack} style={styles.round} scaleTo={0.88}>
-        <Text style={styles.roundText}>‹</Text>
+      <Tap accessibilityRole="button" accessibilityLabel={s.back} onPress={onBack} style={styles.round} scaleTo={0.88} hitSlop={4}>
+        <Text style={styles.roundText} maxFontSizeMultiplier={1.2}>
+          ‹
+        </Text>
       </Tap>
       <T variant="heading" style={styles.topTitle} numberOfLines={1}>
         {title}
@@ -210,8 +239,11 @@ export function RoundButton({ label, glyph, onPress, active }: { label: string; 
         onPress();
       }}
       scaleTo={0.88}
+      hitSlop={4}
       style={[styles.round, styles.roundAccent, active && styles.roundActive]}>
-      <Text style={[styles.roundText, styles.roundTextAccent, active && styles.roundTextActive]}>{glyph}</Text>
+      <Text maxFontSizeMultiplier={1.2} style={[styles.roundText, styles.roundTextAccent, active && styles.roundTextActive]}>
+        {glyph}
+      </Text>
     </Tap>
   );
 }
@@ -221,10 +253,11 @@ export function ProgressBar({ percent, tone }: { percent: number; tone?: Tone })
   const cardTone = useTone();
   const spec = Tones[tone ?? cardTone ?? 'pink'];
   const clamped = Math.max(0, Math.min(100, percent));
-  const width = useSharedValue(0);
+  const calm = useCalm();
+  const width = useSharedValue(calm ? clamped : 0);
   useEffect(() => {
-    width.set(withTiming(clamped, { duration: 900, easing: Easing.out(Easing.cubic) }));
-  }, [clamped, width]);
+    width.set(calm ? clamped : withTiming(clamped, { duration: 900, easing: Easing.out(Easing.cubic) }));
+  }, [clamped, width, calm]);
   const animated = useAnimatedStyle(() => ({ width: `${width.get()}%` }));
   return (
     <View style={styles.track} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: clamped }}>
@@ -242,7 +275,10 @@ export function Chip({ label, selected, onPress, tone }: { label: string; select
   return (
     <Tap
       accessibilityRole="button"
+      accessibilityLabel={label}
       accessibilityState={{ selected: !!selected }}
+      // The pill stays small to look at; the finger gets a 44-point target.
+      hitSlop={{ top: 6, bottom: 6, left: 2, right: 2 }}
       onPress={() => {
         tapFeedback();
         onPress();
@@ -251,7 +287,7 @@ export function Chip({ label, selected, onPress, tone }: { label: string; select
       {selected && (
         <LinearGradient colors={spec.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, styles.chipFill]} />
       )}
-      <Text style={[styles.chipText, tone && !selected && { color: spec.color }, selected && { color: spec.onColor }]}>{label}</Text>
+      <Text maxFontSizeMultiplier={1.6} style={[styles.chipText, tone && !selected && { color: spec.color }, selected && { color: spec.onColor }]}>{label}</Text>
     </Tap>
   );
 }
@@ -310,9 +346,10 @@ const styles = StyleSheet.create({
   },
   topBar: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   topTitle: { flex: 1 },
+  // 44 points: the smallest target Apple and Google recommend for a finger.
   round: {
-    width: 40,
-    height: 40,
+    width: 44,
+    height: 44,
     borderRadius: Radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
@@ -323,7 +360,7 @@ const styles = StyleSheet.create({
   roundAccent: { borderColor: Tones.pink.border },
   roundTextAccent: { color: Colors.accent },
   roundActive: { backgroundColor: Colors.accent, borderColor: Colors.accent },
-  roundSpacer: { width: 40 },
+  roundSpacer: { width: 44 },
   roundText: { color: Colors.text, fontSize: 22, lineHeight: 26 },
   roundTextActive: { color: Colors.onAccent },
   track: { height: 6, borderRadius: Radius.pill, backgroundColor: Colors.surfaceStrong, overflow: 'hidden' },

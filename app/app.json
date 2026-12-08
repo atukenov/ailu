@@ -146,6 +146,7 @@
     },
     "extra": {
       "legalUrl": "https://ailu-weld.vercel.app/legal",
+      "shareUrl": "https://ailu-weld.vercel.app/get",
       "router": {
         "asyncRoutes": {
           "web": true

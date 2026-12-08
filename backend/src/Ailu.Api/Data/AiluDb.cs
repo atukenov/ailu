@@ -19,6 +19,8 @@ public sealed class AiluDb(DbContextOptions<AiluDb> options) : DbContext(options
     public DbSet<NurLedgerEntry> NurLedger => Set<NurLedgerEntry>();
     public DbSet<Device> Devices => Set<Device>();
     public DbSet<PushLog> PushLog => Set<PushLog>();
+    public DbSet<ShareStat> ShareStats => Set<ShareStat>();
+    public DbSet<Feedback> Feedback => Set<Feedback>();
     public DbSet<Proposal> Proposals => Set<Proposal>();
     public DbSet<Ping> Pings => Set<Ping>();
     public DbSet<Countdown> Countdowns => Set<Countdown>();
@@ -203,6 +205,27 @@ public sealed class AiluDb(DbContextOptions<AiluDb> options) : DbContext(options
             e.HasIndex(x => x.UserId);
             e.Property(x => x.PushToken).HasMaxLength(512);
             e.Property(x => x.Platform).HasMaxLength(10);
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.UserId);
+        });
+
+        b.Entity<ShareStat>(e =>
+        {
+            e.HasKey(x => new { x.Day, x.Platform, x.Locale, x.Stage, x.Channel });
+            e.Property(x => x.Platform).HasMaxLength(10);
+            e.Property(x => x.Locale).HasMaxLength(5);
+            e.Property(x => x.Stage).HasMaxLength(10);
+            e.Property(x => x.Channel).HasMaxLength(20);
+        });
+
+        b.Entity<Feedback>(e =>
+        {
+            e.HasIndex(x => new { x.UserId, x.CreatedAt });
+            e.HasIndex(x => x.CreatedAt);
+            e.Property(x => x.Category).HasMaxLength(10);
+            e.Property(x => x.Message).HasMaxLength(FeedbackLimits.MaxLength);
+            e.Property(x => x.Platform).HasMaxLength(10);
+            e.Property(x => x.AppVersion).HasMaxLength(20);
+            e.Property(x => x.Locale).HasMaxLength(5);
             e.HasOne<User>().WithMany().HasForeignKey(x => x.UserId);
         });
 

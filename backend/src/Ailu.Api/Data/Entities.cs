@@ -346,6 +346,36 @@ public sealed class Proposal
 
 // One row per push actually sent. The unique (UserId, Date, Kind) key is what keeps each person to
 // at most one morning and one evening push a day, even across restarts or several API instances.
+// A message someone sent from "Write to us" in the profile: a bug, an idea or anything else.
+// It keeps who sent it (so the team can look at their couple when a bug needs it) and nothing else about
+// them; platform, app version and language only help reproduce a bug. Deleted with the account.
+// DoneAt is set by the team once it has been handled.
+public sealed class Feedback
+{
+    public Guid Id { get; set; }
+    public Guid UserId { get; set; }
+    public required string Category { get; set; }
+    public required string Message { get; set; }
+    public required string Platform { get; set; }
+    public required string AppVersion { get; set; }
+    public required string Locale { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
+    public DateTimeOffset? DoneAt { get; set; }
+}
+
+// How the "share Ailu" option is used: one counter per day, platform, language, stage and app the
+// person shared to. Nothing here says who tapped: no user, couple or device id, so it is not personal data.
+// Stage is opened (the share screen was shown), shared (the system sheet reports a send) or dismissed.
+public sealed class ShareStat
+{
+    public DateOnly Day { get; set; }
+    public required string Platform { get; set; }
+    public required string Locale { get; set; }
+    public required string Stage { get; set; }
+    public required string Channel { get; set; }
+    public int Count { get; set; }
+}
+
 public sealed class PushLog
 {
     public Guid UserId { get; set; }
