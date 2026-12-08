@@ -1,6 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode, type RefObject } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, {
   Easing,
   FadeIn,
@@ -13,7 +13,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { tapFeedback } from '@/components/motion';
+import { tapFeedback, useCalm } from '@/components/motion';
 import { deviceStore } from '@/device-store';
 import { Colors, PrimaryGradient, Radius, Spacing } from '@/constants/theme';
 import { useStrings } from '@/i18n';
@@ -227,7 +227,9 @@ export function Walkthrough({
       {shown.index === -1 ? (
         <View style={styles.dimAll}>
           <Animated.View entering={FadeIn.duration(260)} style={[styles.card, styles.introCard, { maxWidth: CARD_MAX }]} accessibilityViewIsModal>
-            <Text style={styles.introGlyph}>🌙</Text>
+            <Text style={styles.introGlyph} accessibilityElementsHidden importantForAccessibility="no">
+              🌙
+            </Text>
             <Text style={[styles.title, styles.center]} accessibilityRole="header">
               {s.tourIntroTitle}
             </Text>
@@ -309,14 +311,21 @@ function Spotlight({
   const w = useSharedValue(hw);
   const h = useSharedValue(hh);
   const r = useSharedValue(radius);
+  const calm = useCalm();
   useEffect(() => {
-    const t = { duration: 320, easing: Easing.out(Easing.cubic) };
-    x.set(withTiming(hx, t));
-    y.set(withTiming(hy, t));
-    w.set(withTiming(hw, t));
-    h.set(withTiming(hh, t));
-    r.set(withTiming(radius, t));
-  }, [hx, hy, hw, hh, radius, x, y, w, h, r]);
+    // Reduce motion: the light jumps to the next spot instead of sliding there.
+    const to = (v: number) => (calm ? v : withTiming(v, { duration: 320, easing: Easing.out(Easing.cubic) }));
+    x.set(to(hx));
+    y.set(to(hy));
+    w.set(to(hw));
+    h.set(to(hh));
+    r.set(to(radius));
+  }, [hx, hy, hw, hh, radius, x, y, w, h, r, calm]);
+
+  // A screen reader hears each step as it comes; on Android a modal card alone doesn't move its focus.
+  useEffect(() => {
+    AccessibilityInfo.announceForAccessibility(`${counter}. ${title}. ${body}`);
+  }, [counter, title, body]);
 
   const dim = useAnimatedStyle(() => ({
     left: x.get() - border,
@@ -334,12 +343,17 @@ function Spotlight({
   }));
 
   // A gentle glow on the ring and a bouncing arrow, so the eye goes to the lit spot.
-  const glow = useSharedValue(0.35);
+  const glow = useSharedValue(calm ? 1 : 0.35);
   const bounce = useSharedValue(0);
   useEffect(() => {
+    if (calm) {
+      glow.set(1);
+      bounce.set(0);
+      return;
+    }
     glow.set(withRepeat(withSequence(withTiming(1, { duration: 700 }), withTiming(0.35, { duration: 700 })), -1));
     bounce.set(withRepeat(withSequence(withTiming(1, { duration: 450 }), withTiming(0, { duration: 450 })), -1));
-  }, [glow, bounce]);
+  }, [glow, bounce, calm]);
   const ringGlow = useAnimatedStyle(() => ({ opacity: glow.get() }));
 
   // The card goes below the hole when the hole is in the top half of the screen, above it otherwise.
@@ -359,13 +373,19 @@ function Spotlight({
       <Pressable style={StyleSheet.absoluteFill} accessible={false} onPress={() => undefined} />
       <Animated.View pointerEvents="none" style={[styles.dim, { borderWidth: border }, dim]} />
       <Animated.View pointerEvents="none" style={[styles.ring, ring, ringGlow]} />
+      {/* The card below has the same Next button, so screen readers skip this one. */}
       <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={nextTitle}
+        accessible={false}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
         onPress={onNext}
         style={{ position: 'absolute', left: hx, top: hy, width: hw, height: hh, borderRadius: radius }}
       />
-      <View pointerEvents="none" style={[styles.arrowBox, { left: arrowLeft, top: arrowTop }]}>
+      <View
+        pointerEvents="none"
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={[styles.arrowBox, { left: arrowLeft, top: arrowTop }]}>
         <Animated.View style={arrowMove}>
           <Text style={styles.arrow}>{below ? '▲' : '▼'}</Text>
         </Animated.View>
@@ -392,9 +412,11 @@ function Spotlight({
 
 function PrimaryButton({ title, onPress, compact }: { title: string; onPress: () => void; compact?: boolean }) {
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [pressed && styles.pressed]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onPress} style={({ pressed }) => [pressed && styles.pressed]}>
       <LinearGradient colors={PrimaryGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.primary, compact && styles.compact]}>
-        <Text style={styles.primaryText}>{title}</Text>
+        <Text style={styles.primaryText} maxFontSizeMultiplier={1.8}>
+          {title}
+        </Text>
       </LinearGradient>
     </Pressable>
   );
@@ -402,8 +424,15 @@ function PrimaryButton({ title, onPress, compact }: { title: string; onPress: ()
 
 function GhostButton({ title, onPress, compact }: { title: string; onPress: () => void; compact?: boolean }) {
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} hitSlop={8} style={({ pressed }) => [styles.ghost, compact && styles.compact, pressed && styles.pressed]}>
-      <Text style={styles.ghostText}>{title}</Text>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      onPress={onPress}
+      hitSlop={8}
+      style={({ pressed }) => [styles.ghost, compact && styles.compact, pressed && styles.pressed]}>
+      <Text style={styles.ghostText} maxFontSizeMultiplier={1.8}>
+        {title}
+      </Text>
     </Pressable>
   );
 }
@@ -436,11 +465,12 @@ const styles = StyleSheet.create({
   title: { color: Colors.text, fontSize: 19, lineHeight: 24, fontWeight: '800', textAlign: 'auto' },
   body: { color: Colors.textSecondary, fontSize: 15, lineHeight: 21 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: Spacing.two },
-  primary: { height: 46, borderRadius: Radius.pill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: Spacing.four },
+  // minHeight, not height: a bigger font size setting grows the button instead of cutting its text.
+  primary: { minHeight: 46, borderRadius: Radius.pill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: Spacing.four },
   primaryText: { color: Colors.onAccent, fontSize: 16, fontWeight: '800' },
-  ghost: { height: 46, alignItems: 'center', justifyContent: 'center', paddingHorizontal: Spacing.three },
+  ghost: { minHeight: 46, alignItems: 'center', justifyContent: 'center', paddingHorizontal: Spacing.three },
   ghostText: { color: Colors.textSecondary, fontSize: 15, fontWeight: '600' },
-  compact: { height: 40 },
+  compact: { minHeight: 44 },
   pressed: { opacity: 0.8 },
   center: { textAlign: 'center' },
 });

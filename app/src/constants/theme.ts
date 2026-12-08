@@ -9,7 +9,8 @@ export const Colors = {
   border: 'rgba(255, 255, 255, 0.16)',
   text: '#FBF3EC',
   textSecondary: '#D6C8D2',
-  textMuted: '#9A8C98',
+  // Light enough for 4.5:1 on a card (WCAG AA for small text); it used to be #9A8C98 (4:1).
+  textMuted: '#B3A5B1',
   accent: '#FF8FB8',
   accentPressed: '#EE74A2',
   onAccent: '#2B0E1D',

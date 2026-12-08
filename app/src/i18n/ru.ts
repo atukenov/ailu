@@ -1330,6 +1330,22 @@ export const ru = {
     countdown: (title: string, days: number) =>
       days === 0 ? `${title}: сегодня!` : days === 1 ? `${title}: завтра` : `${title}: через ${days} ${plural(days, 'день', 'дня', 'дней')}`,
   },
+  // Screen reader only: what a sighted person gets from a glyph, a colour or a gesture.
+  a11y: {
+    premiumOnly: 'только в Premium',
+    quickHint: 'Двойное касание открывает меню действий. Действия также есть в списке действий экранного диктора.',
+    petHint: 'Двойное касание: питомец скажет, как он. Перейти к питомцу можно через список действий.',
+    petOpen: 'Открыть питомца',
+    petTalk: 'Поговорить с питомцем',
+    chessTurn: 'Твой ход в шахматах',
+    tourHint: 'Подсказка',
+    moodWeekDay: (day: string, mine: string, partner: string) => `${day}: вы — ${mine}, партнёр — ${partner}`,
+    moodNoMark: 'нет отметки',
+    nur: (n: string) => `${n} нұр`,
+    togetherDays: (days: string) => `${days}. Открыть «Вместе»`,
+    photo: (n: number, total: number) => `Фото ${n} из ${total}`,
+    planTag: 'Открыть профиль и тариф',
+  },
 };
 
 export type Strings = typeof ru;

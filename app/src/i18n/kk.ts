@@ -1290,6 +1290,21 @@ export const kk: Strings = {
     countdown: (title: string, days: number) =>
       days === 0 ? `${title}: бүгін!` : days === 1 ? `${title}: ертең` : `${title}: ${days} күн қалды`,
   },
+  a11y: {
+    premiumOnly: 'тек Premium-да',
+    quickHint: 'Екі рет түрту әрекеттер мәзірін ашады. Әрекеттер экран оқу құралының әрекеттер тізімінде де бар.',
+    petHint: 'Екі рет түртсеңіз, дос көңіл күйін айтады. Досқа әрекеттер тізімі арқылы өтуге болады.',
+    petOpen: 'Досты ашу',
+    petTalk: 'Доспен сөйлесу',
+    chessTurn: 'Шахматта сіздің жүрісіңіз',
+    tourHint: 'Кеңес',
+    moodWeekDay: (day: string, mine: string, partner: string) => `${day}: сіз — ${mine}, серігіңіз — ${partner}`,
+    moodNoMark: 'белгі жоқ',
+    nur: (n: string) => `${n} нұр`,
+    togetherDays: (days: string) => `${days}. «Біргеміз» бетін ашу`,
+    photo: (n: number, total: number) => `Фото ${n} / ${total}`,
+    planTag: 'Профиль мен тарифті ашу',
+  },
 };
 
 const MONTHS_NOMINATIVE = ['Қаңтар', 'Ақпан', 'Наурыз', 'Сәуір', 'Мамыр', 'Маусым', 'Шілде', 'Тамыз', 'Қыркүйек', 'Қазан', 'Қараша', 'Желтоқсан'];

@@ -228,7 +228,7 @@ const STARS = [
 // The card's night: a wash of the phase's light from the moon's corner fading into deep sky, and the stars.
 export function StarField({ color = '#FFFFFF', glow }: { color?: string; glow?: string }) {
   return (
-    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+    <View pointerEvents="none" style={StyleSheet.absoluteFill} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       {glow && (
         <LinearGradient
           colors={[`${glow}38`, 'rgba(18, 12, 38, 0.35)', 'rgba(18, 12, 38, 0.55)']}
@@ -284,11 +284,12 @@ function Star({ x, y, size, delay, color }: { x: number; y: number; size: number
 // A short burst of sparks from the moon when the couple reaches a new phase. Sparks fly out with
 // transforms only (no entering/exiting animations), then fade.
 export function MoonBurst({ size, color, play }: { size: number; color: string; play: boolean }) {
+  const reduced = useReducedMotion();
   const t = useSharedValue(0);
   useEffect(() => {
-    if (play) t.set(withDelay(500, withTiming(1, { duration: 1600, easing: Easing.out(Easing.cubic) })));
-  }, [play, t]);
-  if (!play) return null;
+    if (play && !reduced) t.set(withDelay(500, withTiming(1, { duration: 1600, easing: Easing.out(Easing.cubic) })));
+  }, [play, t, reduced]);
+  if (!play || reduced) return null;
   return (
     <View pointerEvents="none" style={[styles.spill, { left: 0, top: 0, width: size, height: size }]}>
       {Array.from({ length: 14 }, (_, i) => (
