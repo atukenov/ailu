@@ -3,15 +3,16 @@
 import { readFileSync } from 'node:fs';
 
 let failed = false;
-for (const file of ['listing-ru.md', 'listing-kk.md']) {
+for (const file of ['listing-ru.md', 'listing-kk.md', 'listing-en.md']) {
   const lines = readFileSync(new URL(file, import.meta.url), 'utf8').split('\n');
   lines.forEach((line, i) => {
-    const m = line.match(/^\*\*(.+?) \((\d+)(?:,[^)]*)?\):\*\*\s*(.*)$/);
+    const m = line.match(/^(?:- )?\*\*(.+?) \((\d+)(?:,[^)]*)?\):\*\*\s*(.*)$/);
+    const bullet = line.startsWith('- ');
     if (!m) return;
     const [, field, limit, inline] = m;
     const body = [];
     if (inline && !inline.startsWith('то же') && !inline.startsWith('App Store')) body.push(inline);
-    for (let j = i + 1; j < lines.length && !/^(\*\*|## )/.test(lines[j]); j++) body.push(lines[j]);
+    for (let j = i + 1; !bullet && j < lines.length && !/^(\*\*|## )/.test(lines[j]); j++) body.push(lines[j]);
     const text = body.join('\n').trim();
     if (!text) return; // "same as App Store" fields
     const length = [...text].length;
