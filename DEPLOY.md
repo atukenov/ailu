@@ -330,7 +330,7 @@ EAS при первой сборке сам создаёт идентифика�
 Слева под **iOS App** версия **1.0 Prepare for Submission**.
 
 1. **Previews and Screenshots:**
-   - Вкладка **iPhone 6.9" Display**: 3–10 скриншотов 1320 × 2868 (или 1290 × 2796), PNG или JPG без прозрачности. Готовые: `store/screenshots/ru/ios/` (6 штук, новый интерфейс). Меньшие размеры iPhone Apple возьмёт из 6.9" автоматически.
+   - Вкладка **iPhone 6.9" Display**: 3–10 скриншотов 1320 × 2868 (или 1290 × 2796), PNG или JPG без прозрачности. Готовые: `store/screenshots/ru/ios/` (8 штук, интерфейс на 23.12.2026; для слота 6.1" — `ru/ios-6.1/`, для казахского — `store/screenshots/kk/ios/`). Меньшие размеры iPhone Apple возьмёт из 6.9" автоматически.
    - iPad не нужен: в `app/app.json` стоит `supportsTablet: false`.
 2. **Promotional Text, Description, Keywords:** из [`store/listing-ru.md`](store/listing-ru.md) (скопируйте как есть, лимиты проверены скриптом `node store/check-listing.mjs`). Ключевые слова вставляйте одной строкой, через запятую без пробелов. Почему выбраны именно эти слова: конец `store/listing-ru.md`.
    - **По желанию, для поиска в Казахстане:** справа вверху от языка **Russian** → **+** → **English (U.K.)** и тексты из [`store/listing-en.md`](store/listing-en.md). Это второе поле ключевых слов (там казахские и дополнительные русские слова). Скриншоты можно те же. Если App Store Connect предлагает **Kazakh**, добавьте и его с текстами из [`store/listing-kk.md`](store/listing-kk.md).
@@ -479,9 +479,9 @@ ID должны совпасть с `backend/src/Ailu.Api/Infrastructure/Billing
    - App name `Ailu — приложение для пар` (30), Short description и Full description из [`store/listing-ru.md`](store/listing-ru.md).
    - **App icon:** 512 × 512 PNG, готовый файл `brand/png/play-store-icon-512.png`.
    - **Feature graphic:** 1024 × 500, готовый файл `store/graphics/play-feature-graphic.png` (исходник рядом, `.html`).
-   - **Phone screenshots:** 2–8 штук, 1080 × 1920, из `store/screenshots/ru/android/`.
+   - **Phone screenshots:** 2–8 штук, 1080 × 1920, из `store/screenshots/ru/android/` (8 штук, загружайте все по порядку).
    - Tablet screenshots не нужны.
-2. **Translations → Add translation → Kazakh – kk** → тексты из [`store/listing-kk.md`](store/listing-kk.md). Скриншоты можно оставить русские.
+2. **Translations → Add translation → Kazakh – kk** → тексты из [`store/listing-kk.md`](store/listing-kk.md), скриншоты из `store/screenshots/kk/android/`.
 3. **Store settings:** App category **Lifestyle**, Tags до 5 (Relationships, Lifestyle…), Store listing contact details: e-mail поддержки (обязательно), сайт `https://ailu-weld.vercel.app/`, телефон по желанию.
 
 **→ В коде после этого:** ничего.
