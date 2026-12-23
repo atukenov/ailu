@@ -34,13 +34,13 @@ MEMORIES, CALENDAR AND LISTS
 Photos with place and date, a timeline from your first date, days-together counter, a shared calendar with countdowns to anniversaries and trips, shopping and home to-do lists, and recipes to cook together.
 
 GOALS, LOVE LANGUAGES, ACHIEVEMENTS
-Shared goals with steps, a love languages quiz, achievements, mood check-ins and a daily relationship tip.
+Shared goals with steps, a weekly challenge for all couples in Ailu (you see only how many did it), a love languages quiz, achievements, mood check-ins and a daily relationship tip.
 
 PREMIUM
 AI date ideas, a night-in plan, film and music picks for the two of you, and chess with your partner.
 
 PRIVATE BY DESIGN
-No location tracking and no spying on your partner. Payments only through the App Store.
+No location tracking and no spying on your partner. Payments only through the App Store. Works with VoiceOver and larger text; send us feedback right from your profile.
 
 SUBSCRIPTION
 Core features are free. Plus and Premium raise the limits and add features; one partner subscribes and both get it. Monthly and yearly plans. The subscription renews automatically unless cancelled in App Store settings at least 24 hours before the end of the period.
